@@ -161,6 +161,8 @@ are listed in the fabric-api 0.162.0+26.3 POM.
 
 ## Docs and releases
 - Update `README.md` for anything a player sees, `CHANGELOG.md` for every release (Keep a Changelog headings:
-  Added, Changed, Fixed, Removed, Security), and `docs/ARCHITECTURE.md` when you add or move a system.
+  Added, Changed, Fixed, Removed, Security), and `docs/ARCHITECTURE.md` when you add or move a system. The README is
+  the front page: one line per feature. The full description goes in `docs/FEATURES.md`, and every setting in
+  `docs/SETTINGS.md`.
 - The version is in `gradle.properties`. A release is a git tag `vX.Y.Z`. Built jars go in `releases/` (git-ignored).
 - `notes/` is git-ignored and holds private working notes; nothing in the public docs should depend on it.
