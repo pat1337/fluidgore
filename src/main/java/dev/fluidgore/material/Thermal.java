@@ -12,15 +12,18 @@ import net.minecraft.util.Mth;
  *   gets into easily, and far quicker in water.</li>
  *   <li>While it still holds water, the heat goes into boiling it off and the surface stays near 100 C; it can only
  *   get much hotter once it has dried.</li>
- *   <li>From about 55 C the protein sets (cooked); from about 180 C it chars.</li>
- *   <li>Dry enough (under 12% water left) and hot enough, what can burn in it catches. Fat burns on its own flame until the fat is gone; lean meat,
- *   organs and bone only burn while a fire feeds them. Water puts it out, and rain unless it lies in lava.</li>
- *   <li>Hot fat runs: grease drips from it.</li>
+ *   <li>From 48 C the protein sets (cooked), as far as its temperature takes it; from 237 C it chars.</li>
+ *   <li>Dry enough (under 12% water left) and hot enough, what can burn in it catches: on its own at its
+ *   {@link Material#ignites}, from a flame at its {@link Material#catches}. Fat burns on its own flame until the fat is
+ *   gone; lean meat, organs and bone only burn while a fire feeds them. Water puts it out, and rain unless it lies in
+ *   lava.</li>
+ *   <li>Fat runs once it melts: grease drips from it.</li>
  *   <li>Charring cracks it: char past its material's {@link Material#brittle} and a hard landing breaks it up.</li>
  * </ul>
  *
- * Game-scale numbers, set so a 4-pixel organ in a fire steams for some seconds, cooks, dries and chars within about
- * a minute at the default burning speed. Not a validated tissue model.
+ * The temperatures at which these happen are read (see each). How fast heat gets in and how fast each goes at them are
+ * set by hand, at a game's pace, so a 4-pixel organ in a fire steams for some seconds, cooks, dries and chars within
+ * about a minute at the default burning speed; a real one would take far longer.
  */
 public final class Thermal {
 	public static final int IGNITED = 1;
@@ -41,9 +44,32 @@ public final class Thermal {
 
 	/** Ticks for a 1-pixel piece of lean meat to come most of the way to its surroundings' temperature. */
 	private static final float TAU_PER_PIXEL = 30.0F;
+	/** Water boils at 99.97 C at sea level (NIST Chemistry WebBook, water at 0.101325 MPa, IAPWS-95). */
 	private static final float BOIL = 100.0F;
-	private static final float SETS = 55.0F;
-	private static final float CHARS = 180.0F;
+	/**
+	 * How far meat has cooked at each temperature: the share of its myoglobin denatured in lamb chops cooked to that
+	 * centre temperature (Sen et al. 2014, J. Food Sci. Technol. 51:970, Table 1: 25.7 % at 51 C, 45.7 at 65, 62.6 at
+	 * 71, 77.3 at 79), as a share of the most (at 79 C), from 48 C, where the muscle proteins of beef begin to denature
+	 * (Agafonkina et al. 2019, Theory and Practice of Meat Processing 4(3):19-23). No lamb figure was found for that.
+	 */
+	private static final float[] COOK_C = {48.0F, 51.0F, 65.0F, 71.0F, 79.0F};
+	private static final float[] COOKS = {0.0F, 25.7F / 77.3F, 45.7F / 77.3F, 62.6F / 77.3F, 1.0F};
+	/**
+	 * Tissue chars from 237 C and fastest from 318 C: the second and third peaks of mass loss of sheep collagen
+	 * (thermogravimetry of native sheep fibrocartilage, Trindade et al. 2025, Front. Bioeng. Biotechnol. 13:1725134).
+	 */
+	private static final float CHARS = 237.0F;
+	private static final float PYROLYSIS = 318.0F;
+	/**
+	 * Fat runs from 41.2 C: the slip melting point of the subcutaneous fat of purebred Merino lambs on a plain diet
+	 * (Flakemore et al. 2014, Animal and Veterinary Sciences 2(3):75-80, Table 3).
+	 */
+	private static final float FAT_MELTS = 41.2F;
+	/**
+	 * A piece burning on its own flame: 900 C, the continuous flame region of small fires (Babrauskas, "Temperatures in
+	 * flames and fires", 2006); DeHaan et al. (1999) measured up to 911 C over burning pork fat.
+	 */
+	private static final float OWN_FLAME = 900.0F;
 
 	private Thermal() {
 	}
@@ -67,8 +93,7 @@ public final class Thermal {
 
 		float around = exposure.heat();
 		if (c.burning) {
-			// Its own flame: hot for fat, barely a flame for lean meat.
-			around = Math.max(around, 300.0F + 500.0F * material.fuel());
+			around = Math.max(around, OWN_FLAME);
 		}
 
 		float tau = TAU_PER_PIXEL * thick / material.diffusivity() / (exposure.submerged() ? 8.0F : 1.0F);
@@ -105,26 +130,28 @@ public final class Thermal {
 			events |= WASHED;
 		}
 
-		if (c.temperature > SETS && c.cooked < 1.0F) {
-			c.cooked = Math.min(1.0F, c.cooked + dt * 0.0015F * Math.min(3.0F, (c.temperature - SETS) / 45.0F) * scale);
+		float done = cooks(c.temperature);
+		if (done > c.cooked) {
+			c.cooked = Math.min(done, c.cooked + dt * 0.0015F * Math.min(3.0F, (c.temperature - COOK_C[0]) / 45.0F) * scale);
 			// Set blood does not run.
 			c.fluid *= 1.0F - Math.min(1.0F, dt * 0.002F);
 		}
 
 		if (material.bone()) {
-			// Bone goes as far as its temperature takes it (BurntBone: the colours of sheep bone heated to it), no further.
+			// Bone goes as far as its temperature takes it (BurntBone: the colours of sheep bone heated to it), no further,
+			// once its water has boiled off.
 			float most = dev.fluidgore.wound.BurntBone.heat(c.temperature);
-			if (c.temperature > CHARS && c.charred < most) {
+			if (c.temperature > BOIL && c.charred < most) {
 				c.charred = Math.min(most, c.charred + dt * 0.0004F * Math.min(3.0F, (c.temperature - CHARS) / 300.0F) * scale);
 				events |= SMOKING;
 			}
 		} else if (c.temperature > CHARS && c.charred < 1.0F) {
-			c.charred = Math.min(1.0F, c.charred + dt * 0.0008F * Math.min(3.0F, (c.temperature - CHARS) / 300.0F) * scale);
+			c.charred = Math.min(1.0F, c.charred + dt * 0.0008F * Math.min(3.0F, (c.temperature - CHARS) / (PYROLYSIS - CHARS)) * scale);
 			events |= SMOKING;
 		}
 
 		if (!c.burning && c.fuel > 0.05F && material.fuel() > 0.0F && !exposure.submerged() && material.water() * c.moisture < 0.12F
-				&& (c.temperature > material.ignites() || exposure.flame() && c.temperature > material.ignites() * 0.6F)
+				&& (c.temperature > material.ignites() || exposure.flame() && c.temperature > material.catches())
 				&& !(exposure.rained() && exposure.heat() < Exposure.LAVA)) {
 			c.burning = true;
 		}
@@ -140,7 +167,7 @@ public final class Thermal {
 			}
 		}
 
-		if (material.fuel() >= 0.5F && c.temperature > 60.0F && c.fuel > 0.1F && !exposure.submerged()) {
+		if (material.fuel() >= 0.5F && c.temperature > FAT_MELTS && c.fuel > 0.1F && !exposure.submerged()) {
 			// The fat renders out.
 			c.fuel = Math.max(0.0F, c.fuel - dt * 0.0003F);
 			events |= DRIPPING;
@@ -160,6 +187,21 @@ public final class Thermal {
 		}
 
 		return events;
+	}
+
+	/** How far meat at {@code celsius} cooks, 0..1 ({@link #COOKS}), straight across between the temperatures read. */
+	static float cooks(float celsius) {
+		if (celsius <= COOK_C[0]) {
+			return 0.0F;
+		}
+
+		for (int i = 1; i < COOK_C.length; i++) {
+			if (celsius <= COOK_C[i]) {
+				return Mth.lerp((celsius - COOK_C[i - 1]) / (COOK_C[i] - COOK_C[i - 1]), COOKS[i - 1], COOKS[i]);
+			}
+		}
+
+		return 1.0F;
 	}
 
 	/** How much of its speed a piece keeps bouncing: a dried, cooked piece is firmer and bounces more than a raw one. */

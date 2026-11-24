@@ -19,7 +19,8 @@ import dev.fluidgore.anatomy.SheepSheet;
  *
  * @param water       water share of fresh tissue, 0..1: how long it holds at the boil before it can dry and char
  * @param fuel        share that burns with a flame of its own once dry and hot, 0..1: its fat
- * @param ignites     surface temperature (degrees C) from which a dry piece catches
+ * @param ignites     surface temperature (degrees C) from which a dry piece catches on its own
+ * @param catches     surface temperature from which a flame put to a dry piece lights it
  * @param diffusivity how fast heat gets in, relative to lean meat (fat is slower, bone slower still)
  * @param cooked      colour multiplier of the tissue cooked through, before it chars
  * @param restitution how much of its speed a fresh piece keeps bouncing
@@ -27,40 +28,54 @@ import dev.fluidgore.anatomy.SheepSheet;
  * @param density     how heavy it is for its size against water: under 1 it floats (fat, a lung full of air), over 1 it
  *                    sinks, the more the faster (bone)
  */
-public record Material(String name, float water, float fuel, float ignites, float diffusivity, int cooked, float restitution, float brittle, float density) {
+public record Material(String name, float water, float fuel, float ignites, float catches, float diffusivity, int cooked, float restitution, float brittle,
+		float density) {
 	/** How fast heat gets into the sheep's lean at the air's temperature, square metres a second: {@link #diffusivity} 1. */
 	private static final double LEAN = SheepSheet.LEAN.diffusivity(Condition.AMBIENT);
 
 	public static final Material MUSCLE = tissue("muscle", SheepSheet.LEAN, 390.0F, 0x9C8070, 0.1F, 0.55F);
-	/** The fat dissected off a carcase, from under the skin and between the muscles: what a loose piece of fat is. */
-	public static final Material FAT = tissue("fat", SheepSheet.SEPARABLE_FAT, 300.0F, 0xE6C27A, 0.15F, 0.7F);
-	public static final Material BONE = new Material("bone", SheepSheet.BONE.water() / 100.0F, SheepSheet.BONE.fat() / 100.0F, 600.0F, 0.45F, 0xE8D8B8, 0.4F,
-			0.85F, 1.5F);
+	/**
+	 * The fat dissected off a carcase, from under the skin and between the muscles: what a loose piece of fat is. It
+	 * catches on its own at 445 C, the autoignition temperature of lard (US Coast Guard CHRIS manual, "Oils, edible:
+	 * lard", 1999, item 4.7), and a flame lights it from 360 C, the fire point of tallow (Institute of Shortening and
+	 * Edible Oils, "Typical smoke, flash and fire points", Cleveland open cup): no figure for mutton fat was found.
+	 */
+	public static final Material FAT = tissue("fat", SheepSheet.SEPARABLE_FAT, 445.0F, 360.0F, 0xE6C27A, 0.15F, 0.7F);
+	public static final Material BONE = new Material("bone", SheepSheet.BONE.water() / 100.0F, SheepSheet.BONE.fat() / 100.0F, 600.0F, 360.0F, 0.45F, 0xE8D8B8,
+			0.4F, 0.85F, 1.5F);
 	public static final Material SKIN = tissue("skin", SheepSheet.SKIN, 370.0F, 0xB89070, 0.12F, 0.5F);
 	/** An organ the sheet does not analyse. */
-	public static final Material ORGAN = new Material("organ", 0.78F, 0.1F, 400.0F, 1.05F, 0x8A6A60, 0.08F, 0.5F, 1.05F);
+	public static final Material ORGAN = new Material("organ", 0.78F, 0.1F, 400.0F, 240.0F, 1.05F, 0x8A6A60, 0.08F, 0.5F, 1.05F);
 	public static final Material LIVER = tissue("liver", SheepSheet.LIVER, 400.0F, 0x8A6A60, 0.08F, 0.5F);
 	public static final Material KIDNEY = tissue("kidney", SheepSheet.KIDNEYS, 400.0F, 0x8A6A60, 0.08F, 0.5F);
 	public static final Material HEART = tissue("heart", SheepSheet.HEART, 400.0F, 0x8A6A60, 0.08F, 0.5F);
 	public static final Material SPLEEN = tissue("spleen", SheepSheet.SPLEEN, 400.0F, 0x8A6A60, 0.08F, 0.5F);
 	public static final Material BRAIN = tissue("brain", SheepSheet.BRAIN, 400.0F, 0x8A6A60, 0.08F, 0.5F);
 	/** A lung: an organ, but full of air, so it floats (the hydrostatic test of a carcass inspector). */
-	public static final Material LUNG = new Material("lung", SheepSheet.LUNGS.water() / 100.0F, SheepSheet.LUNGS.fat() / 100.0F, 400.0F, 1.05F, 0x8A6A60,
-			0.08F, 0.5F, 0.45F);
-	public static final Material GUT = new Material("gut", 0.82F, 0.12F, 400.0F, 1.1F, 0xC4A08A, 0.05F, 0.5F, 1.02F);
+	public static final Material LUNG = new Material("lung", SheepSheet.LUNGS.water() / 100.0F, SheepSheet.LUNGS.fat() / 100.0F, 400.0F, 240.0F, 1.05F,
+			0x8A6A60, 0.08F, 0.5F, 0.45F);
+	public static final Material GUT = new Material("gut", 0.82F, 0.12F, 400.0F, 240.0F, 1.1F, 0xC4A08A, 0.05F, 0.5F, 1.02F);
 	/** Half-digested grass from a rumen: wet through, it steams a long time before it smoulders. */
-	public static final Material CUD = new Material("cud", 0.85F, 0.3F, 330.0F, 0.8F, 0x6A5A30, 0.0F, 0.4F, 1.05F);
+	public static final Material CUD = new Material("cud", 0.85F, 0.3F, 330.0F, 198.0F, 0.8F, 0x6A5A30, 0.0F, 0.4F, 1.05F);
 	/** Hoof, horn, claws: little water, slow to heat, chars rather than burns. */
-	public static final Material KERATIN = new Material("keratin", 0.12F, 0.35F, 450.0F, 0.6F, 0xC8B090, 0.3F, 0.9F, 1.3F);
-	/** Wool: keratin fibre full of air, so a tuft of it is light and floats; slow to catch, and it chars rather than flames. */
-	public static final Material WOOL = new Material("wool", 0.15F, 0.4F, 570.0F, 0.4F, 0x6A5848, 0.05F, 0.5F, 0.3F);
+	public static final Material KERATIN = new Material("keratin", 0.12F, 0.35F, 450.0F, 270.0F, 0.6F, 0xC8B090, 0.3F, 0.9F, 1.3F);
+	/**
+	 * Wool: keratin fibre full of air, so a tuft of it is light and floats; slow to catch, and it chars rather than flames.
+	 * It ignites at 570-600 C (The Woolmark Company 2022, "Wool is resistant to fire", GD2405, Table 1, from CSIRO, which
+	 * does not say whether with a flame or without): 570 C both ways here.
+	 */
+	public static final Material WOOL = new Material("wool", 0.15F, 0.4F, 570.0F, 570.0F, 0.4F, 0x6A5848, 0.05F, 0.5F, 0.3F);
 
 	/**
 	 * A tissue of the sheet: its water and fat as the sheet gives them, its density and how fast heat gets in worked out
 	 * from all it is made of, and the rest set by hand.
 	 */
 	private static Material tissue(String name, Composition made, float ignites, int cooked, float restitution, float brittle) {
-		return new Material(name, made.water() / 100.0F, made.fat() / 100.0F, ignites, (float) (made.diffusivity(Condition.AMBIENT) / LEAN), cooked,
+		return tissue(name, made, ignites, ignites * 0.6F, cooked, restitution, brittle);
+	}
+
+	private static Material tissue(String name, Composition made, float ignites, float catches, int cooked, float restitution, float brittle) {
+		return new Material(name, made.water() / 100.0F, made.fat() / 100.0F, ignites, catches, (float) (made.diffusivity(Condition.AMBIENT) / LEAN), cooked,
 				restitution, brittle, (float) made.relativeDensity(Condition.AMBIENT));
 	}
 

@@ -251,7 +251,10 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
 - **Pieces react to where they lie.** In fire a piece steams while wet, then cooks and chars, and fat burns on its own
   flame. How long it steams, whether it burns on a flame of its own and how fast the heat gets in follow what its
   tissue is made of, from the sheep's data sheet: lean is three quarters water and a twentieth fat, the fat cut off a
-  carcase seven tenths fat. Water puts it out and rinses the blood off. A charred piece crumbles when it falls.
+  carcase seven tenths fat. The heat works at measured temperatures: a fire's bed of embers is 800 °C and lava
+  1,120 °C; meat sets from 48 °C and goes as far as lamb cooked to that temperature, chars from 237 °C, and fat runs
+  from 41 °C (a Merino's) and a flame lights it at 360 °C. Water puts it out and rinses the blood off. A charred piece
+  crumbles when it falls.
 - **Butchery.**
   - Right-click a dead chicken with an empty hand to pluck it, a handful at a time.
   - Take off the head, wings and legs at the joints with a blade. On a downed body, an axe that reaches the bone of a
@@ -576,10 +579,13 @@ generators.
   organs), in Romney ewes (the skin) and in slaughtered sheep of no stated breed (the bone), not in the sheet's Merino
   ewe. Bone and lungs take only their water and fat from it: how heavy a bone is for its size, and how light a lung,
   are set by hand. The fat round the kidneys is taken as the fat cut off a carcase (from under the skin and between
-  the muscles), as no analysis of it was found. How heavy a tissue is and how fast heat gets in are worked out at
-  room temperature (20 °C) and kept at every temperature. How a piece catches fire, its colour cooked and how it
-  bounces are set by hand, as are glands, eyes and the gut, and the heat works at the game's pace: an organ in a fire
-  chars within about a minute.
+  the muscles), as no analysis of it was found. How heavy a tissue is and how fast heat gets in are worked out at room
+  temperature (20 °C) and kept at every temperature. Every tissue cooks as lamb muscle does (by how much of its
+  myoglobin is denatured), from the temperature at which beef's muscle proteins begin to set. Fat catches at the fire
+  point of tallow and the autoignition point of lard, as no figure for mutton fat was found; wool catches at 570 °C
+  whether a flame is put to it or not, as its source does not say which. How the other tissues catch fire, their
+  colour cooked, how pieces bounce, a magma block's heat, glands, eyes and the gut are set by hand, and the heat works
+  at the game's pace: an organ in a fire chars within about a minute.
 - A sheep's head is at its own scale, about half the body's centimetres to a pixel: the vanilla head is drawn big for
   the body, so the skull inside it is a real skull in a head twice as large as it should be, and the muzzle is
   squashed harder than the braincase. The eyes inside the head lie on its sides where a sheep's are, further back than

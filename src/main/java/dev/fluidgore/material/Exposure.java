@@ -11,12 +11,21 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What a piece's surroundings do to it, sampled from the blocks it lies in, on and beside: the temperature its
- * surface sees (degrees C, game-scale: about 700 in a fire, 1100 in lava, 250 on a magma block, a third of a fire's
- * heat beside one), whether there is an open flame to light it, and whether it is under water or out in the rain.
+ * surface sees (degrees C: 800 in a fire, 1120 in lava, 250 on a magma block, a third of a fire's heat beside one),
+ * whether there is an open flame to light it, and whether it is under water or out in the rain.
  */
 public record Exposure(float heat, boolean flame, boolean submerged, boolean rained) {
-	public static final float FIRE = 700.0F;
-	public static final float LAVA = 1100.0F;
+	/**
+	 * A piece lying in a fire or on a campfire, in its bed of embers: 800 C, the middle of the 700-900 C that piles of
+	 * glowing wood embers reached (Tlemsani 2022, MS thesis, University of Maryland).
+	 */
+	public static final float FIRE = 800.0F;
+	/**
+	 * Lava: 1120 C, measured by thermocouple in a breakout of a basalt flow on Kilauea (Carling et al. 2015, GeoResJ
+	 * 5:47-56, p. 53).
+	 */
+	public static final float LAVA = 1120.0F;
+	/** A magma block, which has no counterpart to measure: set by hand. */
 	public static final float MAGMA = 250.0F;
 	/** Water a piece is quenched in. */
 	public static final float WATER = 12.0F;

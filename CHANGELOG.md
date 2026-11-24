@@ -67,6 +67,10 @@ All notable changes to Fluid Gore are listed here. The format follows
   small animals leave smaller prints.
 
 ### Changed
+- Loose pieces heat at measured temperatures: a fire's bed is 800 °C (glowing embers) and lava 1,120 °C; meat sets
+  from 48 °C as far as lamb chops cooked to that temperature do, chars from 237 °C (sheep collagen breaking down) and
+  fastest from 318 °C; fat runs from 41.2 °C, a Merino's, and a flame lights it at 360 °C, the fire point of tallow;
+  a piece burning on its own sits in a 900 °C flame. Pieces in a fire char sooner than before.
 - Burnt bone takes the colours of sheep bone heated to a known temperature (Nicholson 1991, from the Munsell colours
   she read), kept in the sheep's data sheet: in the air it goes strong brown, black, grey and at 700 °C white; buried,
   short of air, it stays black and dark grey longer. A body burnt out on its own fat is black and dark grey, mottled; a
