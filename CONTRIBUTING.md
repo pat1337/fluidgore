@@ -93,12 +93,14 @@ Java tables the mod uses. Both anatomy tools pull in `tools/AnatomyKit.java` and
 shared modelling kit and four-legged body plan); a new species extends `Quadruped` and gives its own `Body`. After a
 change to the shared files, re-run both and check that `git status` shows only the changes you meant.
 
-The sheep's data sheet is `sheets/sheep.sheet`: its live weight, its blood, and the weight of every part of it, each
-with the reference the number was read from and where it stands there. The sheep tool stops with an error if a
-number has no source, if the parts do not add up to the live weight, or if a named piece of the anatomy tables belongs
-to no part. A number goes into the sheet only when it has been read in its source; a value remembered or estimated
-does not. [docs/sheets/sheep.md](docs/sheets/sheep.md) is the sheet as a page, with the litres each part is drawn with
-beside the kilograms it weighs.
+The sheep's data sheet is `sheets/sheep.sheet`: its live weight, its blood, the weight of every part of it and what its
+tissues are made of, each with the reference the number was read from and where it stands there. A number may be
+written as the arithmetic that works it out from the numbers read (a mean, a share), so each number read stands in the
+sheet as it was read. The sheep tool stops with an error if a number has no source, if the parts do not add up to the
+live weight, if a named piece of the anatomy tables belongs to no part, or if a tissue's water, protein, fat and ash do
+not come to about 100 g. A number goes into the sheet only when it has been read in its source; a value remembered or
+estimated does not. [docs/sheets/sheep.md](docs/sheets/sheep.md) is the sheet as a page, with the litres each part is
+drawn with beside the kilograms it weighs.
 
 ## What the mod is for
 Fluid Gore shows farm animals the way they are: the work of a farm and a butcher's yard (slaughter, jointing, the
@@ -143,7 +145,10 @@ the pieces) exactly as the sheep does.
   same at every level, but it is still tuned, not measured: how fast blows deepen a wound, and when a part comes off.
 - Blood is drawn from each body's real volume and is conserved on the ground. Weight is not: pieces carry no mass.
   The sheep's tables are drawn, not weighed, and `docs/sheets/sheep.md` gives the size of the difference part by part.
-- Only the sheep's weight and blood volume name their source.
+- Only the sheep's weight, its blood volume and what ten of its tissues are made of name their source. Every other
+  animal's tissues are the sheep's. How a tissue catches fire, its colour cooked and how it bounces are still set by
+  hand; so are the density and heat of bone and lung (only their water and fat are read), and all of a gut, cud, horn,
+  wool, gland and eye.
 
 ### What also holds
 - **Shown, not scored.** The core changes how things look and sound, never how the game plays (rule 2 below).

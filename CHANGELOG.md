@@ -13,6 +13,9 @@ All notable changes to Fluid Gore are listed here. The format follows
   beside the litres it is drawn with in the game, so it can be seen where the picture is larger or smaller than the
   animal. The anatomy tool refuses a sheet whose parts do not add up to the live weight, and one that leaves a named
   piece of the anatomy without a part.
+- What the sheep's tissues are made of: the sheet gives the water, protein, fat and ash in 100 g of its lean, fat, skin,
+  bone, liver, kidneys, heart, lungs, brain and spleen, each from the analysis it names (the USDA's of lamb, a study of
+  the skin of Romney ewes, one of sheep bone). The tool refuses a tissue whose four do not come to about 100 g.
 - Blood on the ground is a liquid measured in litres. It runs to lower ground, spreads on the flat until the film is
   too thin to move, goes round walls, runs down steps, pours off ledges, fills a pit from the bottom and runs over its
   rim. None is made or lost on the way: what lies on the floor and what has soaked into it add up to what came out of
@@ -64,6 +67,10 @@ All notable changes to Fluid Gore are listed here. The format follows
   small animals leave smaller prints.
 
 ### Changed
+- Loose pieces heat, dry, burn and float by what they are made of. Their water and fat are the sheet's, and how heavy
+  they are for their size and how fast heat gets into them are worked out from all four parts of it (with Choi and
+  Okos's models of water, protein, fat and ash). Skin, the sheep's hide among it, and bone are wetter than they were
+  and take longer to dry in a fire, and fat floats a little lower in water.
 - The Gore Level sets how much of the gore your screen draws, and no longer what happens to a body. At every level
   a blow goes as deep and reaches what lies under it, the same parts come off, the same blood leaves the body and the
   animal dies the same way, so players on different levels see the same body. Lower levels draw fewer drops and

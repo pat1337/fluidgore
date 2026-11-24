@@ -1093,6 +1093,9 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			int floating = 0;
 			int sinkers = 0;
 			int sinkersDown = 0;
+			int afloat = 0;
+			int heavy = 0;
+			int heavyDown = 0;
 			for (var p : GoreSystems.dismemberment().parts().parts()) {
 				var m = p.material();
 				if (m == dev.fluidgore.material.Material.LUNG) {
@@ -1112,10 +1115,15 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 				} else if (Math.abs(gib.position(i).x - 850.5) < 8 && Math.abs(gib.position(i).z - 0.5) < 5) {
 					sinkers++;
 					sinkersDown += y < -59.0 ? 1 : 0;
+					afloat += y > -56.6 ? 1 : 0;
+					if (gib.material(i).density() >= 1.2F) {
+						heavy++;
+						heavyDown += y < -59.0 ? 1 : 0;
+					}
 				}
 			}
 
-			return lungHigh + " " + boneLow + " " + floating + " " + sinkers + " " + sinkersDown;
+			return lungHigh + " " + boneLow + " " + floating + " " + sinkers + " " + sinkersDown + " " + afloat + " " + heavy + " " + heavyDown;
 		});
 		server.runCommand("tp @a 850.5 -54 6.5 180 40");
 		context.waitTicks(5);
@@ -1124,11 +1132,15 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		server.runCommand("tp @a 850.5 -59.5 4.5 180 5");
 		context.waitTicks(5);
 		context.takeScreenshot("pieces_in_water_under");
-		System.out.println("[FluidGoreTest] pieces in water: highest lung, lowest bone, floating fat scraps, sinking scraps in the pool and how many are down: " + report);
+		System.out.println("[FluidGoreTest] pieces in water: highest lung, lowest bone, floating fat scraps, sinking scraps in the pool, how many are"
+				+ " down, how many still at the surface, heavy ones (bone, hoof) and how many of them are down: " + report);
 		String[] r = report.split(" ");
 		check(Double.parseDouble(r[0]) > -57.0, "pieces in water: no lung floats up: " + report);
 		check(Double.parseDouble(r[1]) < -59.0, "pieces in water: nothing heavy (bone, hoof) lies on the bottom: " + report);
-		check(Integer.parseInt(r[4]) >= Integer.parseInt(r[3]) * 0.8, "pieces in water: scraps that sink are not down: " + report);
+		// Soft tissue is only a few hundredths denser than water and sinks slowly, as it does: it need not be down yet, but
+		// none of it may stay at the surface as if the water were a floor. Bone and hoof go down fast.
+		check(Integer.parseInt(r[5]) <= Integer.parseInt(r[3]) * 0.02, "pieces in water: scraps that sink stay at the surface: " + report);
+		check(Integer.parseInt(r[7]) >= Integer.parseInt(r[6]) * 0.8, "pieces in water: bone and hoof scraps are not down: " + report);
 		server.runCommand("kill @e[type=!minecraft:player]");
 		server.runCommand("gamerule send_command_feedback true");
 		context.waitTicks(5);
@@ -10240,6 +10252,31 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		check(Math.abs(found[1] - litres) < 1.0E-4F, "a grown sheep holds " + found[1] + " L of blood, its sheet gives " + litres);
 		check(Math.abs(found[3] - kg * 0.15F) < 1.0E-4F, "a lamb weighs " + found[3] + " kg, not the young's share of " + kg);
 		check(Math.abs(found[4] - litres * 0.15F) < 1.0E-4F, "a lamb holds " + found[4] + " L of blood, not the young's share of " + litres);
+		// Its tissues are the sheet's: their water and fat are what the sheet gives, how heavy they are for their size and
+		// how fast heat gets in are worked out from all they are made of (but for bone and lung, which keep their own), and
+		// so fat floats and lean sinks. A piece of the hide is skin.
+		var tissues = java.util.Map.of(dev.fluidgore.material.Material.MUSCLE, dev.fluidgore.anatomy.SheepSheet.LEAN, dev.fluidgore.material.Material.FAT,
+				dev.fluidgore.anatomy.SheepSheet.SEPARABLE_FAT, dev.fluidgore.material.Material.SKIN, dev.fluidgore.anatomy.SheepSheet.SKIN,
+				dev.fluidgore.material.Material.LIVER, dev.fluidgore.anatomy.SheepSheet.LIVER, dev.fluidgore.material.Material.KIDNEY,
+				dev.fluidgore.anatomy.SheepSheet.KIDNEYS, dev.fluidgore.material.Material.HEART, dev.fluidgore.anatomy.SheepSheet.HEART,
+				dev.fluidgore.material.Material.SPLEEN, dev.fluidgore.anatomy.SheepSheet.SPLEEN, dev.fluidgore.material.Material.BRAIN,
+				dev.fluidgore.anatomy.SheepSheet.BRAIN, dev.fluidgore.material.Material.BONE, dev.fluidgore.anatomy.SheepSheet.BONE,
+				dev.fluidgore.material.Material.LUNG, dev.fluidgore.anatomy.SheepSheet.LUNGS);
+		double lean = dev.fluidgore.anatomy.SheepSheet.LEAN.diffusivity(dev.fluidgore.material.Condition.AMBIENT);
+		tissues.forEach((material, made) -> {
+			System.out.printf(java.util.Locale.ROOT, "[FluidGoreTest] sheet: %s is %.1f%% water and %.1f%% fat, %.3f as dense as water, heat gets in %.2f as fast as into lean%n",
+					material.name(), 100.0F * material.water(), 100.0F * material.fuel(), material.density(), material.diffusivity());
+			check(material.water() == made.water() / 100.0F && material.fuel() == made.fat() / 100.0F,
+					material.name() + " does not hold the water and fat of its row of the sheet: " + material);
+			boolean own = material == dev.fluidgore.material.Material.BONE || material == dev.fluidgore.material.Material.LUNG;
+			check(own || material.density() == (float) made.relativeDensity(dev.fluidgore.material.Condition.AMBIENT)
+					&& material.diffusivity() == (float) (made.diffusivity(dev.fluidgore.material.Condition.AMBIENT) / lean),
+					material.name() + " is not as dense, or does not take heat, as what it is made of: " + material);
+		});
+		check(dev.fluidgore.material.Material.of(dev.fluidgore.anatomy.Anatomy.Kind.DERMIS) == dev.fluidgore.material.Material.SKIN,
+				"a piece of the hide is not skin: " + dev.fluidgore.material.Material.of(dev.fluidgore.anatomy.Anatomy.Kind.DERMIS));
+		check(dev.fluidgore.material.Material.FAT.density() < 1.0F && dev.fluidgore.material.Material.MUSCLE.density() > 1.0F,
+				"fat does not float or lean does not sink: " + dev.fluidgore.material.Material.FAT + ", " + dev.fluidgore.material.Material.MUSCLE);
 		// A cut, then the killing one.
 		String grown = "@e[type=minecraft:sheep,tag=sheet,nbt={Age:0},limit=1]";
 		server.runCommand("execute as @p run damage " + grown + " 2 minecraft:player_attack by @s");

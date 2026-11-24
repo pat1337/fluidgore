@@ -184,10 +184,12 @@ when a feature is turned off.
   below a face; `layers` every tissue inward in order; `underSkin` reads a column from outside the cube (where a
   sheep's real skin can lie, in the fleece) inward and asks what the first stretch under the skin holds.
 - `SheepSheet` is **generated** from the sheep's data sheet, `sheets/sheep.sheet`: the live weight and the blood per
-  kilogram that `physics/BodyMass` and `blood/BloodSupply` use for a sheep. The sheet itself holds the weight of every
-  part of the animal with the reference for each number; `tools/Sheet.java` reads and checks it (sources, sums, a part
-  for every named piece of the tables), and the sheep tool writes [sheets/sheep.md](sheets/sheep.md) from it, the
-  parts' kilograms beside the litres they are drawn with.
+  kilogram that `physics/BodyMass` and `blood/BloodSupply` use for a sheep, and the water, protein, fat and ash of ten
+  of its tissues (`material/Composition`) that `material/Material` builds its tissues from. The sheet itself holds the
+  weight of every part of the animal and what its tissues are made of, with the reference for each number;
+  `tools/Sheet.java` reads and checks it (sources, sums, a part for every named piece of the tables, a tissue's four
+  coming to about 100 g; a number may be the arithmetic that works it out from the numbers read), and the sheep tool
+  writes [sheets/sheep.md](sheets/sheep.md) from it, the parts' kilograms beside the litres they are drawn with.
 - `SheepTrunk`, `SheepHead`, `SheepLegs` and `CowTrunk` are **generated** tables (see `tools/`). A sheep's trunk table holds
   the whole ewe under her skin (skin, fat, named muscles, organs, bones) at one scale, framed in the fleece rather than
   the body cube: the vanilla fleece stands 1.75 px off the body cube on every side, and at 4.74 cm a pixel the ewe's
@@ -228,6 +230,9 @@ when a feature is turned off.
 
 ## Materials and events (`material/`, `event/`)
 - `Material`: what a piece is made of (water, fuel, how it ignites and cooks, restitution, brittleness).
+  `Composition`: a tissue's water, protein, fat and ash from an animal's sheet, and its density and thermal diffusivity
+  worked out from them (Choi and Okos's models of each component). The tissues the sheep's sheet analyses (lean, fat,
+  skin, liver, kidney, heart, spleen, brain) are built from theirs; bone and lung take only their water and fat.
   `Condition`: what has happened to one piece (moisture, temperature, cooked, charred, remaining fluid, burning).
   `Exposure` samples the surroundings, and `Thermal.step` is the single heat rule: wet pieces hold near 100 C, cooking
   starts at 55 C, charring at 180 C, and fat burns on its own flame. Everything except temperature and water is

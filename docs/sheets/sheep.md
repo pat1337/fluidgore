@@ -174,7 +174,28 @@ weight for each alone.
 
 Weighed, but not drawn as pieces: intermuscular fat, brachiocephalicus, content of the rumino reticulum, content of the omasum, content of the abomasum, content of the small intestine, content of the large intestine, blood let.
 
+## What its tissues are made of
+
+Grams in 100 g of the fresh, raw tissue. The rest of the 100 g is what the analysis does not name
+(carbohydrate, mostly).
+
+| Tissue | Water | Protein | Fat | Ash | Where the numbers stand |
+|---|---:|---:|---:|---:|---|
+| lean | 73.42 | 20.29 | 5.25 | 1.06 | USDA: NDB 17003 (FDC 174307), "Lamb, composite of trimmed retail cuts, separable lean only, trimmed to 1/4" fat, choice, raw": water from 45 samples, protein 32, fat 45, ash 32. |
+| separable fat | 22.54 | 6.65 | 70.61 | 0.36 | USDA: NDB 17005 (FDC 174309), "Lamb, composite of trimmed retail cuts, separable fat, trimmed to 1/4" fat, choice, raw": 29, 29, 30 and 30 samples. The fat dissected off the cuts, from under the skin and between the muscles. |
+| liver | 71.37 | 20.38 | 5.02 | 1.44 | USDA: NDB 17199 (FDC 172531), "Lamb, variety meats and by-products, liver, raw": water from 17 samples, protein, fat and ash from 1; the USDA gives the 1.78 g left as carbohydrate by difference. |
+| kidneys | 79.23 | 15.74 | 2.95 | 1.26 | USDA: NDB 17195 (FDC 174354), "Lamb, variety meats and by-products, kidneys, raw": 35, 12, 21 and 11 samples. |
+| heart | 76.71 | 16.47 | 5.68 | 0.93 | USDA: NDB 17191 (FDC 172527), "Lamb, variety meats and by-products, heart, raw": 19, 6, 12 and 9 samples. |
+| lungs | 79.70 | 16.70 | 2.60 | 1.10 | USDA: NDB 17205 (FDC 174359), "Lamb, variety meats and by-products, lungs, raw": 3 samples each. |
+| brain | 79.20 | 10.40 | 8.58 | 1.33 | USDA: NDB 17185 (FDC 172525), "Lamb, variety meats and by-products, brain, raw": 5, 6, 5 and 5 samples. |
+| spleen | 78.15 | 17.20 | 3.10 | 1.30 | USDA: NDB 17214 (FDC 174364), "Lamb, variety meats and by-products, spleen, raw": 11, 3, 3 and 3 samples. |
+| skin | 76.28 | 16.66 | 7.06 | 0.00 | W54: Appendix C, Table I, sampling 1 (before shearing): fat and protein as a percentage of the weight of a patch of skin from the middle of the back, one for each of 16 Romney ewes (fifteen five and a half years old, one three and a half, all had reared a lamb, p. 89); their mean. The skin was shaved, washed of blood and blotted (p. 27). Its dry matter is the fat and the fat-free residue, and that residue weighed as its protein (nitrogen by Kjeldahl times 6.25), "entirely composed of protein" (pp. 33-34): so water is the rest, and the minerals are counted in the protein. |
+| bone | 42.56 | 18.65 | 5.86 | 32.12 | MV17: Supplementary Table S1: the six fresh sheep bones (femurs 112 and 111, tibias 113 and 114, scapulas 109 and 110), from slaughtered sheep, skinned, the meat taken off, the marrow left in and ground with the bone (Methods). Ash, fat and protein are in grams in 100 g of dry matter and DM is the dry matter in percent, so each bone's grams in 100 g fresh are those times DM/100, and its water is 100 less DM; the mean of the six. Dried at 60 C for over 24 hours, which may leave some water in. |
+
 ## Sources
 
 - **B88**: Butterfield, R. M. (1988). New Concepts of Sheep Growth. Department of Veterinary Anatomy, University of Sydney. ISBN 0 7316 1180 2. Open access: https://hdl.handle.net/1813/2095. Its tables of mature Merino ewes are from Thompson, J. M. (1983), PhD thesis, University of Sydney; Thompson, Butterfield and Perry (1985), Animal Production 40:71-84; and Perry, Thompson and Butterfield (1987). Its mature Merino rams are from Butterfield et al. (1983), Animal Production 36:29-37, 36:165-174, 36:461-470 and 37:423-431; its Dorset Horn rams and wethers from Butterfield et al. (1984), Animal Production 39:251-258.
 - **H56**: Hansard, S. L. (1956). Residual organ blood volume of cattle, sheep and swine. Proceedings of the Society for Experimental Biology and Medicine 91:31-34. doi:10.3181/00379727-91-22160.
+- **USDA**: U.S. Department of Agriculture, Agricultural Research Service (2019). FoodData Central: SR Legacy (the National Nutrient Database for Standard Reference, last release April 2018), published in FoodData Central 1 April 2019. https://fdc.nal.usda.gov/ ; the numbers are read from its download FoodData_Central_sr_legacy_food_csv_2018-04.zip, food_nutrient.csv, which gives them to the hundredth (each food's page is https://fdc.nal.usda.gov/food-details/<FDC>/nutrients).
+- **W54**: Wodzicka, M. M. (1954). A study of changes in the thickness and chemical composition of the skin of sheep during growth and after shearing. M.Agr.Sc. thesis, Massey Agricultural College, University of New Zealand. Open access: http://hdl.handle.net/10179/5394.
+- **MV17**: Margalida, A. and Villalba, D. (2017). The importance of the nutritive value of old bones in the diet of Bearded vultures Gypaetus barbatus. Scientific Reports 7:8061. doi:10.1038/s41598-017-08812-2.

@@ -50,6 +50,10 @@ public final class Sheet {
 	static final String LIVE = "live";
 	/** How far the parts of a whole may miss it when none of them is its rest: a thousandth, for rounded percentages. */
 	static final double SLACK = 0.001;
+	/** How far over 100 g the four of a tissue may come, from rounding. */
+	static final double OVER = 0.5;
+	/** The most of 100 g of a tissue the four may leave unnamed: carbohydrate, and what the analysis did not find. */
+	static final double UNNAMED = 5.0;
 
 	final Path file;
 	String id;
@@ -60,6 +64,10 @@ public final class Sheet {
 	final Map<String, Part> parts = new LinkedHashMap<>();
 	/** The {@code [objects]} rows: name (or {@code table/name}, {@code table/*}) to {part, note}. */
 	final Map<String, String[]> objects = new LinkedHashMap<>();
+	/** The {@code [tissues]} rows: key to {water, protein, fat, ash, source, where}, the four in grams in 100 g. */
+	final Map<String, String[]> tissues = new LinkedHashMap<>();
+	/** Each tissue's water, protein, fat and ash in grams in 100 g, worked out by {@link #check}. */
+	final Map<String, double[]> grams = new LinkedHashMap<>();
 	double liveKg;
 	double bloodMlPerKg;
 
@@ -88,7 +96,13 @@ public final class Sheet {
 			}
 		}
 
-		System.out.println(sheet.parts.size() + " parts, " + sheet.objects.size() + " object rows: the sheet holds together");
+		for (Map.Entry<String, double[]> e : sheet.grams.entrySet()) {
+			double[] g = e.getValue();
+			System.out.printf(Locale.ROOT, "%-28s water %6.2f, protein %6.2f, fat %6.2f, ash %5.2f g in 100 g%n", e.getKey(), g[0], g[1], g[2], g[3]);
+		}
+
+		System.out.println(sheet.parts.size() + " parts, " + sheet.objects.size() + " object rows, " + sheet.tissues.size()
+				+ " tissues: the sheet holds together");
 	}
 
 	/** Reads and checks a sheet. Throws {@link IllegalStateException} naming what is wrong with it. */
@@ -140,7 +154,12 @@ public final class Sheet {
 					need(c.length == 3, at + "an [objects] row is name | part | note");
 					need(sheet.objects.put(c[0], new String[] {c[1], c[2]}) == null, at + "object " + c[0] + " is given twice");
 				}
-				default -> throw new IllegalStateException(at + "a row outside [animal], [sources], [body], [parts] or [objects]");
+				case "tissues" -> {
+					need(c.length == 7, at + "a [tissues] row is key | water | protein | fat | ash | source | where in the source");
+					need(c[0].matches("[a-z][a-z_]*"), at + "a tissue's key is lower case letters and _: " + c[0]);
+					need(sheet.tissues.put(c[0], new String[] {c[1], c[2], c[3], c[4], c[5], c[6]}) == null, at + "tissue " + c[0] + " is given twice");
+				}
+				default -> throw new IllegalStateException(at + "a row outside [animal], [sources], [body], [parts], [objects] or [tissues]");
 			}
 		}
 
@@ -192,6 +211,36 @@ public final class Sheet {
 			need(p != null, at + "object " + e.getKey() + " belongs to " + e.getValue()[0] + ", which is not a part");
 			need(p.children.isEmpty(), at + "object " + e.getKey() + " belongs to " + p.key + ", which is split into parts: name one of them");
 		}
+
+		for (Map.Entry<String, String[]> e : tissues.entrySet()) {
+			String[] t = e.getValue();
+			sourced(e.getKey(), t[4], t[5]);
+			double[] g = new double[4];
+			int rest = -1;
+			double sum = 0;
+			for (int i = 0; i < 4; i++) {
+				if (t[i].equals("rest")) {
+					need(rest < 0, at + "tissue " + e.getKey() + " has two rests");
+					rest = i;
+					continue;
+				}
+
+				g[i] = number(t[i]);
+				need(g[i] >= 0 && g[i] <= 100, at + "tissue " + e.getKey() + ": " + t[i] + " is not grams in 100 g");
+				sum += g[i];
+			}
+
+			if (rest >= 0) {
+				g[rest] = 100 - sum;
+				need(g[rest] >= 0, at + "tissue " + e.getKey() + ": the others come to more than 100 g, so nothing is left for its rest");
+				sum = 100;
+			}
+
+			need(sum <= 100 + OVER && sum >= 100 - UNNAMED, String.format(Locale.ROOT,
+					"%stissue %s: water, protein, fat and ash come to %.2f g in 100 g; they may leave at most %.0f g unnamed", at, e.getKey(), sum,
+					UNNAMED));
+			grams.put(e.getKey(), g);
+		}
 	}
 
 	private void sourced(String key, String source, String where) {
@@ -242,21 +291,58 @@ public final class Sheet {
 		}
 	}
 
-	/** A sheet's number: a plain one, or {@code a/b}, or {@code a/b*c}. */
-	private double number(String text) {
+	/**
+	 * A sheet's number: a plain one, or the arithmetic that works it out from the numbers read, with {@code + - * /}
+	 * and brackets ({@code a/b*c}, a mean such as {@code (a+b+c)/3}), so every number read stands in the sheet as it was
+	 * read.
+	 */
+	double number(String text) {
+		int[] at = {0};
+		String plain = text.replace(" ", "");
 		try {
-			double value = 1;
-			for (String factor : text.split("\\*", -1)) {
-				String[] ratio = factor.split("/", -1);
-				need(ratio.length <= 2, file + ": cannot read the number " + text);
-				double f = Double.parseDouble(ratio[0].strip());
-				value *= ratio.length == 2 ? f / Double.parseDouble(ratio[1].strip()) : f;
+			double value = sum(plain, at);
+			need(at[0] == plain.length(), file + ": cannot read the number " + text);
+			return value;
+		} catch (NumberFormatException | StringIndexOutOfBoundsException e) {
+			throw new IllegalStateException(file + ": cannot read the number " + text);
+		}
+	}
+
+	private static double sum(String s, int[] at) {
+		double value = product(s, at);
+		while (at[0] < s.length() && (s.charAt(at[0]) == '+' || s.charAt(at[0]) == '-')) {
+			value += s.charAt(at[0]++) == '+' ? product(s, at) : -product(s, at);
+		}
+
+		return value;
+	}
+
+	private static double product(String s, int[] at) {
+		double value = factor(s, at);
+		while (at[0] < s.length() && (s.charAt(at[0]) == '*' || s.charAt(at[0]) == '/')) {
+			value = s.charAt(at[0]++) == '*' ? value * factor(s, at) : value / factor(s, at);
+		}
+
+		return value;
+	}
+
+	private static double factor(String s, int[] at) {
+		if (s.charAt(at[0]) == '(') {
+			at[0]++;
+			double value = sum(s, at);
+			if (s.charAt(at[0]++) != ')') {
+				throw new NumberFormatException();
 			}
 
 			return value;
-		} catch (NumberFormatException e) {
-			throw new IllegalStateException(file + ": cannot read the number " + text);
 		}
+
+		int start = at[0];
+		while (at[0] < s.length() && (Character.isDigit(s.charAt(at[0])) || s.charAt(at[0]) == '.')) {
+			at[0]++;
+		}
+
+		return Double.parseDouble(s.substring(start, at[0]));
 	}
 
 	/**
@@ -310,9 +396,19 @@ public final class Sheet {
 	String java(String tool) {
 		String[] live = body.get("live_kg");
 		String[] blood = body.get("blood_ml_per_kg");
+		StringBuilder made = new StringBuilder();
+		for (Map.Entry<String, String[]> e : tissues.entrySet()) {
+			String[] t = e.getValue();
+			double[] g = grams.get(e.getKey());
+			made.append("\t/**\n\t * ").append(e.getKey().replace('_', ' ')).append(": grams of water, protein, fat and ash in 100 g of the fresh tissue.\n\t * ")
+					.append(author(t[4])).append(", ").append(t[5]).append("\n\t */\n\tpublic static final Composition ")
+					.append(e.getKey().toUpperCase(Locale.ROOT)).append(" = new Composition(").append((float) g[0]).append("F, ").append((float) g[1])
+					.append("F, ").append((float) g[2]).append("F, ").append((float) g[3]).append("F);\n");
+		}
+
 		return """
 				package dev.fluidgore.anatomy;
-
+				%s
 				/**
 				 * %s data sheet as the mod reads it, generated by {@code %s} from
 				 * {@code %s}: do not edit, change the sheet and run the tool again.
@@ -330,12 +426,12 @@ public final class Sheet {
 					 * %s
 					 */
 					public static final float BLOOD_ML_PER_KG = %sF;
-
+				%s
 					private %sSheet() {
 					}
 				}
-				""".formatted(article(species()), tool, unix(file), unix(file).replace(".sheet", ""), species(), cited(live), (float) liveKg, cited(blood),
-				(float) bloodMlPerKg, species());
+				""".formatted(tissues.isEmpty() ? "" : "\nimport dev.fluidgore.material.Composition;\n", article(species()), tool, unix(file), unix(file).replace(".sheet", ""), species(), cited(live), (float) liveKg, cited(blood),
+				(float) bloodMlPerKg, made, species());
 	}
 
 	private static String article(String species) {
@@ -438,6 +534,17 @@ public final class Sheet {
 		}
 
 		sb.append("\nWeighed, but not drawn as pieces: ").append(String.join(", ", none)).append(".\n");
+		if (!tissues.isEmpty()) {
+			sb.append("\n## What its tissues are made of\n\nGrams in 100 g of the fresh, raw tissue. The rest of the 100 g is what the analysis does not name\n")
+					.append("(carbohydrate, mostly).\n\n| Tissue | Water | Protein | Fat | Ash | Where the numbers stand |\n|---|---:|---:|---:|---:|---|\n");
+			for (Map.Entry<String, String[]> e : tissues.entrySet()) {
+				String[] t = e.getValue();
+				double[] g = grams.get(e.getKey());
+				sb.append("| ").append(e.getKey().replace('_', ' ')).append(" | ").append(f(g[0], 2)).append(" | ").append(f(g[1], 2)).append(" | ")
+						.append(f(g[2], 2)).append(" | ").append(f(g[3], 2)).append(" | ").append(t[4]).append(": ").append(t[5]).append(" |\n");
+			}
+		}
+
 		sb.append("\n## Sources\n\n");
 		sources.forEach((key, reference) -> sb.append("- **").append(key).append("**: ").append(reference).append('\n'));
 		return sb.toString();

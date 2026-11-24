@@ -247,7 +247,9 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
 - **Identify Remains.** Look at a piece and its name shows over the hotbar ("Cow · right lung", "Sheep · left femur,
   charred"), so the aftermath of a scene can be read.
 - **Pieces react to where they lie.** In fire a piece steams while wet, then cooks and chars, and fat burns on its own
-  flame. Water puts it out and rinses the blood off. A charred piece crumbles when it falls.
+  flame. How long it steams, whether it burns on a flame of its own and how fast the heat gets in follow what its
+  tissue is made of, from the sheep's data sheet: lean is three quarters water and a twentieth fat, the fat cut off a
+  carcase seven tenths fat. Water puts it out and rinses the blood off. A charred piece crumbles when it falls.
 - **Butchery.**
   - Right-click a dead chicken with an empty hand to pluck it, a handful at a time.
   - Take off the head, wings and legs at the joints with a blade. On a downed body, an axe that reaches the bone of a
@@ -563,6 +565,14 @@ generators.
   pixel. The hide takes 25 litres for its 4.4 kg and the fat under it 22 litres for 6.1 kg, while the fat round the
   kidneys is a tenth of a litre for 2.8 kg. The sheep's data sheet lists every part.
 - A sheep's weight and blood are a ewe's. A ram weighs the same, a lamb 15% of it, and the fleece is not weighed.
+- Every animal's pieces are made of the sheep's tissues, and those were analysed in lamb (the lean, the fat and the
+  organs), in Romney ewes (the skin) and in slaughtered sheep of no stated breed (the bone), not in the sheet's Merino
+  ewe. Bone and lungs take only their water and fat from it: how heavy a bone is for its size, and how light a lung,
+  are set by hand. The fat round the kidneys is taken as the fat cut off a carcase (from under the skin and between
+  the muscles), as no analysis of it was found. How heavy a tissue is and how fast heat gets in are worked out at
+  room temperature (20 °C) and kept at every temperature. How a piece catches fire, its colour cooked and how it
+  bounces are set by hand, as are glands, eyes and the gut, and the heat works at the game's pace: an organ in a fire
+  chars within about a minute.
 - A sheep's head is at its own scale, about half the body's centimetres to a pixel: the vanilla head is drawn big for
   the body, so the skull inside it is a real skull in a head twice as large as it should be, and the muzzle is
   squashed harder than the braincase. The eyes inside the head lie on its sides where a sheep's are, further back than
