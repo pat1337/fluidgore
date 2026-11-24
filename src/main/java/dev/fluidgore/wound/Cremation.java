@@ -65,7 +65,8 @@ import org.jspecify.annotations.Nullable;
  * </ol>
  * How long it takes and how big the fire and its smoke are goes with the body's weight ({@link #kilograms}): a
  * chicken flares and is bones in a quarter of a minute under a wisp of smoke, a sheep burns for most of a minute, a
- * cow for nearly two under a tall black column. (A real pyre takes hours; this is the same fire, sped up.)
+ * cow for nearly two under a tall black column. (A body really burns on its own fat for hours: this is the same fire,
+ * some 430 to 510 times as fast; see {@link BodyMass#SECONDS}.)
  *
  * <p>Water or rain puts it out, and so does taking it away from the fire before the fat has caught. Whatever was left
  * stays as it was: charred, cracked, half-burnt meat on blackened bone. Blows knock the char off it in black crumbs

@@ -570,6 +570,9 @@ generators.
   pixel. The hide takes 25 litres for its 4.4 kg and the fat under it 22 litres for 6.1 kg, while the fat round the
   kidneys is a tenth of a litre for 2.8 kg. The sheep's data sheet lists every part.
 - A sheep's weight and blood are a ewe's. A ram weighs the same, a lamb 15% of it, and the fleece is not weighed.
+- A body burns on its own fat some 430 to 510 times as fast as a real one: a sheep in 44 seconds at the default
+  speed, where a 95 kg pig carcass burnt on for more than 6.5 hours and human bodies for 6 to 7 (DeHaan and others).
+  How the time grows with weight is set by hand.
 - Burnt bone takes the colour sheep bone had after two and a half hours at the hottest temperature it has reached, in
   the air or buried in sand; how long it was held there does not count. The bones under a body burning on its own fat
   reach 500 °C, from one burning carcass (a dog's, on a wood fire) reported second-hand, and the most sheltered lag

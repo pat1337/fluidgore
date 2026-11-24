@@ -12,7 +12,13 @@ import net.minecraft.world.entity.LivingEntity;
  * {@code server/BurningBodies}) and the clients (the fire on it, see {@code wound/Cremation}), so they agree.
  */
 public final class BodyMass {
-	/** Seconds to burn to the bone per cube root of the body's kilograms, at a speed of 100%. */
+	/**
+	 * Seconds to burn to the bone per cube root of the body's kilograms, at a speed of 100%: set by hand. A body burning
+	 * on its own fat really takes hours: a 95 kg pig carcass burnt on for more than 6.5 hours (DeHaan and Nurbakhsh 2001,
+	 * J. Forensic Sci. 46:1076), human bodies for 6-7 hours (DeHaan 2012, J. Forensic Sci. 57:1578), where this gives
+	 * 55 and 50 seconds: the fire here is some 430 to 510 times as fast. The measured fires are of bodies of 50 to 95
+	 * kg only, so how the time goes with weight is not read.
+	 */
 	public static final float SECONDS = 12.0F;
 	/**
 	 * What animals weigh, roughly, grown: what decides how long they burn and how much smoke they make. A mob not
