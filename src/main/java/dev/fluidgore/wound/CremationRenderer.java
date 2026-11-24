@@ -31,6 +31,8 @@ public final class CremationRenderer {
 	private static final Layer EMBERS = new Layer(6, 0.0F, 0.15F, 0.38F, 1.25F);
 	private static final Layer MEAT = new Layer(2, 0.12F, 0.3F, 0.4F, 1.4F);
 	private static final Layer BONE = new Layer(3, 0.4F, 0.45F, 0.3F, 3.2F);
+	/** The mean of the bone row of wounds.png, a grey: the bone's colour is drawn over it as itself. */
+	private static final int BONE_TILE = 0xCACACA;
 	private static final int RIBS = 13;
 	/** Patches start this far apart in flesh burnt: the fire does not take the whole body at once. */
 	private static final float SPREAD = 0.25F;
@@ -139,7 +141,7 @@ public final class CremationRenderer {
 
 			patch(buffer, pose, part, a, b, c, sign, depth + sign * LIFT * 3, MEAT, q, radius, pu, pv, variant, meat, light, overlay);
 			// One face of bone lies open to the heat and the next in the shelter of the body: the same on every screen.
-			int bone = 0xFF000000 | BurntBone.color(BurntBone.local(charred.bone(), rand(seed, patch, 6)));
+			int bone = 0xFF000000 | BurntBone.over(BurntBone.color(BurntBone.local(charred.bone(), rand(seed, patch, 6))), BONE_TILE);
 			patch(buffer, pose, part, a, b, c, sign, depth + sign * LIFT * 4, BONE, q, radius, pu, pv, (variant + 3) & 7, bone, light, overlay);
 			if (torso && a != spine && bare > 0.75F) {
 				ribs(buffer, pose, part, a, b, c, depth + sign * LIFT * 5, spine, variant, bone, light, overlay);

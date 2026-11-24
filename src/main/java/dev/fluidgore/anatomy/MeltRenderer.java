@@ -881,11 +881,13 @@ public final class MeltRenderer {
 			float size = 1.0F;
 			switch (kind.cooks) {
 				case BONE -> {
-					// Thin bones (ribs, fingers, the face) burn ahead and thick long bones behind, and each lies more open to
-					// the heat or more sheltered than the next, so a skeleton in a fire is mottled, never one even colour.
-					// Only a fire that went on under the bare bones takes any of them past black (see BurntBone).
+					// Thin bones (ribs, fingers, the face) lie open to the heat and thick long bones in the shelter of the
+					// rest, and each lies more open or more sheltered than the next, so a skeleton in a fire is mottled, never
+					// one even colour. Under its own fire black to dark grey; only a fire that went on under the bare bones
+					// takes any of them to grey and white (see BurntBone).
 					float volume = (piece.x1() - piece.x0()) * (piece.y1() - piece.y0()) * (piece.z1() - piece.z0());
-					float own = BurntBone.local(melt.bone() + 0.12F * (1.0F - Math.min(volume / 8.0F, 1.0F)), unit(pick(melt.seed(), n, 6, 0, 4)));
+					float thin = 1.0F - Math.min(volume / 8.0F, 1.0F);
+					float own = BurntBone.local(melt.bone(), Math.max(thin, unit(pick(melt.seed(), n, 6, 0, 4))));
 					if (own > BurntBone.CALCINED && kind != Kind.TEETH) {
 						tile = Kind.CALCINED.tile;
 						tint = BurntBone.chalk(own);

@@ -110,7 +110,7 @@ public final class Condition {
 	public int tint(Material material) {
 		int heat;
 		if (material.bone()) {
-			heat = dev.fluidgore.wound.BurntBone.tint(charred);
+			heat = dev.fluidgore.wound.BurntBone.tintInAir(charred);
 		} else {
 			int cookedTint = lerp(0xFFFFFF, material.cooked(), cooked);
 			heat = charred <= 0.0F ? cookedTint : lerp(cookedTint, 0x2A201B, Math.min(1.0F, charred * 1.1F));

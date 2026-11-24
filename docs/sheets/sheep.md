@@ -192,6 +192,23 @@ Grams in 100 g of the fresh, raw tissue. The rest of the 100 g is what the analy
 | skin | 76.28 | 16.66 | 7.06 | 0.00 | W54: Appendix C, Table I, sampling 1 (before shearing): fat and protein as a percentage of the weight of a patch of skin from the middle of the back, one for each of 16 Romney ewes (fifteen five and a half years old, one three and a half, all had reared a lamb, p. 89); their mean. The skin was shaved, washed of blood and blotted (p. 27). Its dry matter is the fat and the fat-free residue, and that residue weighed as its protein (nitrogen by Kjeldahl times 6.25), "entirely composed of protein" (pp. 33-34): so water is the rest, and the minerals are counted in the protein. |
 | bone | 42.56 | 18.65 | 5.86 | 32.12 | MV17: Supplementary Table S1: the six fresh sheep bones (femurs 112 and 111, tibias 113 and 114, scapulas 109 and 110), from slaughtered sheep, skinned, the meat taken off, the marrow left in and ground with the bone (Methods). Ash, fat and protein are in grams in 100 g of dry matter and DM is the dry matter in percent, so each bone's grams in 100 g fresh are those times DM/100, and its water is 100 less DM; the mean of the six. Dried at 60 C for over 24 hours, which may leave some water in. |
 
+## How its bone looks heated
+
+The predominant colour of sheep bone heated to each temperature, on the Munsell soil colour chart,
+in the air and under cover (buried in sand, short of air), and that colour on screen.
+
+| °C | In the air | | Under cover | | Where the colours stand |
+|---:|---|---|---|---|---|
+| 20 | 5Y 8/2 | `#D3CAAC` | 5Y 8/2 | `#D3CAAC` | N91: Table 4:11 (p. 104), sheep bones before heating: white 5Y 8/2. Table 4:12 does not list unheated bone; taken as the same. |
+| 200 | 7.5YR 5/8 | `#AB6D27` | 5YR 3/2 | `#594439` | N91: Table 4:11, 2.5 hours in an open crucible: strong brown ("7.YR 5/8" as printed). Table 4:12 (p. 106), 2.5 hours under sand: dark reddish brown 5YR 3/2. |
+| 300 | 2.5Y 2/0 | `#313131` | N 2 | `#313131` | N91: Table 4:11: black 2.5Y 2/0. Table 4:12: black N2. |
+| 400 | 2.5Y 6/0 | `#959595` | N 2 | `#313131` | N91: Table 4:11: grey 2.5Y 6/0. Table 4:12: black N2. |
+| 500 | 10YR 7/1 | `#B7AEA4` | 5YR 4/1 | `#6B5F59` | N91: Table 4:11: light grey 10YR 7/1. Table 4:12: dark grey 5YR 4/1. |
+| 600 | 10YR 6/1 | `#9C948A` | N 4 | `#616161` | N91: Table 4:11: grey/light grey 10YR 6/1. Table 4:12: grey N4. |
+| 700 | 2.5Y 8/0 | `#CACACA` | N 7 | `#AFAFAF` | N91: Table 4:11: white 2.5Y 8/0. Table 4:12: grey N7. |
+| 800 | N 8 | `#CACACA` | N 8 | `#CACACA` | N91: Table 4:11: white N8. Table 4:12: white N8. |
+| 900 | N 8 | `#CACACA` | N 8 | `#CACACA` | N91: Table 4:11: white N8. Table 4:12: white N8. |
+
 ## Sources
 
 - **B88**: Butterfield, R. M. (1988). New Concepts of Sheep Growth. Department of Veterinary Anatomy, University of Sydney. ISBN 0 7316 1180 2. Open access: https://hdl.handle.net/1813/2095. Its tables of mature Merino ewes are from Thompson, J. M. (1983), PhD thesis, University of Sydney; Thompson, Butterfield and Perry (1985), Animal Production 40:71-84; and Perry, Thompson and Butterfield (1987). Its mature Merino rams are from Butterfield et al. (1983), Animal Production 36:29-37, 36:165-174, 36:461-470 and 37:423-431; its Dorset Horn rams and wethers from Butterfield et al. (1984), Animal Production 39:251-258.
@@ -199,3 +216,7 @@ Grams in 100 g of the fresh, raw tissue. The rest of the 100 g is what the analy
 - **USDA**: U.S. Department of Agriculture, Agricultural Research Service (2019). FoodData Central: SR Legacy (the National Nutrient Database for Standard Reference, last release April 2018), published in FoodData Central 1 April 2019. https://fdc.nal.usda.gov/ ; the numbers are read from its download FoodData_Central_sr_legacy_food_csv_2018-04.zip, food_nutrient.csv, which gives them to the hundredth (each food's page is https://fdc.nal.usda.gov/food-details/<FDC>/nutrients).
 - **W54**: Wodzicka, M. M. (1954). A study of changes in the thickness and chemical composition of the skin of sheep during growth and after shearing. M.Agr.Sc. thesis, Massey Agricultural College, University of New Zealand. Open access: http://hdl.handle.net/10179/5394.
 - **MV17**: Margalida, A. and Villalba, D. (2017). The importance of the nutritive value of old bones in the diet of Bearded vultures Gypaetus barbatus. Scientific Reports 7:8061. doi:10.1038/s41598-017-08812-2.
+- **N91**: Nicholson, R. A. (1991). An Investigation into Variability within Archaeologically Recovered Assemblages of Faunal Remains: the Influence of Pre-Depositional Taphonomic Processes. DPhil thesis, University of York. Open access: https://etheses.whiterose.ac.uk/id/eprint/4254/
+- **RIT**: Wyble, D. (2010). real_sRGB.xls: the Munsell renotation data (Newhall, Nickerson and Judd 1943, Journal of the Optical Society of America 33:385-418; illuminant C, 2 degree observer) adapted to D65 and given as sR'G'B'. Munsell Color Science Laboratory, Rochester Institute of Technology. http://www.rit-mcsl.org/MunsellRenotation/real_sRGB.xls
+- **J70**: Judd, D. B. (1970). Ideal color space. Color Engineering, April 1970; reprinted in Contributions to Color Science, NBS Special Publication 545 (1979), p. 644. https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nbsspecialpublication545.pdf
+- **W3C**: Stokes, M., Anderson, M., Chandrasekar, S. and Motta, R. (1996). A Standard Default Color Space for the Internet - sRGB. World Wide Web Consortium. https://www.w3.org/Graphics/Color/sRGB.html

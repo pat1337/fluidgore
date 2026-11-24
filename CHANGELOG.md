@@ -67,6 +67,11 @@ All notable changes to Fluid Gore are listed here. The format follows
   small animals leave smaller prints.
 
 ### Changed
+- Burnt bone takes the colours of sheep bone heated to a known temperature (Nicholson 1991, from the Munsell colours
+  she read), kept in the sheep's data sheet: in the air it goes strong brown, black, grey and at 700 °C white; buried,
+  short of air, it stays black and dark grey longer. A body burnt out on its own fat is black and dark grey, mottled; a
+  campfire under its bare bones turns them grey and white; lava whitens them three times as fast. A loose bone in a fire takes the
+  colour its own temperature gives it. Calcined bone shrinks by up to 15%.
 - Loose pieces heat, dry, burn and float by what they are made of. Their water and fat are the sheet's, and how heavy
   they are for their size and how fast heat gets into them are worked out from all four parts of it (with Choi and
   Okos's models of water, protein, fat and ash). Skin, the sheep's hide among it, and bone are wetter than they were

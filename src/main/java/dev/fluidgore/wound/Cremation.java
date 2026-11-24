@@ -428,15 +428,17 @@ public final class Cremation {
 			fire.glow = Math.max(0.0F, fire.glow - (drenched || rain ? 0.02F : 1.0F / COOLING));
 		}
 
-		// The flesh burning off the bones chars them, and here no further: a game's simplification of a body's own fire
-		// rarely being hot and long enough on its own to calcine them (see BurntBone).
+		// The flesh burning off the bones heats them under it to 500 C at most (see BurntBone): black, dark grey at the
+		// most exposed.
 		fire.bone = Math.max(fire.bone, BurntBone.ownFire(fire.burn));
 		int under = heat > 0 ? around(level, box) : 0;
 		if (under > 0 && !drenched && fire.burn > BONE_SHOWS) {
-			// A fire that goes on under the bare bones burns the carbon out of them, slowly: grey, then chalk white.
+			// A fire that goes on under the bare bones heats them towards its bed of embers in the air, and lava past the
+			// hottest the sheet's bone was heated to: the carbon burns out of them, grey, then white.
 			boolean white = fire.bone >= BurntBone.CALCINED;
 			float ticks = 20.0F * SECONDS * fire.size * CALCINING * 100.0F / config.cremationSpeedPercent;
-			fire.bone = Math.min(1.0F, fire.bone + (under == 2 ? 3.0F : 1.0F) * ramp(fire.burn, BONE_SHOWS, 1.0F) / ticks);
+			float bed = under == 2 ? 1.0F : BurntBone.EMBERS;
+			fire.bone = Math.max(fire.bone, Math.min(bed, fire.bone + (under == 2 ? 3.0F : 1.0F) * ramp(fire.burn, BONE_SHOWS, 1.0F) / ticks));
 			if (!white && fire.bone >= BurntBone.CALCINED) {
 				Evidence.touched(id);
 			}

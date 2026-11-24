@@ -10275,6 +10275,18 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		});
 		check(dev.fluidgore.material.Material.of(dev.fluidgore.anatomy.Anatomy.Kind.DERMIS) == dev.fluidgore.material.Material.SKIN,
 				"a piece of the hide is not skin: " + dev.fluidgore.material.Material.of(dev.fluidgore.anatomy.Anatomy.Kind.DERMIS));
+		// Burnt bone is the sheet's: at each temperature of its table, a loose bone in the air and a body's bone under its
+		// flesh take the colour the sheet gives.
+		int[] at = dev.fluidgore.anatomy.SheepSheet.BONE_HEAT_C;
+		for (int i = 0; i < at.length; i++) {
+			float heat = dev.fluidgore.wound.BurntBone.heat(at[i]);
+			check(dev.fluidgore.wound.BurntBone.inAir(heat) == dev.fluidgore.anatomy.SheepSheet.BONE_IN_AIR[i],
+					String.format(java.util.Locale.ROOT, "bone heated in the air to %d C is #%06X, the sheet says #%06X", at[i],
+							dev.fluidgore.wound.BurntBone.inAir(heat), dev.fluidgore.anatomy.SheepSheet.BONE_IN_AIR[i]));
+			check(at[i] > 500 || dev.fluidgore.wound.BurntBone.color(heat) == dev.fluidgore.anatomy.SheepSheet.BONE_UNDER_COVER[i],
+					String.format(java.util.Locale.ROOT, "a body's bone at %d C is #%06X, the sheet says #%06X under cover", at[i],
+							dev.fluidgore.wound.BurntBone.color(heat), dev.fluidgore.anatomy.SheepSheet.BONE_UNDER_COVER[i]));
+		}
 		check(dev.fluidgore.material.Material.FAT.density() < 1.0F && dev.fluidgore.material.Material.MUSCLE.density() > 1.0F,
 				"fat does not float or lean does not sink: " + dev.fluidgore.material.Material.FAT + ", " + dev.fluidgore.material.Material.MUSCLE);
 		// A cut, then the killing one.
@@ -10615,6 +10627,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 	private static void burntAndEvidence(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("kill @e[type=!minecraft:player]");
 		server.runCommand("tp @a 130.5 -60 -15.5 0 30");
+		// After a test far away, the chicken and the pig would wait unseen on the server until their chunk's entities tick.
+		waitForEntityTicking(context, server, 128, -16, 136, -10);
 		server.runCommand("summon minecraft:chicken 130.5 -60 -12.5 {NoAI:1b,Fire:400s}");
 		// A fixed UUID, so the blows' dice (seeded from it, see Fate) are the same every run.
 		server.runCommand("summon minecraft:pig 133.5 -60 -12.5 {NoAI:1b,Rotation:[90f,0f],UUID:[I;61,62,63,64]}");
@@ -10624,15 +10638,24 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			GoreSystems.suffering().clear();
 		});
 		context.waitTicks(10);
-		int chickenId = context.computeOnClient(mc -> {
-			for (Entity e : mc.level.entitiesForRendering()) {
-				if (e instanceof net.minecraft.world.entity.animal.chicken.Chicken) {
-					return e.getId();
+		// The chunk can reach this client some ticks after the server has it: wait for the chicken to arrive.
+		int found = -1;
+		for (int tick = 0; tick < 100 && found < 0; tick += 5) {
+			found = context.computeOnClient(mc -> {
+				for (Entity e : mc.level.entitiesForRendering()) {
+					if (e instanceof net.minecraft.world.entity.animal.chicken.Chicken) {
+						return e.getId();
+					}
 				}
-			}
 
-			return -1;
-		});
+				return -1;
+			});
+			if (found < 0) {
+				context.waitTicks(5);
+			}
+		}
+
+		int chickenId = found;
 		check(chickenId >= 0, "no chicken for the burn test");
 		context.waitTicks(40);
 		float burning = context.computeOnClient(mc -> GoreSystems.dismemberment().burns().charOf(chickenId));

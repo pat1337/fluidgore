@@ -216,7 +216,9 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
   wounds shut.
 - **Burning Bodies.** Set a dead body alight (flint and steel, a fire charge, fire, a campfire or lava) and it burns
   on its own fat down to a charred skeleton. A heavier body burns longer and smokier. Water puts it out, and blows
-  knock off the char and break the bones.
+  knock off the char and break the bones. The bones take the colours sheep bone takes when heated: under the burning
+  flesh they go black and dark grey, mottled; a fire that goes on under the bare bones turns them grey and then white,
+  and a loose bone in a fire goes brown, black, grey and white as it heats.
 - **Burning People.** Players have an inside, built at the skin's own pixel size: a layer of fat, the muscles, a
   full skeleton and the organs where they lie. Catch fire and it burns down through them pixel by pixel. Clothes and
   hair go first, then the skin blisters, chars and splits onto fat, muscle and bone. How deep it goes depends on how
@@ -565,6 +567,11 @@ generators.
   pixel. The hide takes 25 litres for its 4.4 kg and the fat under it 22 litres for 6.1 kg, while the fat round the
   kidneys is a tenth of a litre for 2.8 kg. The sheep's data sheet lists every part.
 - A sheep's weight and blood are a ewe's. A ram weighs the same, a lamb 15% of it, and the fleece is not weighed.
+- Burnt bone takes the colour sheep bone had after two and a half hours at the hottest temperature it has reached, in
+  the air or buried in sand; how long it was held there does not count. The bones under a body burning on its own fat
+  reach 500 °C, from one burning carcass (a dog's, on a wood fire) reported second-hand, and the most sheltered lag
+  100 °C behind; bare bone in a fire is heated towards 800 °C, the middle of what glowing embers reach. Every animal's
+  bone is coloured as a sheep's.
 - Every animal's pieces are made of the sheep's tissues, and those were analysed in lamb (the lean, the fat and the
   organs), in Romney ewes (the skin) and in slaughtered sheep of no stated breed (the bone), not in the sheet's Merino
   ewe. Bone and lungs take only their water and fat from it: how heavy a bone is for its size, and how light a lung,

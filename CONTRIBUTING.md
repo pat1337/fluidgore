@@ -93,8 +93,8 @@ Java tables the mod uses. Both anatomy tools pull in `tools/AnatomyKit.java` and
 shared modelling kit and four-legged body plan); a new species extends `Quadruped` and gives its own `Body`. After a
 change to the shared files, re-run both and check that `git status` shows only the changes you meant.
 
-The sheep's data sheet is `sheets/sheep.sheet`: its live weight, its blood, the weight of every part of it and what its
-tissues are made of, each with the reference the number was read from and where it stands there. A number may be
+The sheep's data sheet is `sheets/sheep.sheet`: its live weight, its blood, the weight of every part of it, what its
+tissues are made of and the colour its bone takes heated, each with the reference the number was read from and where it stands there. A number may be
 written as the arithmetic that works it out from the numbers read (a mean, a share), so each number read stands in the
 sheet as it was read. The sheep tool stops with an error if a number has no source, if the parts do not add up to the
 live weight, if a named piece of the anatomy tables belongs to no part, or if a tissue's water, protein, fat and ash do

@@ -111,9 +111,15 @@ public final class Thermal {
 			c.fluid *= 1.0F - Math.min(1.0F, dt * 0.002F);
 		}
 
-		if (c.temperature > CHARS && c.charred < 1.0F) {
-			float rate = material.bone() ? 0.0004F : 0.0008F;
-			c.charred = Math.min(1.0F, c.charred + dt * rate * Math.min(3.0F, (c.temperature - CHARS) / 300.0F) * scale);
+		if (material.bone()) {
+			// Bone goes as far as its temperature takes it (BurntBone: the colours of sheep bone heated to it), no further.
+			float most = dev.fluidgore.wound.BurntBone.heat(c.temperature);
+			if (c.temperature > CHARS && c.charred < most) {
+				c.charred = Math.min(most, c.charred + dt * 0.0004F * Math.min(3.0F, (c.temperature - CHARS) / 300.0F) * scale);
+				events |= SMOKING;
+			}
+		} else if (c.temperature > CHARS && c.charred < 1.0F) {
+			c.charred = Math.min(1.0F, c.charred + dt * 0.0008F * Math.min(3.0F, (c.temperature - CHARS) / 300.0F) * scale);
 			events |= SMOKING;
 		}
 

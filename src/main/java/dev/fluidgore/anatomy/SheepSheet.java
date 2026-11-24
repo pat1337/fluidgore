@@ -69,6 +69,15 @@ public final class SheepSheet {
 	 * Margalida (2017), Supplementary Table S1: the six fresh sheep bones (femurs 112 and 111, tibias 113 and 114, scapulas 109 and 110), from slaughtered sheep, skinned, the meat taken off, the marrow left in and ground with the bone (Methods). Ash, fat and protein are in grams in 100 g of dry matter and DM is the dry matter in percent, so each bone's grams in 100 g fresh are those times DM/100, and its water is 100 less DM; the mean of the six. Dried at 60 C for over 24 hours, which may leave some water in.
 	 */
 	public static final Composition BONE = new Composition(42.55633F, 18.6528F, 5.858966F, 32.123535F);
+	/**
+	 * The temperatures of {@link #BONE_IN_AIR} and {@link #BONE_UNDER_COVER}, degrees C.
+	 * Nicholson (1991), Tables 4:11 and 4:12: sheep bone heated for two and a half hours.
+	 */
+	public static final int[] BONE_HEAT_C = {20, 200, 300, 400, 500, 600, 700, 800, 900};
+	/** The colour of sheep bone heated in the air to each of {@link #BONE_HEAT_C}, 0xRRGGBB (see the sheet's [bone_heat]). */
+	public static final int[] BONE_IN_AIR = {0xD3CAAC, 0xAB6D27, 0x313131, 0x959595, 0xB7AEA4, 0x9C948A, 0xCACACA, 0xCACACA, 0xCACACA};
+	/** The colour of sheep bone heated under cover, short of air, to each of {@link #BONE_HEAT_C}, 0xRRGGBB. */
+	public static final int[] BONE_UNDER_COVER = {0xD3CAAC, 0x594439, 0x313131, 0x313131, 0x6B5F59, 0x616161, 0xAFAFAF, 0xCACACA, 0xCACACA};
 
 	private SheepSheet() {
 	}

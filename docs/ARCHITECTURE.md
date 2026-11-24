@@ -104,7 +104,8 @@ when a feature is turned off.
   pork, beef, mutton, ender) pick the look and sound. `HitFeedback`: per-weapon, per-flesh hit sounds and directional
   blood.
 - Fire: `Burns` (living char), `Cremation` + `CremationRenderer` (dead bodies burning down to the bone), `BurntBone` (the
-  one rule for bone colour in fire: scorched, charred, grey, calcined), `BodyFlames` (vanilla flames moved onto a lying
+  one rule for bone colour in fire: the heat is the hottest the bone has been, 20 to 900 C, and its colour is the
+  sheep sheet's for that temperature, under cover while flesh lies over it and in the air once bare), `BodyFlames` (vanilla flames moved onto a lying
   body). `BloodyWool`: blood on coats, per region (head, each leg, body) as a soak (its own wounds, lying in blood),
   a spatter per face (neighbours' blows and blasts, on the faces turned to them, in the model's space) and a wade (how
   high blood has climbed from a pool). A `Kind` says how a coat takes it: a fleece drinks from
