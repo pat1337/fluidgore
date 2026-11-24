@@ -248,10 +248,11 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
   stamp on, cut and cook them like any severed limb. Smaller scraps are bones, gut and flesh.
 - **Identify Remains.** Look at a piece and its name shows over the hotbar ("Cow · right lung", "Sheep · left femur,
   charred"), so the aftermath of a scene can be read.
-- **Pieces react to where they lie.** In fire a piece steams while wet, then cooks and chars, and fat burns on its own
-  flame. How long it steams, whether it burns on a flame of its own and how fast the heat gets in follow what its
-  tissue is made of, from the sheep's data sheet: lean is three quarters water and a twentieth fat, the fat cut off a
-  carcase seven tenths fat. The heat works at measured temperatures: a fire's bed of embers is 800 °C and lava
+- **Pieces react to where they lie.** In fire a piece steams while wet, then cooks and chars, and fat flares in the
+  flames. Taken out of the fire, a burning piece goes out: bare fat keeps no flame of its own without a wick of char, as
+  pork fat in the laboratory did not. How long it steams, how its flame burns and how fast the heat gets in follow what
+  its tissue is made of, from the sheep's data sheet: lean is three quarters water and a twentieth fat, the fat cut off
+  a carcase seven tenths fat. The heat works at measured temperatures: a fire's bed of embers is 800 °C and lava
   1,120 °C; meat sets from 48 °C and goes as far as lamb cooked to that temperature, chars from 237 °C, and fat runs
   from 41 °C (a Merino's) and a flame lights it at 360 °C. Water puts it out and rinses the blood off. A charred piece
   crumbles when it falls.

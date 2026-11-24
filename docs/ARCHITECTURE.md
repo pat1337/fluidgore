@@ -235,10 +235,10 @@ when a feature is turned off.
   worked out from them (Choi and Okos's models of each component). The tissues the sheep's sheet analyses (lean, fat,
   skin, liver, kidney, heart, spleen, brain) are built from theirs; bone and lung take only their water and fat.
   `Condition`: what has happened to one piece (moisture, temperature, cooked, charred, remaining fluid, burning).
-  `Exposure` samples the surroundings, and `Thermal.step` is the single heat rule, at measured temperatures: wet pieces hold
-  near 100 C, cooking follows lamb's myoglobin from 48 C, charring starts at 237 C, fat runs from 41.2 C and catches
-  at its own temperatures (`Material.ignites`, `catches`), and fat burns on its own 900 C flame; a fire's bed is 800 C
-  and lava 1120 C (`Exposure`). Everything except temperature and water is
+  `Exposure` samples the surroundings (a fire's bed 800 C, lava 1120 C), and `Thermal.step` is the single heat rule,
+  at measured temperatures: wet pieces hold near 100 C, cooking follows lamb's myoglobin from 48 C, charring starts at
+  237 C, fat runs from 41.2 C, a tissue catches at its own temperatures (`Material.ignites`, `catches`), and a burning
+  piece burns in a 900 C flame while a fire or a flame feeds it. Everything except temperature and water is
   irreversible. A piece's condition is inherited when it is cut or severed, and synced with it.
 - `Events`: source attribution. Every blast, jet or fire has a stable id derived from what it physically is, never from
   dice or the clock, plus a `Source` (charge, compressed gas, environment). Effects are recorded per channel (pressure,

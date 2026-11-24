@@ -14,9 +14,9 @@ import net.minecraft.util.Mth;
  *   get much hotter once it has dried.</li>
  *   <li>From 48 C the protein sets (cooked), as far as its temperature takes it; from 237 C it chars.</li>
  *   <li>Dry enough (under 12% water left) and hot enough, what can burn in it catches: on its own at its
- *   {@link Material#ignites}, from a flame at its {@link Material#catches}. Fat burns on its own flame until the fat is
- *   gone; lean meat, organs and bone only burn while a fire feeds them. Water puts it out, and rain unless it lies in
- *   lava.</li>
+ *   {@link Material#ignites}, from a flame at its {@link Material#catches}. It burns while a fire or a flame feeds it
+ *   and goes out without: a loose piece has no wick of char to keep a flame of its own. Water puts it out, and rain
+ *   unless it lies in lava.</li>
  *   <li>Fat runs once it melts: grease drips from it.</li>
  *   <li>Charring cracks it: char past its material's {@link Material#brittle} and a hard landing breaks it up.</li>
  * </ul>
@@ -157,8 +157,10 @@ public final class Thermal {
 		}
 
 		if (c.burning) {
-			// Fat feeds its own flame; anything leaner only burns while a fire feeds it.
-			boolean fed = material.fuel() >= 0.3F || exposure.flame() || exposure.heat() >= Exposure.FIRE;
+			// Nothing loose burns on its own: bare pork fat and skin, charred, went out when the igniter was taken away, and
+			// only a wick of charred cloth kept their flame going (DeHaan et al. 1999, Sci. Justice 39:27, pp. 31, 37); wool
+			// puts itself out (Woolmark). It burns while a fire or a flame feeds it.
+			boolean fed = exposure.flame() || exposure.heat() >= Exposure.FIRE;
 			c.fuel = Math.max(0.0F, c.fuel - dt * 0.0017F);
 			if (c.fuel <= 0.02F || !fed) {
 				c.burning = false;

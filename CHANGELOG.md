@@ -67,6 +67,9 @@ All notable changes to Fluid Gore are listed here. The format follows
   small animals leave smaller prints.
 
 ### Changed
+- A loose piece burns only while a fire or a flame feeds it, fat as well: bare fat keeps no flame of its own without a
+  wick of char (pork fat and skin in a cone calorimeter went out when the igniter stopped, DeHaan et al. 1999). A
+  burning body still burns on its own fat.
 - Loose pieces heat at measured temperatures: a fire's bed is 800 °C (glowing embers) and lava 1,120 °C; meat sets
   from 48 °C as far as lamb chops cooked to that temperature do, chars from 237 °C (sheep collagen breaking down) and
   fastest from 318 °C; fat runs from 41.2 °C, a Merino's, and a flame lights it at 360 °C, the fire point of tallow;
