@@ -1298,19 +1298,31 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			});
 		}
 
-		server.runCommand("summon minecraft:fox 960.5 -60 3.5 {NoAI:1b,Silent:1b,Tags:[\"fg_fox\"],Health:200f,"
-				+ "attributes:[{id:\"minecraft:max_health\",base:200}],Rotation:[180f,0f]}");
-		context.waitTicks(20);
-		int foxId = context.computeOnClient(mc -> {
-			for (Entity e : mc.level.entitiesForRendering()) {
-				if (e.getType() == net.minecraft.world.entity.EntityTypes.FOX) {
-					return e.getId();
-				}
+		// Waited for, up to five seconds; summoned once more if the server lost it (it has, twice in many runs, with no
+		// unload logged and the server lagging behind: not Fluid Gore's doing, and not what this test is about).
+		int found = -1;
+		for (int attempt = 0; attempt < 2 && found < 0; attempt++) {
+			if (attempt > 0) {
+				System.out.println("[FluidGoreTest] reported bugs: the server lost the fox; summoning it again");
 			}
 
-			return -1;
-		});
-		if (foxId < 0) {
+			server.runCommand("summon minecraft:fox 960.5 -60 3.5 {NoAI:1b,Silent:1b,Tags:[\"fg_fox\"],Health:200f,"
+					+ "attributes:[{id:\"minecraft:max_health\",base:200}],Rotation:[180f,0f]}");
+			for (int t = 0; t < 100 && found < 0; t += 10) {
+				context.waitTicks(10);
+				found = context.computeOnClient(mc -> {
+					for (Entity e : mc.level.entitiesForRendering()) {
+						if (e.getType() == net.minecraft.world.entity.EntityTypes.FOX) {
+							return e.getId();
+						}
+					}
+
+					return -1;
+				});
+			}
+		}
+
+		if (found < 0) {
 			// For the failure: whether the server still has the fox, and what the client holds under its id.
 			String onServer = server.computeOnServer(s -> {
 				for (Entity e : s.overworld().getAllEntities()) {
@@ -1331,6 +1343,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			});
 			throw new AssertionError("reported bugs: fox not found (on the server: " + onServer + "; on the client: " + onClient + ")");
 		}
+
+		final int foxId = found;
 		boolean headless = false;
 		for (int blow = 0; blow < 8 && !headless; blow++) {
 			context.runOnClient(mc -> {
