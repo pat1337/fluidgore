@@ -7025,9 +7025,10 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			GoreConfig.get().burningSpreadsFire = true;
 		});
 
-		// On: the same pigs light the grass, die in the fire and burn on where they lie, a thousand times as fast: their
-		// hides split in the flames and they burn on their own fat for hours.
-		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 1000);
+		// On: the same pigs light the grass, die in the fire and burn on where they lie, a hundred times as fast: their
+		// hides split in the flames and they burn on their own fat for hours. Faster, a pig lying in a burning tuft would be
+		// burnt down past its own fat in the seconds the tuft burns, and go out with it.
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 100);
 		for (String spot : spots) {
 			server.runCommand("summon minecraft:pig " + spot + " {NoAI:1b,Fire:300s}");
 		}
@@ -7079,7 +7080,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 
 		context.waitTicks(60);
 		context.takeScreenshot("fire_spread_02_bodies_burning_on");
-		// Kill selectors never pick the dead, and these would go on burning for a minute: take them off the server.
+		// Kill selectors never pick the dead, and these would go on burning for minutes: take them off the server.
 		server.runOnServer(s -> {
 			java.util.List<Entity> pigs = new java.util.ArrayList<>();
 			for (Entity e : s.overworld().getAllEntities()) {
