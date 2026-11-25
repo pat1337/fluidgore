@@ -1,7 +1,12 @@
 package dev.fluidgore.server;
 
 import dev.fluidgore.config.GoreConfig;
+import dev.fluidgore.material.Carcass;
+import dev.fluidgore.material.Condition;
+import dev.fluidgore.material.Exposure;
 import dev.fluidgore.physics.BodyMass;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,8 +28,10 @@ import net.minecraft.world.phys.AABB;
  * <ul>
  * <li>Anything alive and on fire lights the dry stuff it brushes past: grass, hay, wool, leaves, wood. A pig that runs
  *     burning into a house can set it alight.</li>
- * <li>A kept body that died burning goes on burning where it lies, for as long as it takes to burn to the bone (see
- *     {@link BodyMass}), so players without the mod see it alight too, and it lights what it lies against.</li>
+ * <li>A kept body that is alight stays alight for as long as a fire under it goes on or it burns on its own fat, as
+ *     its fleece, hide and fat say ({@link Carcass}, the same on every client): a carcass catches only once a fire has
+ *     charred its hide through, and then burns for hours. So players without the mod see it alight too, and it lights
+ *     what it lies against.</li>
  * </ul>
  * The fire is vanilla fire and spreads as it does: water and rain put a body out, and the game rule
  * {@code fire_spread_radius_around_player} still decides where fire may be lit at all. Checked twice a second, a few
@@ -41,6 +48,8 @@ public final class BurningBodies {
 	private static final float LYING = 0.06F;
 	private static final float PIG_SIZE = (float) Math.cbrt(110.0);
 	private static final RandomSource RANDOM = RandomSource.create();
+	/** The kept bodies that have been alight: how far the fire has got into each. */
+	private static final Map<LivingEntity, Carcass> CARCASSES = new WeakHashMap<>();
 
 	private BurningBodies() {
 	}
@@ -50,12 +59,31 @@ public final class BurningBodies {
 	}
 
 	/**
-	 * A body the server has just begun to keep: if it died burning, it burns on, on its own fat, until it is bone. Called
-	 * once, from {@link KeptBodies#keep}.
+	 * A body the server has just begun to keep: if it died burning, the fire on it goes on as long as its own fat or a
+	 * fire under it feeds it (see {@link #keepAlight}). Called once, from {@link KeptBodies#keep}.
 	 */
 	static void keptBurning(LivingEntity body) {
 		if (GoreConfig.get().burningSpreadsFire && body.isOnFire() && !body.isInWaterOrRain()) {
-			body.setRemainingFireTicks(Math.max(body.getRemainingFireTicks(), Math.round(BodyMass.seconds(body) * 20.0F)));
+			// Burnt through in life (see anatomy/Melting): it catches as it dies, as every client takes it.
+			carcass(body).burnt(Carcass.CATCHES);
+		}
+	}
+
+	private static Carcass carcass(LivingEntity body) {
+		return CARCASSES.computeIfAbsent(body, b -> new Carcass(BodyMass.kilograms(b), BodyMass.fleeced(b), Condition.AMBIENT));
+	}
+
+	/**
+	 * A dead body alight: the fire on it heats its fleece and hide like flames round it, and stays on it while it lies in
+	 * a fire or burns on its own fat; otherwise vanilla lets it go out.
+	 */
+	private static void keepAlight(ServerLevel level, LivingEntity body) {
+		Carcass carcass = carcass(body);
+		Exposure around = Exposure.around(level, body.getBoundingBox());
+		Exposure flames = around.flame() ? around : new Exposure(Math.max(around.heat(), Exposure.FIRE), true, false, around.rained(), 0.0F, around.kw());
+		carcass.step(flames, true, EVERY / 20.0 * GoreConfig.get().burningSpeed);
+		if (around.flame() || carcass.ownFire()) {
+			body.setRemainingFireTicks(Math.max(body.getRemainingFireTicks(), EVERY * 2));
 		}
 	}
 
@@ -72,6 +100,10 @@ public final class BurningBodies {
 
 			if (++looked > MAX_BODIES) {
 				return;
+			}
+
+			if (body.isDeadOrDying()) {
+				keepAlight(level, body);
 			}
 
 			float chance = body.isDeadOrDying() ? LYING * (float) Math.cbrt(BodyMass.kilograms(body)) / PIG_SIZE : RUNNING;

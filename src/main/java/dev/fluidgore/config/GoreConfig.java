@@ -116,8 +116,8 @@ public final class GoreConfig {
 	public boolean bodySlide = true;
 	/**
 	 * Server side: a burning body sets fire to what it touches. An animal running on fire lights the dry grass, hay, wool
-	 * and wood it brushes past, and a body that died burning burns on where it lies, on its own fat, for as long as its
-	 * weight says (see {@code physics/BodyMass}), lighting what it lies against. Real fire, spreading as vanilla fire
+	 * and wood it brushes past, and a dead body alight stays alight while a fire round it lasts or it burns on its own
+	 * fat (see {@code material/Carcass}), lighting what it lies against. Real fire, spreading as vanilla fire
 	 * does, so the game rule {@code fire_spread_radius_around_player} still decides where fire may spread. Asked for by
 	 * the user in 3.2: "a fired pig should probably set a house on fire".
 	 */
@@ -149,22 +149,22 @@ public final class GoreConfig {
 	/** Animals on fire char from seared to black, smoke and smoulder, and leave a scorch mark where they burn to death. */
 	public boolean burns = true;
 	/**
-	 * Dead bodies can be burnt where they lie (a flint and steel or fire charge on one, or fire, a campfire or lava under
-	 * it): the hide sears and splits, the fat catches and burns on its own under thick black smoke, the limbs draw in,
-	 * and it burns down to a charred, then white skeleton, slower and smokier the heavier the animal. Put out early, it
-	 * stays charred; blows knock the char off the bone and break up the bones until nothing is left but ash.
+	 * Dead bodies burn where they lie as carcasses do, in real time (see {@code material/Carcass}): a flame put to one
+	 * only sears it; in a fire, on a campfire or in lava the hide chars through and splits, the fat catches and burns on
+	 * its own for hours under thick black smoke, the limbs draw in, and it goes out with about half of it left, or burns
+	 * on to the bone while a fire goes on under it; slower and smokier the heavier the animal. Put out early, it stays
+	 * charred; blows knock the char off the bone and break up the bones until nothing is left but ash.
 	 */
 	public boolean cremation = true;
 	/**
-	 * How fast fire and heat work, times real time: at 1 heat goes through a loose piece in real time (see
-	 * material/Thermal). Burning bodies keep a set pace: at 1 a chicken burns to the bone in about 16 seconds, a sheep in
-	 * 44 and a cow in 100.
+	 * How fast fire and heat work, times real time: at 1 a loose piece heats (see material/Thermal) and a body burns (see
+	 * material/Carcass) in real time; a sheep on a campfire takes about four hours to burn to the bone.
 	 */
 	public int burningSpeed = 1;
 	/**
 	 * Players on fire burn down layer by layer: the clothes and hair go, the skin blisters, chars and burns through, the
 	 * fat melts and drips, the muscle cooks, and the organs and bones show (as far as the gore level and how near death
-	 * they are allow). Dying on fire, the body stays and burns down to a charred skeleton.
+	 * they are allow). Dying on fire, the body stays and burns on.
 	 */
 	public boolean melting = true;
 	/** The same for zombies, piglins and every other mob drawn as a person (they burn in the sun: a lot of smoke at dawn). */
@@ -172,7 +172,7 @@ public final class GoreConfig {
 	/**
 	 * Sheep, pigs and cows burn the same way, through their own anatomy: a fleece smoulders and chars off, the hide
 	 * blisters and splits, their fat (hard white suet, soft lard, yellow beef fat) runs, the meat cooks, and the bones,
-	 * the organs and the hooves show; a body burns on to a skeleton.
+	 * the organs and the hooves show; a dead body burns on.
 	 */
 	public boolean meltingAnimals = true;
 	/**

@@ -33,7 +33,8 @@ What the server half changes in the world, and nothing else:
   sponge.
 - A bucket dipped in blood holds it. It is still the game's own bucket, but it is named Bucket of Blood, shows how
   many litres it holds and does not stack until it is tipped out, when it is a plain bucket again.
-- An animal running on fire, or a body that died burning, can light vanilla fire. The
+- An animal running on fire, or a dead body alight (in a fire, or burning on its own fat for hours once its hide has
+  split), can light vanilla fire. The
   `fire_spread_radius_around_player` game rule still applies (Burning Bodies Spread Fire, on by default).
 - With the separate Cobble Tank mod installed, the tank does real damage (see [Cobble Tank](#cobble-tank-separate-mod)).
 
@@ -214,9 +215,14 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
 ### Fire
 - **Burnt Bodies.** Animals on fire char from seared to roasted to black and stay that way, alive or dead. Fire sears
   wounds shut.
-- **Burning Bodies.** Set a dead body alight (flint and steel, a fire charge, fire, a campfire or lava) and it burns
-  on its own fat down to a charred skeleton. A heavier body burns longer and smokier. Water puts it out, and blows
-  knock off the char and break the bones. The bones take the colours sheep bone takes when heated: under the burning
+- **Burning Bodies.** A dead body burns as a carcass does, in real time. A flint and steel or a fire charge only
+  sears it: its hide has to char through in a fire before it splits, about a minute and a half for a shorn sheep in
+  the flames of a fire block or a campfire. A fleece keeps the fire off the hide while it burns away, under two
+  minutes in those flames, so a sheep in full wool splits after about three. Then the fat
+  runs out into the fire and the body burns on its own for hours under thick black smoke, until about half of it is
+  gone: some seven hours for a sheep. A fire that goes on under it (a campfire, a fire on netherrack, lava) burns it
+  on to the bone, a sheep in about four hours on a campfire. Burning Speed runs it faster. A heavier body burns
+  longer and smokier. Water puts it out, and blows knock off the char and break the bones. The bones take the colours sheep bone takes when heated: under the burning
   flesh they go black and dark grey, mottled; a fire that goes on under the bare bones turns them grey and then white,
   and a loose bone in a fire goes brown, black, grey and white as it heats.
 - **Burning People.** Players have an inside, built at the skin's own pixel size: a layer of fat, the muscles, a
@@ -224,7 +230,7 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
   hair go first, then the skin blisters, chars and splits onto fat, muscle and bone. How deep it goes depends on how
   close the fire has brought you to death, and burns heal as health comes back. A lower Gore Level draws a burn on
   the living less deep than it is. Die on fire and
-  the body stays and burns on to a skeleton, even after you respawn. Zombies and other humanoid mobs can burn the same
+  the body stays and burns on, even after you respawn. Zombies and other humanoid mobs can burn the same
   way (Burning Mobs Too, off by default, because zombies burn every dawn).
 - **Burning Animals.** Sheep, pigs and cows burn through their own anatomy: a sheep's hard white suet over dark
   mutton, a pig's soft lard over pale pork, a cow's yellow fat over red beef. A fleece hardly flames: it smoulders,
@@ -364,7 +370,7 @@ the same way at every level, so players on different levels see the same body. F
 draw fewer drops and scraps, keep blood, pieces and bodies for less time, and draw a wound less deep than it is: Low
 as a gash, Medium as open meat, High to the bone and the organs. A burn on the living is drawn the same way: Low as
 reddened, blistered skin, Medium charred, High burnt through to the fat. A body that burnt alive burns on after death
-from where it was drawn, to the bone. Rot is drawn on Full only. Off disables everything and clears existing blood
+from where it was drawn. Rot is drawn on Full only. Off disables everything and clears existing blood
 and parts. Demo: `levels`.
 
 **Who Bleeds**
@@ -463,8 +469,8 @@ and parts. Demo: `levels`.
 | Setting | Default | What it does |
 |---|---|---|
 | Burnt Bodies | On | Animals on fire char and stay charred, alive or dead. |
-| Burning Bodies | On | Dead bodies burn where they lie down to a skeleton. |
-| Burning Speed | 1x | How fast fire and heat work, times real time (up to 1,000x). At 1x heat goes through a loose piece in real time. Burning bodies keep a set pace: at 1x a chicken is bones in about 16 seconds, a person in 50, a cow in 100. |
+| Burning Bodies | On | Dead bodies burn where they lie, on their own fat for hours, and to the bone while a fire goes on under them. |
+| Burning Speed | 1x | How fast fire and heat work, times real time (up to 1,000x). At 1x a loose piece heats and a body burns in real time: a sheep on a campfire takes about four hours to burn to the bone. |
 | Burning People | On | Players on fire burn down layer by layer, skin to fat to muscle to bone. |
 | Burning Mobs Too | Off | Zombies, piglins and other humanoid mobs burn the same way. |
 | Burning Animals | On | Sheep, pigs and cows burn through their own anatomy. |
@@ -586,10 +592,26 @@ generators.
   char goes straight from 237 °C to 318 °C, the source's peaks of mass lost, not of colour. Burning fat goes at the rate
   a pool of lard burns down (4 mm a minute), whatever share of the piece is fat. How fast molten fat runs out, water
   soaks back in and loose blood sets, how dry a surface must be to catch, and what gut, cud, horn, wool and an
-  unanalysed organ are made of are set by hand. Burning bodies keep a set pace.
-- A body burns on its own fat some 430 to 510 times as fast as a real one: a sheep in 44 seconds at the default
-  speed, where a 95 kg pig carcass burnt on for more than 6.5 hours and human bodies for 6 to 7 (DeHaan and others).
-  How the time grows with weight is set by hand.
+  unanalysed organ are made of are set by hand.
+- A body's own fire burns at the rate measured on a 95 kg pig carcass (1.5 g a second) and goes out with half of the
+  body left, as one pig burnt out on its own did (DeHaan and others). How the rate goes with size was not measured: it
+  is taken to go with the body's surface, its weight to the two thirds. A fire under a body burns it away at the heat
+  an open wood fire spends on a kilogram of carcass (five times its weight in dry wood, Yerman and others). Lava, in
+  which no carcass has been burnt, does it as a fire block's flames do.
+- Every body's hide is a sheep's, 2.9 mm thick, over the subcutaneous fat of the sheet spread over its skin. It splits
+  when it has charred through to its back: in a fire's 900 °C flames that takes a minute and a half, sooner than the
+  several minutes to a quarter of an hour bodies took in the fires that were watched, which did not engulf them as a
+  fire block's flames do. A body burnt to the bone is drawn as a skeleton; a real one keeps some charred flesh.
+- A fleece is 8.3 cm deep, the game's fleece at the ewe's scale, as dense as a Merino's mid-side fleece, and insulates
+  at 1.5 clo a centimetre, as fleece was measured in still air on a model sheep; on live sheep it was measured at as
+  little as 0.6. In flames it burns away from the outside at the heat loose wool gave in a cone calorimeter at the heat
+  reaching it: the peak of the burn, so it goes faster than it would. In flames it takes the rate measured at 75 kW/m2,
+  the most tested, and it does not burn at all under the 25 kW/m2 tested least, so beside a fire it only insulates. The fat under a hide is the sheet's subcutaneous
+  fat spread evenly over a sheep's skin area for its weight, about 6 mm; its inner face takes no heat. Every animal has
+  the sheep's share of bone and a sheep's skin area for its weight. A body takes the heat of still air as a sphere of
+  its weight in water would. The whole of a fire's heat counts against a body on it, and Yerman's "at least five
+  times" is taken as five. Bare bones in a fire take its colour over the two and a half hours sheep bone was held at
+  each heat for the colours, set by hand: the source gives no rate.
 - Burnt bone takes the colour sheep bone had after two and a half hours at the hottest temperature it has reached, in
   the air or buried in sand; how long it was held there does not count. The bones under a body burning on its own fat
   reach 500 °C, from one burning carcass (a dog's, on a wood fire) reported second-hand, and the most sheltered lag

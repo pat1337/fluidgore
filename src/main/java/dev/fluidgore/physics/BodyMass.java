@@ -6,20 +6,13 @@ import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 
 /**
- * What a body weighs, and so how long it burns: common to the server (a body that died burning burns on there, see
- * {@code server/BurningBodies}) and the clients (the fire on it, see {@code wound/Cremation}), so they agree.
+ * What a body weighs: common to the server (a body that died burning burns on there, see {@code server/BurningBodies})
+ * and the clients (the fire on it, see {@code wound/Cremation}), so they agree on how it burns.
  */
 public final class BodyMass {
-	/**
-	 * Seconds to burn to the bone per cube root of the body's kilograms, at a burning speed of 1: set by hand. A body burning
-	 * on its own fat really takes hours: a 95 kg pig carcass burnt on for more than 6.5 hours (DeHaan and Nurbakhsh 2001,
-	 * J. Forensic Sci. 46:1076), human bodies for 6-7 hours (DeHaan 2012, J. Forensic Sci. 57:1578), where this gives
-	 * 55 and 50 seconds: the fire here is some 430 to 510 times as fast. The measured fires are of bodies of 50 to 95
-	 * kg only, so how the time goes with weight is not read.
-	 */
-	public static final float SECONDS = 12.0F;
 	/**
 	 * What animals weigh, roughly, grown: what decides how long they burn and how much smoke they make. A mob not
 	 * listed is weighed by its size. The sheep's weight is its data sheet's ({@link SheepSheet}), the one animal whose
@@ -41,6 +34,11 @@ public final class BodyMass {
 	private BodyMass() {
 	}
 
+	/** True if the body is in full wool: a sheep not shorn. */
+	public static boolean fleeced(LivingEntity entity) {
+		return entity instanceof Sheep sheep && !sheep.isSheared();
+	}
+
 	/** What a body weighs, in kilograms: its own kind's weight, a fraction of it for the young. */
 	public static float kilograms(LivingEntity entity) {
 		String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
@@ -54,10 +52,5 @@ public final class BodyMass {
 		}
 
 		return kg;
-	}
-
-	/** Seconds {@code entity} takes to burn to the bone in a fire, at the speed set. */
-	public static float seconds(LivingEntity entity) {
-		return SECONDS * (float) Math.cbrt(kilograms(entity)) / GoreConfig.get().burningSpeed;
 	}
 }

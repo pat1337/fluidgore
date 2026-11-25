@@ -11,6 +11,9 @@ import dev.fluidgore.dismember.Giblets;
 import dev.fluidgore.net.Evidence;
 import dev.fluidgore.net.GoreAction;
 import dev.fluidgore.net.GoreSync;
+import dev.fluidgore.material.Carcass;
+import dev.fluidgore.material.Condition;
+import dev.fluidgore.material.Exposure;
 import dev.fluidgore.physics.BodyMass;
 import dev.fluidgore.suffer.Corpse;
 import dev.fluidgore.suffer.CorpseStrike;
@@ -22,7 +25,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -31,20 +33,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -63,10 +60,10 @@ import org.jspecify.annotations.Nullable;
  *     under the bare bones (a campfire, a pyre, lava) burns them on to grey and at last calcined white
  *     ({@link BurntBone}).</li>
  * </ol>
- * How long it takes and how big the fire and its smoke are goes with the body's weight ({@link #kilograms}): a
- * chicken flares and is bones in a quarter of a minute under a wisp of smoke, a sheep burns for most of a minute, a
- * cow for nearly two under a tall black column. (A body really burns on its own fat for hours: this is the same fire,
- * some 430 to 510 times as fast; see {@link BodyMass#SECONDS}.)
+ * It burns in real time ({@link Carcass}): the fleece and the hide take the fire's heat layer by layer, the hide splits
+ * once it has charred through (minutes in the flames of a fire, longer under a fleece), and then the body burns on its
+ * own fat for hours until about half of it is gone, or on to the bone if a fire goes on under it. The Burning Speed
+ * setting runs it faster. How big the fire and its smoke are goes with the body's weight ({@link #kilograms}).
  *
  * <p>Water or rain puts it out, and so does taking it away from the fire before the fat has caught. Whatever was left
  * stays as it was: charred, cracked, half-burnt meat on blackened bone. Blows knock the char off it in black crumbs
@@ -84,7 +81,7 @@ public final class Cremation {
 	 * What a burnt body looks like, for the renderer.
 	 *
 	 * @param bare how much of the flesh is gone, burnt or knocked off, 0..1
-	 * @param burn how long it burnt, 0..1: how roasted its meat is
+	 * @param burn how roasted its meat is, 0..1 (see {@link #roast})
 	 * @param bone how burnt its bones are, 0..1 (see {@link BurntBone})
 	 * @param glow the embers in its cracks, 0..1
 	 * @param seed the body's own dice for where the char splits, from its UUID
@@ -112,12 +109,11 @@ public final class Cremation {
 		}
 	}
 
-	/** Burnt this far, the body's own fat keeps the fire going without anything under it. */
-	private static final float CATCHES = 0.06F;
-	/** Ticks a flame put to it, or a fire it lay in, keeps it alight until it catches: vanilla's eight seconds and two. */
-	private static final int KINDLE = 200;
-	/** Seconds to burn to the bone per cube root of the body's kilograms, at a speed of 100%. */
-	private static final float SECONDS = BodyMass.SECONDS;
+	/**
+	 * Seconds a flame put to it (a flint and steel; a fire charge twice as long) burns on it, in the fire's own time:
+	 * vanilla's eight seconds of a mob on fire, and two. Too short to split a hide: a carcass needs minutes in a fire.
+	 */
+	private static final float KINDLE = 10.0F;
 	/** Ticks a body that went out smokes on. */
 	private static final int SMOULDER = 900;
 	/** Ticks the embers in a body take to go cold after the flames are gone. */
@@ -128,8 +124,11 @@ public final class Cremation {
 	private static final float BONE = 0.97F;
 	/** Flesh this far gone has laid the bones bare to a fire under them. */
 	private static final float BONE_SHOWS = 0.5F;
-	/** A fire under bare bone takes this many times as long as the flesh took to burn to calcine them (lava a third of it). */
-	private static final float CALCINING = 3.0F;
+	/**
+	 * Seconds a fire under the bare bones takes to give them its colour, set by hand: the two and a half hours sheep bone
+	 * was held at each heat for the sheet's colours (Nicholson 1991, Tables 4:11 and 4:12); the source gives no rate.
+	 */
+	private static final float SOAK = 2.5F * 3600.0F;
 	private static final double RANGE_SQ = 64.0 * 64.0;
 	private static final double SOUND_SQ = 24.0 * 24.0;
 	/** The bones break in this order; the trunk (ribs and spine) is last, and then the skeleton is gone. */
@@ -145,15 +144,18 @@ public final class Cremation {
 	private static final RandomSource FX = RandomSource.create();
 	private static final class Fire {
 		final float kg;
-		/** Cube root of the kilograms: how big the fire and its smoke are, and how long it takes. */
+		/** Cube root of the kilograms: how big the fire and its smoke are. */
 		final float size;
+		/** Its fleece, hide and fat, in the heat: what burns and how far (see {@link Carcass}). */
+		final Carcass carcass;
 		final long seed;
 		final boolean wool;
 		float burn;
 		/** Char knocked off by blows, 0..1 like {@link #burn}. */
 		float crumble;
 		float glow;
-		int kindle;
+		/** Seconds left of a flame put to it, in the fire's own time. */
+		float kindle;
 		boolean lit;
 		/** Burnt to the bone: nothing left to feed the flames, they die. */
 		boolean spent;
@@ -178,7 +180,8 @@ public final class Cremation {
 			this.kg = kilograms(entity);
 			this.size = (float) Math.cbrt(kg);
 			this.seed = entity.getUUID().getMostSignificantBits() ^ entity.getUUID().getLeastSignificantBits() ^ 0x5DEECE66DL;
-			this.wool = entity instanceof Sheep sheep && !sheep.isSheared();
+			this.wool = BodyMass.fleeced(entity);
+			this.carcass = new Carcass(kg, wool, Condition.AMBIENT);
 		}
 
 		float bare() {
@@ -195,10 +198,6 @@ public final class Cremation {
 		return BodyMass.kilograms(entity);
 	}
 
-	/** Seconds {@code entity} takes to burn to the bone in a fire, at the speed set. */
-	public static float seconds(LivingEntity entity) {
-		return BodyMass.seconds(entity);
-	}
 
 	/** How much of a body's flesh is gone, burnt or knocked off: 0 for one that never burnt. */
 	public float bare(int entityId) {
@@ -218,10 +217,23 @@ public final class Cremation {
 		return fire == null ? 0.0F : fire.handed;
 	}
 
-	/** How long it has burnt, 0..1 (1: to the bone). */
+	/** How far it has burnt, 0..1: the share of what can burn that is gone (1: to the bone). */
 	public float burn(int entityId) {
 		Fire fire = fires.get(entityId);
 		return fire == null ? 0.0F : fire.burn;
+	}
+
+	/**
+	 * How roasted its meat is, 0..1: cooked through and charred by the time its own fire has burnt out (hours in the
+	 * fire), with half of it still there. Set by hand, for the picture.
+	 */
+	public float roast(int entityId) {
+		Fire fire = fires.get(entityId);
+		return fire == null ? 0.0F : roast(fire);
+	}
+
+	private static float roast(Fire fire) {
+		return Math.min(1.0F, fire.burn / Carcass.OWN_END);
 	}
 
 	/** How burnt its bones are, 0..1 (see {@link BurntBone}). */
@@ -263,7 +275,7 @@ public final class Cremation {
 	/** Render state for the body, or null if it never burnt. */
 	public @Nullable Charred look(int entityId) {
 		Fire fire = fires.get(entityId);
-		return fire == null || fire.bare() <= 0.01F ? null : new Charred(fire.bare(), fire.burn, fire.bone, fire.glow, fire.seed);
+		return fire == null || fire.bare() <= 0.01F ? null : new Charred(fire.bare(), roast(fire), fire.bone, fire.glow, fire.seed);
 	}
 
 	/** Use key with a flint and steel or a fire charge on a body: sets it alight. Returns true if it did. */
@@ -313,9 +325,9 @@ public final class Cremation {
 			return false;
 		}
 
-		fire.kindle = Math.max(fire.kindle, charge ? KINDLE * 2 : KINDLE);
+		fire.kindle = Math.max(fire.kindle, charge ? KINDLE * 2.0F : KINDLE);
 		fire.doused = false;
-		corpse.keepFor(fire.kindle + 40);
+		corpse.keepFor(Math.round(fire.kindle * 20.0F / GoreConfig.get().burningSpeed) + 40);
 		Vec3 at = CorpseStrike.centre(corpse);
 		level.playLocalSound(at.x, at.y, at.z, charge ? SoundEvents.FIRECHARGE_USE : SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 1.0F,
 				0.9F + RANDOM.nextFloat() * 0.2F, false);
@@ -344,82 +356,88 @@ public final class Cremation {
 			}
 
 			AABB box = CorpseStrike.box(corpse);
-			int heat = heat(level, corpse, box);
+			Exposure around = exposure(level, corpse, box);
+			boolean hot = around.flame() || around.heat() >= Exposure.MAGMA || around.beside() > 0.0F;
 			Fire fire = fires.get(id);
 			if (fire == null) {
 				// A person who burnt alive (see Melting) burns on from how far it got; on their own fat if they died on fire.
 				float melted = GoreSystems.dismemberment().melting().handOver(id);
-				if (heat == 0 && melted <= 0.0F) {
+				if (!hot && melted <= 0.0F) {
 					continue;
 				}
 
 				fire = new Fire(entity);
-				fire.burn = melted;
+				// Burnt through in life: it catches as it dies (the server takes it so too, see BurningBodies).
+				fire.burn = melted > 0.0F ? Math.max(melted, Carcass.CATCHES) : 0.0F;
+				fire.carcass.burnt(fire.burn);
 				fire.bone = BurntBone.ownFire(melted);
 				fire.alive = melted > 0.0F;
 				fire.handed = melted;
-				fire.doused = melted > 0.0F && heat == 0;
+				fire.doused = melted > 0.0F && !around.flame();
 				fires.put(id, fire);
 			}
 
-			burn(level, blood, corpse, fire, box, heat, config, camera);
+			burn(level, blood, corpse, fire, box, around, config, camera);
 		}
 
 		fires.int2ObjectEntrySet().removeIf(e -> GoreSystems.suffering().corpse(e.getIntKey()) == null && level.getEntity(e.getIntKey()) == null);
 	}
 
 	/**
-	 * What the body lies in: 2 for lava, 1 for fire (a fire, a lit campfire, or the entity itself on fire on the
-	 * server), 0 for nothing.
+	 * What the body lies in (see {@link Exposure#around}), and the vanilla flames on the body itself (a kept body the
+	 * server has alight) as flames round it with no fire under it.
 	 */
-	private static int heat(ClientLevel level, Corpse corpse, AABB box) {
-		return Math.max(around(level, box), !corpse.unloaded && corpse.entity.isOnFire() ? 1 : 0);
+	private static Exposure exposure(ClientLevel level, Corpse corpse, AABB box) {
+		Exposure around = Exposure.around(level, box);
+		return !corpse.unloaded && corpse.entity.isOnFire() && !around.flame() && !around.submerged() ? flamed(around) : around;
 	}
 
-	/** The fire under and around the body, not its own: 2 for lava, 1 for a fire or a lit campfire, 0 for none. */
-	private static int around(ClientLevel level, AABB box) {
-		int heat = 0;
-		BlockPos from = BlockPos.containing(box.minX, box.minY - 0.2, box.minZ);
-		BlockPos to = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
-		for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
-			BlockState state = level.getBlockState(pos);
-			if (state.getFluidState().is(FluidTags.LAVA)) {
-				return 2;
-			}
-
-			if (state.is(BlockTags.FIRE) || CampfireBlock.isLitCampfire(state)) {
-				heat = 1;
-			}
-		}
-
-		return heat;
+	/** {@code around} with flames on the body: a flame put to it, or the vanilla fire on it. */
+	private static Exposure flamed(Exposure around) {
+		return new Exposure(Math.max(around.heat(), Exposure.FIRE), true, false, around.rained(), 0.0F, around.kw());
 	}
 
-	private void burn(ClientLevel level, BloodWorld blood, Corpse corpse, Fire fire, AABB box, int heat, GoreConfig config, @Nullable Entity camera) {
+	private void burn(ClientLevel level, BloodWorld blood, Corpse corpse, Fire fire, AABB box, Exposure around, GoreConfig config, @Nullable Entity camera) {
 		int id = corpse.entity.getId();
 		Vec3 centre = box.getCenter();
-		BlockPos at = BlockPos.containing(centre);
-		boolean drenched = level.getFluidState(at).is(FluidTags.WATER) || level.getFluidState(BlockPos.containing(centre.x, box.minY + 0.1, centre.z)).is(FluidTags.WATER);
-		boolean rain = level.isRainingAt(at) || level.isRainingAt(at.above());
-		if (heat > 0) {
-			fire.kindle = KINDLE;
+		boolean drenched = around.submerged();
+		boolean rain = around.rained();
+		boolean lava = around.heat() >= Exposure.LAVA;
+		// In flames (a fire, a campfire, lava, or alight itself): they keep it lit; out of them, a flame put to it lasts a while.
+		boolean fed = around.flame();
+		float seconds = config.burningSpeed / 20.0F;
+		if (fed) {
 			fire.doused = false;
-		} else if (fire.kindle > 0) {
-			fire.kindle--;
 		}
 
 		boolean was = fire.lit;
+		boolean wasSplit = fire.carcass.split;
+		// A flame put to it burns on it for its own seconds, however fast the fire runs: the rest of the step without it.
+		float flamed = !fed && !drenched && !rain ? Math.min(fire.kindle, seconds) : 0.0F;
+		fire.kindle = drenched ? 0.0F : Math.max(0.0F, fire.kindle - seconds);
 		// Lava burns through anything; the rain puts out a body burning on its own, and water puts out everything.
-		fire.lit = !fire.spent && !drenched && (heat == 2 || !rain && (heat > 0 || fire.kindle > 0 || fire.burn >= CATCHES && !fire.doused));
+		boolean own = !drenched && !fire.doused && (lava || !rain);
+		if (flamed > 0.0F) {
+			fire.carcass.step(flamed(around), own, flamed);
+		}
+
+		if (seconds > flamed) {
+			fire.carcass.step(around, own, seconds - flamed);
+		}
+
+		fire.burn = Math.max(fire.burn, fire.carcass.burn());
+		if (fire.carcass.split && !wasSplit) {
+			// Caught: other players coming by later see it from here.
+			Evidence.touched(id);
+		}
+		fire.lit = !fire.spent && !drenched && (lava || !rain && (fed || fire.kindle > 0.0F || own && fire.carcass.ownFire()));
 		if (fire.lit) {
-			float ticks = 20.0F * SECONDS * fire.size / config.burningSpeed;
-			float pace = heat == 2 ? 3.0F : heat == 1 ? 1.3F : 1.0F;
-			fire.burn = Math.min(1.0F, fire.burn + pace / ticks);
 			fire.out = 0;
 			float fat = Mth.sin(Mth.PI * fire.burn);
 			fire.glow += (0.55F + 0.45F * fat - fire.glow) * 0.05F;
 			GoreSystems.dismemberment().burns().restore(id, Math.min(1.0F, 0.05F + fire.burn * 5.0F));
-			if (fire.burn >= 1.0F) {
+			if (fire.carcass.spent()) {
+				fire.burn = 1.0F;
 				fire.spent = true;
 				fire.lit = false;
 				burntOut(level, blood, corpse, fire, box);
@@ -432,14 +450,12 @@ public final class Cremation {
 		// The flesh burning off the bones heats them under it to 500 C at most (see BurntBone): black, dark grey at the
 		// most exposed.
 		fire.bone = Math.max(fire.bone, BurntBone.ownFire(fire.burn));
-		int under = heat > 0 ? around(level, box) : 0;
-		if (under > 0 && !drenched && fire.burn > BONE_SHOWS) {
+		if (fed && !drenched && fire.burn > BONE_SHOWS) {
 			// A fire that goes on under the bare bones heats them towards its bed of embers in the air, and lava past the
 			// hottest the sheet's bone was heated to: the carbon burns out of them, grey, then white.
 			boolean white = fire.bone >= BurntBone.CALCINED;
-			float ticks = 20.0F * SECONDS * fire.size * CALCINING / config.burningSpeed;
-			float bed = under == 2 ? 1.0F : BurntBone.EMBERS;
-			fire.bone = Math.max(fire.bone, Math.min(bed, fire.bone + (under == 2 ? 3.0F : 1.0F) * ramp(fire.burn, BONE_SHOWS, 1.0F) / ticks));
+			float bed = lava ? 1.0F : BurntBone.EMBERS;
+			fire.bone = Math.max(fire.bone, Math.min(bed, fire.bone + ramp(fire.burn, BONE_SHOWS, 1.0F) * seconds / SOAK));
 			if (!white && fire.bone >= BurntBone.CALCINED) {
 				Evidence.touched(id);
 			}
@@ -449,12 +465,12 @@ public final class Cremation {
 			caught(level, fire, box);
 		} else if (was && !fire.lit && !fire.spent) {
 			fire.doused = drenched || rain;
-			fire.kindle = 0;
+			fire.kindle = 0.0F;
 			wentOut(level, fire, box, drenched || rain);
 			Evidence.touched(id);
 		}
 
-		if (fire.bare() > 0.01F) {
+		if (fire.lit || fire.bare() > 0.01F) {
 			// The remains stay until they are broken up (or for as long as loose pieces, without the server half).
 			corpse.keepFor(fire.lit ? 400 : config.partLifetimeSeconds * 20);
 		}
@@ -756,6 +772,7 @@ public final class Cremation {
 
 		Fire fire = new Fire(entity);
 		fire.burn = burn;
+		fire.carcass.burnt(burn);
 		fire.crumble = crumble;
 		fire.blows = blows;
 		fire.bone = Math.max(bone, BurntBone.ownFire(burn));

@@ -294,6 +294,17 @@ final class Lens {
 			s.addProperty("baby", true);
 		}
 
+		var cremation = dev.fluidgore.GoreSystems.dismemberment().cremation();
+		if (cremation.tracks(id)) {
+			// How far it has burnt (the share of what can burn that is gone), how roasted, its bones' heat, alight or not.
+			JsonObject fire = new JsonObject();
+			fire.addProperty("burn", round(cremation.burn(id)));
+			fire.addProperty("roast", round(cremation.roast(id)));
+			fire.addProperty("bone", round(cremation.bone(id)));
+			fire.addProperty("lit", cremation.burning(id));
+			s.add("fire", fire);
+		}
+
 		JsonObject blood = new JsonObject();
 		blood.addProperty("holdsL", round(BloodSupply.litres(living)));
 		blood.addProperty("lostL", round(BloodSupply.lost(id)));

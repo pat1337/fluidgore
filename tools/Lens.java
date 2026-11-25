@@ -182,6 +182,12 @@ public class Lens {
 				line.append(" missing ").append(list(s.get("missing")));
 			}
 
+			Map<String, Object> fire = obj(s.get("fire"));
+			if (!fire.isEmpty()) {
+				line.append(String.format(Locale.ROOT, " fire: burn %.2f roast %.2f bone %.2f%s", num(fire.get("burn")), num(fire.get("roast")), num(fire.get("bone")),
+						Boolean.TRUE.equals(fire.get("lit")) ? " lit" : ""));
+			}
+
 			Map<String, Object> corpse = obj(s.get("corpse"));
 			if (!corpse.isEmpty()) {
 				line.append(String.format(Locale.ROOT, " corpse %s age %d", corpse.get("kind"), num(corpse.get("age")).intValue()));

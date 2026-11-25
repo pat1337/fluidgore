@@ -410,6 +410,9 @@ public final class MeltRenderer {
 	private static boolean shell(ModelPart part, ModelPart.Cube cube, Region region, boolean left, int index, Melt melt, PoseStack.Pose pose,
 			VertexConsumer skin, VertexConsumer flesh, int light, int overlay, int color) {
 		float q = melt.bare();
+		// How far the heat has gone, for the colours: in a long fire the meat cooks and chars well ahead of the flesh
+		// burning away (see Cremation.roast); in a living burn the two go together.
+		float r = Math.max(q, melt.burn());
 		float[][] thresholds = thresholds(melt.seed(), cube, region, left, index);
 		float[] extent = extent(cube);
 		float muscle = muscleDepth(region);
@@ -461,7 +464,7 @@ public final class MeltRenderer {
 					boolean plain = false;
 					int k = j * nb + i;
 					if (i < nb && state[k] == 0) {
-						skinLook(t, k, q, melt, rim(nb, nc, i, j, 0), pick(melt.seed(), index, face, k, 0));
+						skinLook(t, k, q, r, melt, rim(nb, nc, i, j, 0), pick(melt.seed(), index, face, k, 0));
 						plain = useSkin && merge;
 						if (!plain) {
 							flush(skin, pose, part, a, b, c, sign, j, nb, nc, run, i, runTint, color, light, overlay);
@@ -492,7 +495,7 @@ public final class MeltRenderer {
 					long dice = pick(melt.seed(), index, face, k, 1);
 					if (s == 1) {
 						// The fat, where the skin over it is gone.
-						float cook = heat(Melt.ramp(q, t[k * STRIDE + SKIN], t[k * STRIDE + FAT]));
+						float cook = heat(Melt.ramp(r, t[k * STRIDE + SKIN], t[k * STRIDE + FAT]));
 						boolean flaming = melt.lit() && rim(nb, nc, i, j, 1);
 						int tile = melt.lit() && cook > 0.45F || flaming ? Kind.MOLTEN.tile : fat().tile;
 						cell(flesh, pose, part, BOX[FAT], a, b, c, sign, i, j, nb, nc, false, tile, rot(multiply(lerp(0xFFFFFF, FAT_COOKED, cook), DEEP_FAT), ADIPOCERE), 0xFFFFFFFF,
@@ -503,7 +506,7 @@ public final class MeltRenderer {
 						}
 					} else if (s == 2) {
 						// The muscle, where the fat over it has melted away.
-						float cook = heat(Melt.ramp(q, t[k * STRIDE + FAT], t[k * STRIDE + FAT] + 0.28F));
+						float cook = heat(Melt.ramp(r, t[k * STRIDE + FAT], t[k * STRIDE + FAT] + 0.28F));
 						boolean glowing = melt.lit() && rim(nb, nc, i, j, 2) && unit(dice) < 0.35F;
 						int tile = glowing ? Kind.EMBER.tile : meatTile(lean(region.muscleOn(a, sign)), cook);
 						cell(flesh, pose, part, BOX[MEAT], a, b, c, sign, i, j, nb, nc, false, tile, glowing ? 0xFFFFFF : rot(multiply(meatTint(cook), DEEP_MEAT), PUTRID), 0xFFFFFFFF,
@@ -511,7 +514,7 @@ public final class MeltRenderer {
 					}
 
 					if (s > 0) {
-						walls(flesh, pose, part, t, a, b, c, sign, i, j, nb, nc, q, lean(region.muscleOn(a, sign)), light, overlay);
+						walls(flesh, pose, part, t, a, b, c, sign, i, j, nb, nc, r, lean(region.muscleOn(a, sign)), light, overlay);
 					}
 				}
 			}
@@ -521,11 +524,11 @@ public final class MeltRenderer {
 	}
 
 	/** Decides how an unburnt skin cell looks, into {@code useSkin}, {@code lookTile}, {@code lookTint}, {@code lookGlow}. */
-	private static void skinLook(float[] t, int k, float q, Melt melt, boolean rim, long dice) {
+	private static void skinLook(float[] t, int k, float q, float r, Melt melt, boolean rim, long dice) {
 		boolean pig = beast == Anatomy.Beast.PIG;
 		float through = t[k * STRIDE + SKIN];
 		// The skin chars from where the fire gets through outwards: leathery brown well before a hole, black just before it.
-		float charred = Melt.ramp(q, through - 0.2F, through - 0.01F);
+		float charred = Melt.ramp(r, through - 0.2F, through - 0.01F);
 		float blister = t[k * STRIDE + BLISTER];
 		float peel = t[k * STRIDE + PEEL];
 		useSkin = false;

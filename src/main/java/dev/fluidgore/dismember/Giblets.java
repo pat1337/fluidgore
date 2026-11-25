@@ -1009,7 +1009,7 @@ public final class Giblets {
 			// A flame held to it: a fire's heat at its surface, until the flame is spent (water still wins).
 			kindle[i] = Math.max(0, kindle[i] - ticks);
 			if (!around.submerged()) {
-				around = new Exposure(Math.max(around.heat(), Exposure.FIRE), true, false, around.rained(), around.beside());
+				around = new Exposure(Math.max(around.heat(), Exposure.FIRE), true, false, around.rained(), around.beside(), around.kw());
 			}
 		}
 

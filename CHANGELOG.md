@@ -67,6 +67,15 @@ All notable changes to Fluid Gore are listed here. The format follows
   small animals leave smaller prints.
 
 ### Changed
+- A dead body burns in real time, as a carcass was measured to. A flint and steel or a fire charge only sears it. In a
+  fire, on a campfire or in lava its hide (a sheep's 2.9 mm, over its subcutaneous fat) chars through layer by layer
+  and splits, a shorn sheep's in about a minute and a half in a fire's flames; a fleece insulates the hide and burns
+  away first. Then the body burns on its own fat for hours, at the rate a 95 kg pig carcass burnt (1.5 g a second),
+  until about half of it is gone, and goes out: some seven hours for a sheep. A fire that goes on under it burns it on
+  to the bone at the heat an open wood fire spends on a kilogram of carcass, a sheep in about four hours on a campfire.
+  With the server half, a kept body stays alight on the server only while it lies in a fire or burns on its own fat,
+  by the same rule. A body burnt out on its own fat is drawn charred through, its meat cooked, with half of it still
+  there. Demos `cremation`, `charred`, `beasts` and `melt` run their fires a thousand times faster and say so.
 - A dead sheep's head and legs weigh what its data sheet says, and the rest is its trunk's: the head 3.5% of the
   body, each foreleg below the elbow 0.9% and each hind leg below the stifle 1.3% (its muscles and bones as weighed,
   and a quarter of the four feet). They used to be set by hand at 5% and 2.2%. The sheet now holds the ewe's muscles
@@ -80,7 +89,6 @@ All notable changes to Fluid Gore are listed here. The format follows
   own tissue (density, specific heat and conductivity from what it is made of), and its water boils off at its latent
   heat: the surface dries and chars while the inside still holds water at 100 °C. Water and air cool it by free
   convection. Burning Speed is now a multiple of real time, 1x to 1,000x, and an old setting is taken back to 1x.
-  Burning bodies keep their set pace.
 - A loose piece burns only while a fire or a flame feeds it, fat as well: bare fat keeps no flame of its own without a
   wick of char (pork fat and skin in a cone calorimeter went out when the igniter stopped, DeHaan et al. 1999). A
   burning body still burns on its own fat.

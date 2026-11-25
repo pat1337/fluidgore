@@ -1,6 +1,7 @@
 package dev.fluidgore.wound;
 
 import dev.fluidgore.anatomy.SheepSheet;
+import dev.fluidgore.material.Carcass;
 import net.minecraft.util.Mth;
 
 /**
@@ -71,9 +72,12 @@ public final class BurntBone {
 		return COLD + heat * (HOTTEST - COLD);
 	}
 
-	/** How burnt the bones are from the flesh burning off them alone, {@code burn} 0..1 of the flesh gone. */
+	/**
+	 * How burnt the bones are from the flesh burning off them alone, {@code burn} 0..1 of the flesh gone: {@link #OWN_FIRE}
+	 * by the time the body's own fire has burnt out ({@link Carcass#OWN_END}).
+	 */
 	public static float ownFire(float burn) {
-		return OWN_FIRE * ramp(burn, 0.25F, 0.85F);
+		return OWN_FIRE * ramp(burn, 0.25F, Carcass.OWN_END);
 	}
 
 	/**

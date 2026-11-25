@@ -149,7 +149,8 @@ the pieces) exactly as the sheep does.
   source, and so do the temperatures of the heat rule and the heat reaching and going through a loose piece. Every other
   animal's tissues are the sheep's. Set by hand still: how most tissues catch fire (all but fat and wool), the colour of
   cooked meat, how pieces bounce, how fast fat renders, water soaks back in and loose blood sets, how dry a surface must
-  be to catch, the density of bone and lung, and all of a gut, cud, horn, gland and eye. Burning bodies keep a set pace.
+  be to catch, the density of bone and lung, and all of a gut, cud, horn, gland and eye. How a body's own fire goes with
+  its size, and how fast a fleece burns away, are not measured.
 
 ### What also holds
 - **Shown, not scored.** The core changes how things look and sound, never how the game plays (rule 2 below).

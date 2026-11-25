@@ -54,15 +54,15 @@ public final class Demos {
 			new Demo("resolution", "4.0.0", "Anatomy detail side by side: four shorn ewes opened raw, their insides cut at 1x (a cube a pixel), 2x (half pixels), 4x (quarter pixels) and mixed (2x with the heart, great vessels and kidneys at 4x, the anatomy every sheep has), each name-tagged, to compare by eye. Skin, fat and muscle stay a cell a pixel on all four", false, Demos::resolution),
 			new Demo("coworgans", "3.3.1", "Cow-specific anatomy: an opened cow beside a sheep, then a cow's liver, both lungs and both kidneys laid out as named, shaped pieces. Pick them up, throw them, or cut them with a blade", false, Demos::cowOrgans),
 			new Demo("organs", "3.3.0", "A sheep's liver and lungs out of the body and handled: beside a ewe opened to show them in place, the liver and both lungs of another are taken out whole, each its own piece of the lobes it is made of, as it lay. A blade cuts the liver in two, dark glossy parenchyma and veins on the cut, and a lung, pink sponge and airways; a portion is thrown onto a campfire, cooks, chars and catches, and water puts it out. Pick them up and throw them (use), punch them, cut them again with a blade; look at one to see what it is", true, Demos::organs),
-			new Demo("charred", "3.3.0", "Three shorn sheep burnt three ways: one on its own fat leaves a charred, mottled skeleton, black and dark grey, as an ordinary fire does; one on a campfire that goes on under its bare bones greys them and slowly chalks them white; one in lava calcines fast. Broken up, the charred bones crumble to black char and the calcined ones to pale dust", true, Demos::charred),
+			new Demo("charred", "3.3.0", "Three shorn sheep burnt three ways, a thousand times faster: one taken off its fire once it caught burns on its own fat and goes out with half of it left, charred flesh on dark bones; one on a campfire burns to the bone and its bones grey and chalk white; one in lava goes faster still. Broken up, the charred bones crumble to black char and the calcined ones to pale dust", true, Demos::charred),
 			new Demo("blast", "3.3.0", "A block of TNT (about 8 kg of real explosive) under a cow, and cows at 3, 5, 8 and 12 metres, each in its own direction: the one over the charge comes apart into its own named organs and bones, the near side first and fastest; at 3 m the legs facing the blast tear off and the belly bursts; at 5 m blast lung kills it whole, blood from the mouth and nose; at 8 and 12 m they live, ears bleeding. Look at any piece to see what it is", true, Demos::blast),
-			new Demo("beasts", "3.3.0", "A sheep, a pig and a cow set on fire: the fleece smoulders under white smoke and chars off in black patches while the pig's bare hide blisters at once; dead, they burn on through their own anatomy, the sheep's hard white suet, the pig's soft lard and the cow's yellow fat running, the meat cooking from red to brown, the ribs, lungs, heart, stomachs and guts showing, down to skeletons standing on charred hooves", false, Demos::beasts),
+			new Demo("beasts", "3.3.0", "A sheep, a pig and a cow set on fire: the fleece smoulders under white smoke and chars off in black patches while the pig's bare hide blisters at once; dead, they burn on their own fat through their own anatomy, a thousand times faster, the sheep's hard white suet, the pig's soft lard and the cow's yellow fat running, the meat cooking from red to brown, the ribs, lungs, heart, stomachs and guts showing, until the fat is spent and the fires go out with half of each left", false, Demos::beasts),
 			new Demo("lamb", "3.3.0", "A sheep killed and jointed as a butcher joints one: neck, shoulder, rack, loin and leg across the spine, breast and flank off the belly, dark red mutton under hard white fat; then the joints split down the spine and cut into chops", false, Demos::lamb),
-			new Demo("burn", "3.2.0", "A glass pen of long grass, hay and a plank wall, and a pig and a cow set on fire: the panicking pig lights the grass it runs through, the fire climbs the wall, and with Fluid Gore on the server the bodies that died burning burn on, on their own fat, lighting what they lie against; then it is put out", true, Demos::burn),
-			new Demo("melt", "3.2.0", "Two husks, shaped like players, set on fire: the skin reddens, blisters and chars as the fire takes their health; dead, they burn on their own fat, the skin through to the yellow fat that melts and drips, then the muscle, the ribs and organs, down to a charred and then white skeleton that breaks up under blows", false, Demos::melt),
+			new Demo("burn", "3.2.0", "A glass pen of long grass, hay and a plank wall, and a pig and a cow set on fire: the panicking pig lights the grass it runs through, the fire climbs the wall, and with Fluid Gore on the server the bodies that died burning stay alight while the fire round them lasts, lighting what they lie against; then it is put out", true, Demos::burn),
+			new Demo("melt", "3.2.0", "Two husks, shaped like players, set on fire: the skin reddens, blisters and chars as the fire takes their health; dead, they burn on their own fat, a thousand times faster, the skin through to the yellow fat that melts and drips, then the muscle, the ribs and organs, until the fat is spent and half of the body is left, charred, to be broken up under blows", false, Demos::melt),
 			new Demo("sponge", "3.1.0", "A pig's blood and guts cleaned up: a clean sponge lifts the blood, a bloody one smears it along the stroke and squashes the guts into streaks, a soaked one leaves red wipes on a clean floor, and the blood clouds out of it when it is washed", false, Demos::sponge),
 			new Demo("arrows", "3.0.0", "Arrows with no one behind them, as from a dispenser, at a cow side-on: with Fluid Gore on the server each wounds exactly where it strikes (leg, flank, neck), the same on every screen", false, Demos::arrows),
-			new Demo("cremation", "2.14.0", "A chicken, a sheep and a cow set alight where they lie: each burns on its own fat, the heavier the longer and smokier, down to the bone; the cow is put out half burnt, its char knocked off and its bones broken up into ash", true, Demos::cremation),
+			new Demo("cremation", "2.14.0", "A chicken, a sheep and a cow, dead: a flint and steel only sears them; on campfires, run a thousand times faster, their hides split and they burn on their fat, the sheep to the bone and its bones white; the cow is put out charred, its char knocked off and its bones broken up into ash", true, Demos::cremation),
 			new Demo("chickens", "2.13.0", "Chickens killed three ways (wrung neck, cut throat, beheaded) flap themselves to death; feathers fly bloody, a hen in the rain goes dark and slick, and the feathers lie where they fell", false, Demos::chickens),
 			new Demo("stairs", "2.13.0", "A sheep and a pig killed at the top of a narrow stair: the bodies slump over the edge and tumble down step by step", true, Demos::stairs),
 			new Demo("decay", "2.12.0", "A chicken, a pig and a cow left to rot (Gore Level Full): six weeks in a minute, day by day, from bloat to bones", false, Demos::decay),
@@ -809,7 +809,7 @@ public final class Demos {
 		s.pause(40).say("A pig and a cow, set on fire. In Vanilla a burning animal lights nothing; this one is a torch").pause(140);
 		s.say("Running in a panic, the pig lights the dry grass it brushes past").pause(200);
 		s.say("It is real fire: it climbs the plank wall, and water or rain puts it out").pause(200);
-		s.say("With Fluid Gore on the server, a body that died burning burns on, on its own fat, and lights what it lies against").pause(300);
+		s.say("With Fluid Gore on the server, a body that died burning stays alight while a fire round it lasts, and lights what it lies against").pause(300);
 		s.say("Put out");
 		s.cmd("fill " + st.block(-4, 0, 4) + " " + st.block(4, 4, 12) + " minecraft:air replace minecraft:fire").pause(60);
 	}
@@ -852,11 +852,13 @@ public final class Demos {
 
 		s.pause(60).say("Wool hardly burns: the fleece smoulders under white smoke, scorches and chars off in black patches");
 		s.pause(80).say("The pig has no fleece to shield it: its hide reddens, blisters and splits at once").pause(100);
-		s.say("Dead, they burn on their own fat: the sheep's hard white suet, the pig's soft lard, the cow's yellow fat").pause(300);
-		s.say("The meat under it cooks from red to grey-brown and shrinks onto the bone; the legs draw up").pause(300);
-		s.say("Through the ribs: the lungs and the heart; behind them the cow's and the sheep's great rumen, the pig's one stomach").pause(300);
-		s.say("At the end, skeletons: the bones charred, then grey, then white, still standing on their hooves of horn").pause(400);
-		s.hold("minecraft:stone_shovel").say("And the bones break up under blows");
+		s.client(mc -> DemoPlayer.speed(1000));
+		s.say("Dead, they burn on their own fat for hours, here a thousand times faster: the sheep's hard white suet, the pig's soft lard, the cow's yellow fat").pause(300);
+		s.say("The meat under it cooks from red to grey-brown and shrinks onto the bone; the legs draw up").pause(240);
+		s.say("Through the ribs: the lungs and the heart; behind them the cow's and the sheep's great rumen, the pig's one stomach").pause(240);
+		s.say("Their fat spent, the fires go out, the cow's last: about half of each is left, charred meat on dark bones").pause(500);
+		s.client(mc -> DemoPlayer.ownSpeed());
+		s.hold("minecraft:stone_shovel").say("Blows knock the char off the sheep's bones, then break them");
 		for (int i = 0; i < 8; i++) {
 			s.client(mc -> beatPyre(mc, EntityTypes.SHEEP)).pause(8);
 		}
@@ -1329,10 +1331,12 @@ public final class Demos {
 		s.say("The deeper the fire takes their health, the deeper the burns: the skin chars and splits");
 		s.cmd("damage @e[tag=fgd_melt_left,limit=1] 9 minecraft:on_fire");
 		s.cmd("damage @e[tag=fgd_melt_right,limit=1] 9 minecraft:on_fire").pause(120);
-		s.say("Dead, the body burns on its own fat: the skin goes, the yellow fat melts and drips").pause(260);
-		s.say("Then the muscle cooks and shrinks onto the bone; the ribs and the organs show, the jaw drops").pause(300);
-		s.say("At the end a charred skeleton, going grey, then white").pause(240);
-		s.hold("minecraft:stone_shovel").say("And the bones break up under blows, until only ash is left");
+		s.client(mc -> DemoPlayer.speed(1000));
+		s.say("Dead, the body burns on its own fat for hours, here a thousand times faster: the skin goes, the yellow fat melts and drips").pause(320);
+		s.say("Then the muscle cooks and shrinks onto the bone; the ribs and the organs show, the jaw drops").pause(240);
+		s.say("Its fat spent, the fire goes out with about half of the body left, charred on dark bones").pause(200);
+		s.client(mc -> DemoPlayer.ownSpeed());
+		s.hold("minecraft:stone_shovel").say("Blows knock the char off the bones, then break them, until only ash is left");
 		for (int i = 0; i < 9; i++) {
 			s.client(mc -> beatPyre(mc, EntityTypes.HUSK)).pause(8);
 		}
@@ -1351,19 +1355,28 @@ public final class Demos {
 		s.summon(st, "cow", "fgd_pyre_cow", 4, 0, 4, 90.0F, "");
 		s.pause(20).hold("minecraft:iron_sword").say("A chicken, a sheep and a cow, killed where they stand");
 		s.hit("fgd_pyre_chicken", 100.0F).hit("fgd_pyre_sheep", 100.0F).hit("fgd_pyre_cow", 100.0F).pause(60);
-		s.hold("minecraft:flint_and_steel").say("Fire put to each with a flint and steel: the feathers and the wool go up first");
+		s.hold("minecraft:flint_and_steel").say("A flint and steel's flame on each, for ten seconds: it sears the outside, and goes out");
 		s.client(mc -> {
 			for (Corpse corpse : GoreSystems.suffering().corpses()) {
 				GoreSync.act(GoreAction.of(GoreAction.IGNITE, corpse.entity.getId(), 0L, mc.player.getEyePosition(), mc.player.getViewVector(1.0F), 0, 0.0F));
 			}
-		}).pause(120);
-		s.say("The fat has caught: they burn on their own now. The heavier the body, the bigger the fire and the smoke").pause(220);
-		s.say("The chicken is bones already. The heat draws the limbs in, like a boxer's").pause(300);
-		s.say("Put out early: water on the cow, and it stays as it was, charred");
+		}).pause(260);
+		s.say("A carcass needs minutes in a fire before its hide splits. Campfires under them, and a thousand times faster: a second is some seventeen minutes");
+		s.cmd("setblock " + st.block(-3.5, -1, 4) + " minecraft:campfire");
+		s.cmd("setblock " + st.block(0, -1, 4) + " minecraft:campfire");
+		s.cmd("setblock " + st.block(4, -1, 4) + " minecraft:campfire");
+		s.client(mc -> DemoPlayer.speed(1000)).pause(40);
+		s.say("The hides have split and the fat runs into the fire: they burn on it. The sheep's fleece burnt off first").pause(100);
+		s.say("The chicken is bones already. The heat draws the limbs in, like a boxer's").pause(160);
+		s.say("Put out: water on the cow, and it stays as it was, charred");
+		s.cmd("setblock " + st.block(4, -1, 4) + " minecraft:stone");
 		s.cmd("fill " + st.block(3, 0, 3) + " " + st.block(5, 0, 5) + " minecraft:water replace air").pause(5);
 		s.cmd("fill " + st.block(2, 0, 2) + " " + st.block(6, 1, 6) + " minecraft:air replace water").pause(10);
-		s.cmd("fill " + st.block(2, 0, 2) + " " + st.block(6, 1, 6) + " minecraft:air replace water").pause(400);
-		s.say("The sheep has burnt to the bone on its own fat: scorched brown and charred black, mottled, not white").pause(140);
+		s.cmd("fill " + st.block(2, 0, 2) + " " + st.block(6, 1, 6) + " minecraft:air replace water").pause(260);
+		s.say("The sheep on its campfire has burnt to the bone, about four hours; the fire under its bare bones turns them grey, then white").pause(200);
+		s.client(mc -> DemoPlayer.ownSpeed());
+		s.cmd("setblock " + st.block(-3.5, -1, 4) + " minecraft:stone");
+		s.cmd("setblock " + st.block(0, -1, 4) + " minecraft:stone").pause(20);
 		s.hold("minecraft:stone_shovel").say("Hit the charred cow: the char comes off the bone in black crumbs");
 		for (int i = 0; i < 6; i++) {
 			s.client(mc -> beatPyre(mc, EntityTypes.COW)).pause(10);
@@ -1392,19 +1405,18 @@ public final class Demos {
 		s.summon(st, "sheep", "fgd_bones_lava", 3.0, 0, 4.5, 90.0F, "Sheared:1b");
 		s.pause(20).hold("minecraft:iron_sword").say("Three shorn sheep, killed where they stand");
 		s.hit("fgd_bones_own", 100.0F).hit("fgd_bones_campfire", 100.0F).hit("fgd_bones_lava", 100.0F).pause(60);
-		s.say("One on the bare ground, one on a campfire, one in lava");
+		s.say("Campfires under the left and the middle one, lava under the right one. A thousand times faster: a second is some seventeen minutes");
+		s.cmd("setblock " + st.block(-3.0, -1, 4.5) + " minecraft:campfire");
 		s.cmd("setblock " + st.block(0.0, -1, 4.5) + " minecraft:campfire");
-		s.cmd("setblock " + st.block(3.0, -1, 4.5) + " minecraft:lava").pause(20);
-		s.hold("minecraft:flint_and_steel").say("Fire put to each");
-		s.client(mc -> {
-			for (Corpse corpse : GoreSystems.suffering().corpses()) {
-				GoreSync.act(GoreAction.of(GoreAction.IGNITE, corpse.entity.getId(), 0L, mc.player.getEyePosition(), mc.player.getViewVector(1.0F), 0, 0.0F));
-			}
-		}).pause(300);
-		s.say("In lava the flesh is gone fast, and the heat goes on into the bare bones: grey, then chalk white").pause(400);
-		s.say("On its own fat the left one burns out on a charred skeleton, brown and black and mottled: what an ordinary fire leaves").pause(400);
-		s.say("The campfire goes on under the middle one's bare bones: grey patches first, the thin bones ahead of the thick").pause(700);
-		s.say("White, calcined bone means long, hot burning: lava, a pyre, a fire kept going under the bones").pause(200);
+		s.cmd("setblock " + st.block(3.0, -1, 4.5) + " minecraft:lava");
+		s.client(mc -> DemoPlayer.speed(1000)).pause(10);
+		s.say("Their hides have split: the left one's campfire is put out, and it burns on its own fat").pause(10);
+		s.cmd("setblock " + st.block(-3.0, -1, 4.5) + " minecraft:stone").pause(180);
+		s.say("In lava the flesh goes in under three hours, and the heat goes on into the bare bones: grey, then chalk white").pause(160);
+		s.say("The campfire goes on under the middle one: to the bone in about four hours, then grey patches, the thin bones ahead of the thick").pause(300);
+		s.say("On its own fat the left one burns for about seven hours and goes out with half of it left: charred flesh on dark bones").pause(160);
+		s.say("White, calcined bone means long, hot burning: lava, a pyre, a fire kept going under the bones").pause(120);
+		s.client(mc -> DemoPlayer.ownSpeed());
 		Vec3 own = st.at(-3.0, 0, 4.5);
 		Vec3 lava = st.at(3.0, 0, 4.5);
 		s.hold("minecraft:stone_shovel").say("Broken up, charred bone crumbles to black char; calcined bone to pale dust");
@@ -1418,6 +1430,9 @@ public final class Demos {
 		}
 
 		s.cmd("setblock " + st.block(0.0, -1, 4.5) + " minecraft:stone").pause(60);
+		for (int i = 0; i < 12; i++) {
+			s.client(mc -> beatAt(mc, st.at(0.0, 0, 4.5))).pause(8);
+		}
 	}
 
 	/** A blunt blow, through GoreSync, on the burnt body of {@code type} nearest the player. */

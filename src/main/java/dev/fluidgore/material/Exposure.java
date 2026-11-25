@@ -13,9 +13,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * What a piece's surroundings do to it, sampled from the blocks it lies in, on and beside: the temperature of what
  * engulfs it (degrees C: the air, the flames of a fire, lava, the top of a magma block, water), whether there is an
  * open flame to light it, whether it is under water or out in the rain, and the radiant heat reaching it from fires
- * beside it ({@code beside}, watts a square metre). A block is a metre.
+ * beside it ({@code beside}, watts a square metre), and the heat release of the fire it lies in ({@code kw}, kilowatts:
+ * a fire block's or a campfire's, lava's as a fire block's; 0 for none). A block is a metre.
  */
-public record Exposure(float heat, boolean flame, boolean submerged, boolean rained, float beside) {
+public record Exposure(float heat, boolean flame, boolean submerged, boolean rained, float beside, float kw) {
 	/**
 	 * In the flames of a fire or a campfire: 900 C, the continuous flame region of a small fire, under about a metre
 	 * across (NUREG-1805, Fire Dynamics Tools, US NRC 2004, p. 3-14).
@@ -30,7 +31,7 @@ public record Exposure(float heat, boolean flame, boolean submerged, boolean rai
 	public static final float MAGMA = 250.0F;
 	/** Water a piece is quenched in: set by hand. */
 	public static final float WATER = 12.0F;
-	public static final Exposure NONE = new Exposure(Condition.AMBIENT, false, false, false, 0.0F);
+	public static final Exposure NONE = new Exposure(Condition.AMBIENT, false, false, false, 0.0F, 0.0F);
 	/**
 	 * A fire block's heat release, kilowatts: its flames stand 1.4 m (22.4 of a block's 16 pixels in the game's model)
 	 * over a bed a metre square, and by Heskestad's flame height (NUREG-1805 eq. 3-6) that is a fire of about 390 kW.
@@ -67,25 +68,70 @@ public record Exposure(float heat, boolean flame, boolean submerged, boolean rai
 		boolean submerged = inState.getFluidState().is(FluidTags.WATER);
 		float heat = Condition.AMBIENT;
 		boolean flame = false;
+		float kw = 0.0F;
 		for (BlockPos pos : new BlockPos[]{in, under, BlockPos.containing(x, y - bottom + 0.02, z)}) {
 			BlockState state = pos == in ? inState : level.getBlockState(pos);
 			if (state.getFluidState().is(FluidTags.LAVA)) {
-				return new Exposure(LAVA, true, false, false, 0.0F);
+				return new Exposure(LAVA, true, false, false, 0.0F, (float) FIRE_KW);
 			}
 
 			if (state.is(BlockTags.FIRE) || CampfireBlock.isLitCampfire(state)) {
 				heat = Math.max(heat, FIRE);
 				flame = true;
+				kw = Math.max(kw, kw(state));
 			} else if (pos == under && state.is(Blocks.MAGMA_BLOCK)) {
 				heat = Math.max(heat, MAGMA);
 			}
 		}
 
 		if (submerged) {
-			return new Exposure(WATER, false, true, false, 0.0F);
+			return new Exposure(WATER, false, true, false, 0.0F, 0.0F);
 		}
 
-		return new Exposure(heat, flame, false, level.isRainingAt(in), heat < FIRE ? beside(level, in) : 0.0F);
+		return new Exposure(heat, flame, false, level.isRainingAt(in), heat < FIRE ? beside(level, in) : 0.0F, kw);
+	}
+
+	/** The heat release of a fire block or a lit campfire, kilowatts. */
+	private static float kw(BlockState state) {
+		return (float) (state.is(BlockTags.FIRE) ? FIRE_KW : CAMPFIRE_KW);
+	}
+
+	/**
+	 * What a body lying in {@code box} lies in: the hottest of the blocks it fills and the blocks under it (lava, the
+	 * flames of a fire or a campfire, the top of a magma block), whether it lies in water, and the radiant heat of fires
+	 * beside it at its middle when it is not in one.
+	 */
+	public static Exposure around(Level level, net.minecraft.world.phys.AABB box) {
+		float heat = Condition.AMBIENT;
+		boolean flame = false;
+		boolean submerged = false;
+		float kw = 0.0F;
+		BlockPos from = BlockPos.containing(box.minX, box.minY - 0.2, box.minZ);
+		BlockPos to = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
+		for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+			BlockState state = level.getBlockState(pos);
+			if (state.getFluidState().is(FluidTags.LAVA)) {
+				return new Exposure(LAVA, true, false, false, 0.0F, (float) FIRE_KW);
+			}
+
+			if (state.is(BlockTags.FIRE) || CampfireBlock.isLitCampfire(state)) {
+				heat = Math.max(heat, FIRE);
+				flame = true;
+				kw = Math.max(kw, kw(state));
+			} else if (pos.getY() < box.minY && state.is(Blocks.MAGMA_BLOCK)) {
+				heat = Math.max(heat, MAGMA);
+			} else if (pos.getY() <= box.minY + 0.1 && state.getFluidState().is(FluidTags.WATER)) {
+				submerged = true;
+			}
+		}
+
+		if (submerged && heat < FIRE) {
+			return new Exposure(WATER, false, true, false, 0.0F, 0.0F);
+		}
+
+		BlockPos middle = BlockPos.containing(box.getCenter());
+		return new Exposure(heat, flame, false, level.isRainingAt(middle) || level.isRainingAt(middle.above()),
+				heat < FIRE ? beside(level, middle) : 0.0F, kw);
 	}
 
 	/**

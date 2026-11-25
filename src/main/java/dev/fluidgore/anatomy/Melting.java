@@ -142,7 +142,7 @@ public final class Melting {
 			Cremation cremation = GoreSystems.dismemberment().cremation();
 			float handed = cremation.handed(id);
 			float bare = Math.max(cremation.bare(id), alive);
-			float burn = Math.max(cremation.burn(id), alive);
+			float burn = Math.max(cremation.roast(id), alive);
 			if (handed > 0.0F) {
 				bare = level.drawnBurn(bare, handed);
 				burn = level.drawnBurn(burn, handed);

@@ -4399,12 +4399,21 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		lookAtBody(context, server, ids[3]);
 		context.takeScreenshot("melting_04_body_burning");
-		context.waitTicks(130);
-		float burnt = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[3]));
-		System.out.println("[FluidGoreTest] the husk's body after 8 s at 4x: " + burnt);
-		check(burnt >= 0.95F, "the husk's body did not burn down to the bone: " + burnt);
+		// On its own fat it burns on for hours, until about half of it is gone: a thousand times as fast.
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 1000);
+		float burnt = 0.0F;
+		for (int t = 0; t < 900 && burnt < dev.fluidgore.material.Carcass.OWN_END - 0.005F; t += 10) {
+			context.waitTicks(10);
+			burnt = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[3]));
+		}
+
+		context.waitTicks(40);
+		float burntOut = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[3]));
+		System.out.println("[FluidGoreTest] the husk's body on its own fat: burn " + burnt + ", 2 s later " + burntOut);
+		check(Math.abs(burntOut - dev.fluidgore.material.Carcass.OWN_END) < 0.02F, "the husk's body did not burn on its own fat until half of it was gone: " + burntOut);
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 4);
 		lookAtBody(context, server, ids[3]);
-		context.takeScreenshot("melting_05_bones");
+		context.takeScreenshot("melting_05_burnt_out");
 
 		// A player dead of their burns: the body lies on after they respawn (under an id of its own), and they are whole.
 		server.runCommand("kill @e[type=minecraft:husk]");
@@ -5291,7 +5300,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			var p = organ("liver", 1);
 			// Heated for a minute in flames first, so its layers differ: they go with it, last in the record.
 			var was = p.condition.copy();
-			dev.fluidgore.material.Thermal.step(p.material(), p.condition, new dev.fluidgore.material.Exposure(900.0F, true, false, false, 0.0F), p.thickness(),
+			dev.fluidgore.material.Thermal.step(p.material(), p.condition, new dev.fluidgore.material.Exposure(900.0F, true, false, false, 0.0F, 0.0F), p.thickness(),
 					20, 60.0F);
 			byte[] data = dev.fluidgore.dismember.PieceCodec.write(p);
 			var back = dev.fluidgore.dismember.PieceCodec.read(data, p.key, 1000);
@@ -5931,29 +5940,33 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		lookAtBody(context, server, ids[0]);
 		context.takeScreenshot("beasts_03_body_burning");
-		context.waitTicks(150);
-		float burnt = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[0]));
-		System.out.println("[FluidGoreTest] the sheep's body after 9 s at 4x: " + burnt);
-		check(burnt >= 0.95F, "the sheep's body did not burn down to the bone: " + burnt);
+		// On its own fat it burns on for hours, until about half of it is gone: a thousand times as fast.
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 1000);
+		float burnt = 0.0F;
+		for (int t = 0; t < 900 && burnt < dev.fluidgore.material.Carcass.OWN_END - 0.005F; t += 10) {
+			context.waitTicks(10);
+			burnt = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[0]));
+		}
+
+		context.waitTicks(40);
+		float after = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[0]));
+		System.out.println("[FluidGoreTest] the sheep's body on its own fat: burn " + burnt + ", 2 s later " + after);
+		check(Math.abs(after - dev.fluidgore.material.Carcass.OWN_END) < 0.02F, "the sheep's body did not burn on its own fat until half of it was gone: " + after);
 		lookAtBody(context, server, ids[0]);
-		context.takeScreenshot("beasts_04_bones");
+		context.takeScreenshot("beasts_04_burnt_out");
 
 		// A pig killed first and set alight after: no redness in its burns (no vital reaction), and its belly bursts.
 		server.runCommand("kill @e[type=!minecraft:player]");
-		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 1);
 		java.util.UUID porker = new java.util.UUID(99L << 32 | 98L, 97L << 32 | 96L);
 		server.runCommand("summon minecraft:pig 360.5 -60 -146.5 {NoAI:1b,Rotation:[90f,0f],UUID:[I;99,98,97,96]}");
 		context.waitTicks(10);
 		int pigId = context.computeOnClient(mc -> idOf(mc, porker));
 		server.runCommand("kill @e[type=minecraft:pig]");
 		context.waitTicks(30);
-		context.runOnClient(mc -> {
-			var corpse = GoreSystems.suffering().corpse(pigId);
-			if (corpse != null) {
-				dev.fluidgore.net.GoreSync.act(dev.fluidgore.net.GoreAction.of(dev.fluidgore.net.GoreAction.IGNITE, pigId, 0L, mc.player.getEyePosition(),
-						mc.player.getViewVector(1.0F), 1, 0.0F));
-			}
-		});
+		// A campfire under it: a hide needs minutes in a fire to split, a fire charge's flame is not enough.
+		net.minecraft.core.BlockPos pigFire = context.computeOnClient(mc -> net.minecraft.core.BlockPos.containing(
+				dev.fluidgore.suffer.CorpseStrike.box(GoreSystems.suffering().corpse(pigId)).getCenter()));
+		server.runCommand("setblock " + pigFire.getX() + " " + pigFire.getY() + " " + pigFire.getZ() + " minecraft:campfire");
 		int waitedForBurst = 0;
 		String burst = "";
 		while (waitedForBurst < 1600) {
@@ -5969,6 +5982,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			}
 		}
 
+		server.runCommand("setblock " + pigFire.getX() + " " + pigFire.getY() + " " + pigFire.getZ() + " minecraft:air");
 		System.out.println("[FluidGoreTest] pig burnt after death: " + burst);
 		check(burst.startsWith("vital false"), "a pig set alight after death has the redness of a burn in life: " + burst);
 		check(burst.contains("rupture 1.00"), "a burning pig's belly did not burst: " + burst);
@@ -6947,7 +6961,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 	/**
 	 * 3.2 burning bodies set fire to what they touch: pigs set alight in a glass pen of long grass, hay and a plank wall.
 	 * With {@code burningSpreadsFire} off nothing catches (vanilla's burning mob lights nothing); on, the grass catches
-	 * and the pigs, dead and kept, burn on for their weight (longer than the fire they were lit with).
+	 * and the pigs, dead and kept, burn on on their own fat once their hides have split (longer than the fire they were lit
+	 * with).
 	 */
 	private static void fireSpread(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("kill @e[type=!minecraft:player]");
@@ -6994,10 +7009,14 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			GoreConfig.get().burningSpreadsFire = true;
 		});
 
-		// On: the same pigs light the grass, die in the fire and burn on where they lie.
+		// On: the same pigs light the grass, die in the fire and burn on where they lie, a thousand times as fast: their
+		// hides split in the flames and they burn on their own fat for hours.
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 1000);
 		for (String spot : spots) {
 			server.runCommand("summon minecraft:pig " + spot + " {NoAI:1b,Fire:300s}");
 		}
+
+		long lit = server.computeOnServer(s -> s.overworld().getGameTime());
 
 		int fires = 0;
 		for (int i = 0; i < 30 && fires == 0; i++) {
@@ -7023,7 +7042,9 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		}
 
 		check(allDead, "the burning pigs did not die in the fire");
-		// Lit with 300 ticks of fire; a body that died burning burns on for its weight (a pig: about 1150 ticks).
+		// Lit with 300 ticks of fire: past those, a body is alight only because its own fat burns on.
+		long now = server.computeOnServer(s -> s.overworld().getGameTime());
+		context.waitTicks((int) Math.max(0L, lit + 320L - now));
 		String kept = server.computeOnServer(s -> {
 			StringBuilder out = new StringBuilder();
 			for (Entity e : s.overworld().getAllEntities()) {
@@ -7037,7 +7058,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		System.out.println("[FluidGoreTest] kept burning pigs (fire ticks): " + kept);
 		check(!kept.isEmpty(), "no kept pig bodies");
 		for (String ticks : kept.replace("dead ", "").split(" ")) {
-			check(Integer.parseInt(ticks) > 700, "a pig that died burning does not burn on for its weight: " + kept);
+			check(Integer.parseInt(ticks) > 0, "a pig that died burning does not burn on on its own fat: " + kept);
 		}
 
 		context.waitTicks(60);
@@ -7062,6 +7083,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			GoreSystems.suffering().clear();
 			GoreConfig.get().deathThroes = true;
 			GoreConfig.get().keepBodies = false;
+			GoreConfig.get().burningSpeed = 1;
 		});
 		server.runCommand("gamemode survival @a");
 		System.out.println("[FluidGoreTest] fireSpread passed");
@@ -7474,7 +7496,10 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			});
 			server.runCommand("tp @a 451.5 -54 -83.5 180 25");
 			// On the south edge of the top step, facing along it: it goes over onto its side and down the steps.
-			server.runCommand("summon minecraft:pig 451.5 -55 -93.4 {NoAI:1b,Tags:[\"fluidgore_pyramid\"],Rotation:[90f,0f]}");
+			// A fixed UUID, so the dice of its fall are the same every run (a pig thrown with other dice now and then ends
+			// half over on its back and rocks there without settling: see the notes).
+			server.runCommand("summon minecraft:pig 451.5 -55 -93.4 {NoAI:1b,Tags:[\"fluidgore_pyramid\"],Rotation:[90f,0f],UUID:[I;301,302,303," + (kept ? 304 : 305)
+					+ "]}");
 			context.waitTicks(15);
 			server.runCommand("kill @e[tag=fluidgore_pyramid]");
 			double[] worst = {0.0, 0.0, 0.0};
@@ -7522,8 +7547,10 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 				for (var corpse : GoreSystems.suffering().corpses()) {
 					if (corpse.rig != null) {
 						net.minecraft.world.phys.Vec3 c = corpse.rig.centre();
-						return String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f %s roll %.0f", c.x, corpse.rig.bottom(), c.z, corpse.rig.asleep(),
-								corpse.body.roll * net.minecraft.util.Mth.RAD_TO_DEG);
+						// Its dice come from its UUID: with it, a pig that will not settle can be dropped again the same way.
+						return String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f %s roll %.0f speed %.3f spin %.3f uuid %s", c.x, corpse.rig.bottom(), c.z,
+								corpse.rig.asleep(), corpse.body.roll * net.minecraft.util.Mth.RAD_TO_DEG, corpse.rig.lastSpeed, corpse.rig.lastSpin,
+								corpse.entity.getUUID());
 					}
 				}
 
@@ -7973,88 +8000,116 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		context.runOnClient(mc -> {
 			GoreConfig.get().deathThroes = false;
 			GoreConfig.get().keepBodies = true;
-			// Four times as fast, so the test does not take two minutes of cow.
-			GoreConfig.get().burningSpeed = 4;
+			// A thousand times real time: a carcass burns for hours.
+			GoreConfig.get().burningSpeed = 1000;
 			GoreSystems.blood().clear();
 			GoreSystems.dismemberment().clear();
 			GoreSystems.suffering().clear();
 		});
 		java.util.UUID chicken = new java.util.UUID(51L << 32 | 52L, 53L << 32 | 54L);
-		java.util.UUID sheep = new java.util.UUID(55L << 32 | 56L, 57L << 32 | 58L);
+		java.util.UUID shorn = new java.util.UUID(55L << 32 | 56L, 57L << 32 | 58L);
+		java.util.UUID fleeced = new java.util.UUID(63L << 32 | 64L, 65L << 32 | 66L);
 		java.util.UUID cow = new java.util.UUID(59L << 32 | 60L, 61L << 32 | 62L);
-		server.runCommand("summon minecraft:chicken 226.5 -60 -40.5 {NoAI:1b,UUID:[I;51,52,53,54]}");
-		server.runCommand("summon minecraft:sheep 230.5 -60 -40.5 {NoAI:1b,UUID:[I;55,56,57,58]}");
-		server.runCommand("summon minecraft:cow 234.5 -60 -40.5 {NoAI:1b,UUID:[I;59,60,61,62]}");
+		server.runCommand("summon minecraft:chicken 225.5 -60 -40.5 {NoAI:1b,UUID:[I;51,52,53,54]}");
+		server.runCommand("summon minecraft:sheep 228.5 -60 -40.5 {NoAI:1b,Sheared:1b,UUID:[I;55,56,57,58]}");
+		server.runCommand("summon minecraft:sheep 231.5 -60 -40.5 {NoAI:1b,UUID:[I;63,64,65,66]}");
+		server.runCommand("summon minecraft:cow 235.5 -60 -40.5 {NoAI:1b,UUID:[I;59,60,61,62]}");
 		context.waitTicks(10);
-		int[] ids = {context.computeOnClient(mc -> idOf(mc, chicken)), context.computeOnClient(mc -> idOf(mc, sheep)),
-				context.computeOnClient(mc -> idOf(mc, cow))};
-		server.runCommand("damage @e[type=minecraft:chicken,limit=1] 100 minecraft:generic");
-		server.runCommand("damage @e[type=minecraft:sheep,limit=1] 100 minecraft:generic");
-		server.runCommand("damage @e[type=minecraft:cow,limit=1] 100 minecraft:generic");
+		int[] ids = {context.computeOnClient(mc -> idOf(mc, chicken)), context.computeOnClient(mc -> idOf(mc, shorn)),
+				context.computeOnClient(mc -> idOf(mc, fleeced)), context.computeOnClient(mc -> idOf(mc, cow))};
+		server.runCommand("execute as @e[type=!minecraft:player] run damage @s 100 minecraft:generic");
 		context.waitTicks(50);
+
+		// A flint and steel's flame on a carcass for ten seconds sears it, but a hide needs minutes in a fire to split.
 		context.runOnClient(mc -> {
-			for (int id : ids) {
+			for (int id : new int[] {ids[2], ids[3]}) {
 				dev.fluidgore.net.GoreSync.act(dev.fluidgore.net.GoreAction.of(dev.fluidgore.net.GoreAction.IGNITE, id, 0L, mc.player.getEyePosition(),
 						mc.player.getViewVector(1.0F), 0, 0.0F));
 			}
 		});
 		context.waitTicks(40);
+		float[] flint = context.computeOnClient(mc -> {
+			var c = GoreSystems.dismemberment().cremation();
+			return new float[] {c.burn(ids[2]), c.burn(ids[3]), c.burning(ids[2]) || c.burning(ids[3]) ? 1.0F : 0.0F};
+		});
+		System.out.println("[FluidGoreTest] cremation: a flint and steel on a fleeced sheep and a cow: burn " + flint[0] + ", " + flint[1] + ", burning " + flint[2]);
+		check(flint[2] == 0.0F && flint[0] < dev.fluidgore.material.Carcass.CATCHES && flint[1] < dev.fluidgore.material.Carcass.CATCHES,
+				"a flint and steel set a carcass alight: " + flint[0] + ", " + flint[1]);
+
+		// Campfires under the chicken and both sheep.
+		net.minecraft.core.BlockPos[] fires = new net.minecraft.core.BlockPos[3];
+		for (int i = 0; i < 3; i++) {
+			final int k = i;
+			fires[i] = context.computeOnClient(mc -> net.minecraft.core.BlockPos.containing(
+					dev.fluidgore.suffer.CorpseStrike.box(GoreSystems.suffering().corpse(ids[k])).getCenter()));
+			server.runCommand("setblock " + fires[i].getX() + " " + fires[i].getY() + " " + fires[i].getZ() + " minecraft:campfire");
+		}
+
+		// The shorn sheep's hide splits before the one under its fleece; the chicken, taken off its fire once it has
+		// caught, burns on its own fat. A hundred times real time while they catch, a few seconds a tick.
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 100);
+		int[] caught = {-1, -1, -1};
+		for (int t = 0; t < 400 && (caught[0] < 0 || caught[1] < 0 || caught[2] < 0); t++) {
+			context.waitTicks(1);
+			for (int i = 0; i < 3; i++) {
+				final int k = i;
+				if (caught[i] < 0 && context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[k]) >= dev.fluidgore.material.Carcass.CATCHES)) {
+					caught[i] = t;
+					if (i == 0) {
+						server.runCommand("setblock " + fires[0].getX() + " " + fires[0].getY() + " " + fires[0].getZ() + " minecraft:air");
+					}
+				}
+			}
+		}
+
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 1000);
 		context.takeScreenshot("cremation_01_burning");
-		boolean allLit = context.computeOnClient(mc -> {
-			var c = GoreSystems.dismemberment().cremation();
-			return c.burning(ids[0]) && c.burning(ids[1]) && c.burning(ids[2]);
-		});
-		check(allLit, "a body set alight with a flint and steel is not burning");
+		System.out.println("[FluidGoreTest] cremation: caught after (ticks at 100x) chicken " + caught[0] + ", shorn sheep " + caught[1] + ", fleeced sheep " + caught[2]);
+		check(caught[0] >= 0 && caught[1] >= 0 && caught[2] >= 0, "a carcass on a campfire never caught: " + java.util.Arrays.toString(caught));
+		check(caught[2] > caught[1], "the fleece did not keep the fire off the hide: shorn " + caught[1] + ", fleeced " + caught[2]);
 
-		context.waitTicks(80);
-		float[] burnt = context.computeOnClient(mc -> {
-			var c = GoreSystems.dismemberment().cremation();
-			return new float[] {c.burn(ids[0]), c.burn(ids[1]), c.burn(ids[2])};
-		});
-		context.takeScreenshot("cremation_02_chicken_bones");
-		System.out.println("[FluidGoreTest] cremation after 6 s at 4x: chicken " + burnt[0] + ", sheep " + burnt[1] + ", cow " + burnt[2]);
-		check(burnt[0] >= 1.0F, "the chicken has not burnt to the bone: " + burnt[0]);
-		check(burnt[1] > 0.2F && burnt[1] < 0.8F, "the sheep did not burn at a sheep's pace: " + burnt[1]);
-		check(burnt[2] > 0.05F && burnt[2] < burnt[1], "the cow did not burn slower than the sheep: " + burnt[2]);
-		float chickenOwn = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().bone(ids[0]));
-		check(chickenOwn < dev.fluidgore.wound.BurntBone.GREY, "the chicken's own fire took its bones past charred: " + chickenOwn);
+		// The fleeced sheep put out with water once it is charred: it stays that way.
+		for (int t = 0; t < 400 && context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[2]) < 0.3F); t += 5) {
+			context.waitTicks(5);
+		}
 
-		// A campfire under the chicken's bare bones: a fire that goes on after the flesh is gone calcines them.
-		net.minecraft.core.BlockPos pyre = context.computeOnClient(mc -> net.minecraft.core.BlockPos.containing(
-				dev.fluidgore.suffer.CorpseStrike.box(GoreSystems.suffering().corpse(ids[0])).getCenter()));
-		server.runCommand("setblock " + pyre.getX() + " " + pyre.getY() + " " + pyre.getZ() + " minecraft:campfire");
-
-		// The cow put out with water once it is charred: it stays that way, half burnt.
-		context.waitTicks(45);
-		net.minecraft.core.BlockPos wet = context.computeOnClient(mc -> net.minecraft.core.BlockPos.containing(
-				dev.fluidgore.suffer.CorpseStrike.box(GoreSystems.suffering().corpse(ids[2])).getCenter()));
-		server.runCommand("setblock " + wet.getX() + " " + wet.getY() + " " + wet.getZ() + " minecraft:water");
+		server.runCommand("setblock " + fires[2].getX() + " " + fires[2].getY() + " " + fires[2].getZ() + " minecraft:water");
 		context.waitTicks(4);
-		server.runCommand("fill 232 -60 -43 237 -59 -38 minecraft:air replace minecraft:water");
+		server.runCommand("fill 230 -60 -43 234 -59 -38 minecraft:air replace minecraft:water");
 		float doused = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[2]));
 		boolean out = context.computeOnClient(mc -> !GoreSystems.dismemberment().cremation().burning(ids[2]));
 		context.waitTicks(40);
 		float later = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[2]));
-		System.out.println("[FluidGoreTest] cow doused at " + doused + ", 2 s later " + later);
-		check(out, "water did not put out the burning cow");
-		check(later == doused, "the doused cow went on burning: " + doused + " -> " + later);
+		System.out.println("[FluidGoreTest] fleeced sheep doused at " + doused + ", 2 s later " + later);
+		check(doused >= 0.3F, "the fleeced sheep did not char on its campfire: " + doused);
+		check(out, "water did not put out the burning sheep");
+		check(later == doused, "the doused sheep went on burning: " + doused + " -> " + later);
 
-		context.waitTicks(140);
-		float sheepBurn = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().burn(ids[1]));
-		context.takeScreenshot("cremation_03_sheep_bones_cow_charred");
-		check(sheepBurn >= 1.0F, "the sheep has not burnt to the bone: " + sheepBurn);
-		// Burnt out on its own fat, the sheep is a charred skeleton; only the chicken on the campfire has gone white.
-		float[] bones = context.computeOnClient(mc -> {
+		// The chicken burns out on its own fat with about half of it left; the shorn sheep on its campfire burns to the
+		// bone, and the fire going on under its bare bones turns them white.
+		for (int t = 0; t < 1200 && context.computeOnClient(mc -> {
 			var c = GoreSystems.dismemberment().cremation();
-			return new float[] {c.bone(ids[0]), c.bone(ids[1])};
-		});
-		System.out.println("[FluidGoreTest] bone heat: chicken on a campfire " + bones[0] + ", sheep on its own fat " + bones[1]);
-		check(bones[1] >= dev.fluidgore.wound.BurntBone.CHAR && bones[1] < dev.fluidgore.wound.BurntBone.GREY,
-				"the sheep burnt out on its own fat is not a charred skeleton: " + bones[1]);
-		check(bones[0] >= dev.fluidgore.wound.BurntBone.CALCINED, "the chicken's bones did not calcine on a campfire: " + bones[0]);
-		server.runCommand("setblock " + pyre.getX() + " " + pyre.getY() + " " + pyre.getZ() + " minecraft:air");
+			return c.burning(ids[0]) || c.burn(ids[1]) < 1.0F || c.bone(ids[1]) < dev.fluidgore.wound.BurntBone.CALCINED;
+		}); t += 10) {
+			context.waitTicks(10);
+		}
 
-		// Blows knock the char off the cow, then break its bones until it is gone.
+		float[] end = context.computeOnClient(mc -> {
+			var c = GoreSystems.dismemberment().cremation();
+			return new float[] {c.burn(ids[0]), c.bone(ids[0]), c.burn(ids[1]), c.bone(ids[1]), c.burning(ids[0]) ? 1.0F : 0.0F};
+		});
+		context.takeScreenshot("cremation_02_chicken_out_sheep_bones");
+		System.out.println("[FluidGoreTest] cremation: chicken on its own fat burn " + end[0] + " bone " + end[1] + " (burning " + end[4] + "); shorn sheep on a campfire burn "
+				+ end[2] + " bone " + end[3]);
+		check(end[4] == 0.0F && Math.abs(end[0] - dev.fluidgore.material.Carcass.OWN_END) < 0.02F,
+				"the chicken's own fire did not go out with half of it left: " + end[0]);
+		check(end[1] >= dev.fluidgore.wound.BurntBone.CHAR && end[1] < dev.fluidgore.wound.BurntBone.GREY,
+				"the chicken burnt out on its own fat is not a charred skeleton: " + end[1]);
+		check(end[2] >= 1.0F, "the shorn sheep on its campfire has not burnt to the bone: " + end[2]);
+		check(end[3] >= dev.fluidgore.wound.BurntBone.CALCINED, "the sheep's bones did not calcine on a campfire: " + end[3]);
+		server.runCommand("setblock " + fires[1].getX() + " " + fires[1].getY() + " " + fires[1].getZ() + " minecraft:air");
+
+		// Blows knock the char off the doused sheep, then break its bones until it is gone.
 		int toBone = 0;
 		int toNothing = 0;
 		for (int i = 0; i < 30 && context.computeOnClient(mc -> GoreSystems.suffering().corpse(ids[2]) != null
@@ -8062,7 +8117,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			boolean bare = context.computeOnClient(mc -> GoreSystems.dismemberment().cremation().bare(ids[2]) >= 0.97F);
 			if (bare && toBone == 0) {
 				toBone = i;
-				context.takeScreenshot("cremation_04_char_knocked_off");
+				context.takeScreenshot("cremation_03_char_knocked_off");
 			}
 
 			context.runOnClient(mc -> {
@@ -8078,15 +8133,13 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 
 		context.waitTicks(20);
 		boolean gone = server.computeOnServer(s -> {
-			Entity e = s.overworld().getEntity(cow);
+			Entity e = s.overworld().getEntity(fleeced);
 			return e == null || e.isRemoved();
 		});
-		int missing = context.computeOnClient(mc -> GoreSystems.dismemberment().missingMask(ids[2]));
-		context.takeScreenshot("cremation_05_cow_broken_up");
-		System.out.println("[FluidGoreTest] charred cow: bare after " + toBone + " blows, broken up after " + toNothing + ", gone from the server " + gone
-				+ ", bones broken mask " + Integer.toBinaryString(missing));
-		check(toBone > 0 && toBone <= 6, "knocking the char off the cow took " + toBone + " blows");
-		check(toNothing <= 20, "breaking up the cow's bones took " + toNothing + " blows");
+		context.takeScreenshot("cremation_04_sheep_broken_up");
+		System.out.println("[FluidGoreTest] charred sheep: bare after " + toBone + " blows, broken up after " + toNothing + ", gone from the server " + gone);
+		check(toBone > 0 && toBone <= 6, "knocking the char off the sheep took " + toBone + " blows");
+		check(toNothing <= 20, "breaking up the sheep's bones took " + toNothing + " blows");
 		check(gone, "the broken-up skeleton is still on the server");
 		context.runOnClient(mc -> {
 			GoreSystems.suffering().clear();

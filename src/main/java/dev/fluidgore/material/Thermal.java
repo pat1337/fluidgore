@@ -58,8 +58,8 @@ public final class Thermal {
 	 * (thermogravimetry of native sheep fibrocartilage, Trindade et al. 2025, Front. Bioeng. Biotechnol. 13:1725134).
 	 * The source gives the mass lost, not the colour: the char is taken to go with it, straight across between them.
 	 */
-	private static final float CHARS = 237.0F;
-	private static final float PYROLYSIS = 318.0F;
+	static final float CHARS = 237.0F;
+	static final float PYROLYSIS = 318.0F;
 	/**
 	 * Fat runs from 41.2 C: the slip melting point of the subcutaneous fat of purebred Merino lambs on a plain diet
 	 * (Flakemore et al. 2014, Animal and Veterinary Sciences 2(3):75-80, Table 3).
@@ -76,32 +76,32 @@ public final class Thermal {
 	 */
 	private static final double BURNS = 0.004 / 60.0;
 	/** Heat carried in by the gas of a fire to a surface in it, W/m2K (EN 1991-1-2:2002, 3.2.1(2)). */
-	private static final double ENGULFED = 25.0;
+	static final double ENGULFED = 25.0;
 	/**
 	 * How much of the heat radiated at it a surface takes, and gives off: raw tissue 0.972 (human skin, Charlton et al.
 	 * 2020, PLoS One 15:e0241843), char 0.85 (Jones et al. 2019, J. Energy Inst. 92:523), a coat or keratin 0.86 (mammal
 	 * pelage, McGowan et al. 2018). All are measured in the long-wave infrared; the flames' heat lies shorter.
 	 */
-	private static final double RAW = 0.972;
-	private static final double CHAR = 0.85;
-	private static final double COAT = 0.86;
+	static final double RAW = 0.972;
+	static final double CHAR = 0.85;
+	static final double COAT = 0.86;
 	/** The Stefan-Boltzmann constant, W m^-2 K^-4 (NIST, CODATA: exact). */
-	private static final double SIGMA = 5.670374419E-8;
+	static final double SIGMA = 5.670374419E-8;
 	/** Standard gravity, m/s2 (exact by definition). */
 	private static final double GRAVITY = 9.80665;
 	/**
 	 * Air at a 35 C film: Prandtl number, kinematic viscosity and thermal diffusivity (m2/s), conductivity (W/m K)
 	 * (Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed., Example 8.1). Taken at every temperature.
 	 */
-	private static final double[] AIR = {0.710, 1.643E-5, 2.315E-5, 0.02672};
+	static final double[] AIR = {0.710, 1.643E-5, 2.315E-5, 0.02672};
 	/**
 	 * Water at 20 C and 0.101325 MPa (NIST Chemistry WebBook, IAPWS-95): Prandtl number, kinematic viscosity (m2/s),
 	 * thermal diffusivity (m2/s) and conductivity (W/m K), from its density 998.207 kg/m3, viscosity 1001.60 uPa s,
 	 * specific heat 4.18405 kJ/kg K and conductivity 0.598012 W/m K; its expansion 3.788e-4 /K is the mean from 20 to
 	 * 60 C (density 983.196 kg/m3 at 60 C).
 	 */
-	private static final double[] WATER = {7.0078, 1.00340E-6, 1.43184E-7, 0.598012};
-	private static final double WATER_EXPANDS = 3.788E-4;
+	static final double[] WATER = {7.0078, 1.00340E-6, 1.43184E-7, 0.598012};
+	static final double WATER_EXPANDS = 3.788E-4;
 	/** Set by hand: how fast molten fat runs out of a piece, a share of its fat a second, once it is past melting. */
 	private static final double RENDERS = 0.006;
 	/** Set by hand: how fast water soaks back into a piece in water, a share of its fresh water a second (rain a quarter). */

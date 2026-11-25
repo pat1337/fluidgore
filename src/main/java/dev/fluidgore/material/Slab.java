@@ -52,16 +52,31 @@ public final class Slab {
 	 */
 	public static double step(Composition made, float[] temp, float[] water, double half, Surround around, double seconds) {
 		int n = CELLS;
-		double[] dx = new double[n];
-		double first = half * (GROWTH - 1.0) / (Math.pow(GROWTH, n) - 1.0);
-		for (int i = 0; i < n; i++) {
-			dx[i] = first * Math.pow(GROWTH, i);
-		}
-
+		double[] dx = layers(half);
 		double[] capacity = new double[n];
 		double[] conductivity = new double[n];
 		double[] waterKg = new double[n];
-		for (int i = 0; i < n; i++) {
+		tissue(made, temp, water, dx, 0, n, capacity, conductivity, waterKg);
+		return solve(dx, capacity, conductivity, waterKg, temp, water, around, seconds);
+	}
+
+	/** The depths of the {@link #CELLS} layers of {@code half} metres, each twice the one outside it. */
+	public static double[] layers(double half) {
+		double[] dx = new double[CELLS];
+		double first = half * (GROWTH - 1.0) / (Math.pow(GROWTH, CELLS) - 1.0);
+		for (int i = 0; i < CELLS; i++) {
+			dx[i] = first * Math.pow(GROWTH, i);
+		}
+
+		return dx;
+	}
+
+	/**
+	 * The heat capacity, conductivity and water of layers {@code from} to {@code to} of tissue {@code made}, a square
+	 * metre of each, from their temperatures and the water they still hold.
+	 */
+	static void tissue(Composition made, float[] temp, float[] water, double[] dx, int from, int to, double[] capacity, double[] conductivity, double[] waterKg) {
+		for (int i = from; i < to; i++) {
 			Composition here = made.dried(water[i]);
 			// The component models are fitted from -40 to 150 C: hotter tissue keeps its properties at 150.
 			double t = Math.max(-40.0, Math.min(150.0, temp[i]));
@@ -72,7 +87,15 @@ public final class Slab {
 			// The water left in this layer: the fresh tissue's, times the share still there.
 			waterKg[i] = fresh * made.water() / 100.0 * water[i];
 		}
+	}
 
+	/**
+	 * Advances a stack of layers, {@code dx} metres deep from the surface in, by {@code seconds}: each with its heat
+	 * capacity (J/K) and the water it holds (kg), a square metre of it, and its conductivity (W/m K). The innermost
+	 * layer's inner face takes no heat. Returns the temperature of the surface.
+	 */
+	static double solve(double[] dx, double[] capacity, double[] conductivity, double[] waterKg, float[] temp, float[] water, Surround around, double seconds) {
+		int n = dx.length;
 		// The surface lies half a layer out from the first layer's middle.
 		double surface0 = surface(temp[0], conductivity[0], dx[0], around);
 		double ts = surface0 + KELVIN;

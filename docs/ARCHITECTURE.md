@@ -103,7 +103,7 @@ when a feature is turned off.
 - `Weapon` (blunt, flint, blade, chop, pick, pierce, bite, blast) and `Flesh` (meat, bone, dried, rotten, poultry,
   pork, beef, mutton, ender) pick the look and sound. `HitFeedback`: per-weapon, per-flesh hit sounds and directional
   blood.
-- Fire: `Burns` (living char), `Cremation` + `CremationRenderer` (dead bodies burning down to the bone), `BurntBone` (the
+- Fire: `Burns` (living char), `Cremation` + `CremationRenderer` (dead bodies burning, by `material/Carcass`), `BurntBone` (the
   one rule for bone colour in fire: the heat is the hottest the bone has been, 20 to 900 C, and its colour is the
   sheep sheet's for that temperature, under cover while flesh lies over it and in the air once bare), `BodyFlames`
   (vanilla flames moved onto a lying body). `BloodyWool`: blood on coats, per region (head, each leg, body) as a soak
@@ -244,6 +244,12 @@ when a feature is turned off.
   water). Cooking follows lamb's myoglobin from 48 C, charring starts at 237 C, fat runs from 41.2 C, a tissue catches
   at its own temperatures (`Material.ignites`, `catches`), and a burning piece burns in a 900 C flame while a fire or a
   flame feeds it, its fat going at lard's 4 mm a minute. The layers go with the piece in `Condition` (and in its sync).
+  `Carcass` is a whole body in a fire, the same rule on the client (`Cremation`) and the server (`BurningBodies`, which
+  keeps a kept body alight while it burns): the fleece burns away at the heat loose wool gave in the cone calorimeter
+  and insulates what is left; `Slab` carries the heat through the hide and the fat under it (`Slab.solve` takes any
+  stack of layers); the hide charred through splits, and the body then burns on its own fat at a measured carcass's
+  rate until half of it is gone, and on to the bone at a fire's heat over what a wood fire spends on a kilogram of
+  carcass while one goes on under it. `Exposure.kw` is the heat release of the fire a body lies in.
   Everything except temperature and water is
   irreversible. A piece's condition is inherited when it is cut or severed, and synced with it.
 - `Events`: source attribution. Every blast, jet or fire has a stable id derived from what it physically is, never from
