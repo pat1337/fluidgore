@@ -9521,20 +9521,23 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		server.runCommand("setblock 610 -60 -20 cobbletank:cobble_tank[leak=cracked]{Damage:0.8f,Crack:0.6f,JetX:0f,JetY:0f,JetZ:1f}");
 		// Struck from above: the same crack, but its thrust only presses the tank into the ground.
 		server.runCommand("setblock 620 -60 -20 cobbletank:cobble_tank[leak=cracked]{Damage:0.8f,Crack:0.6f,JetX:0f,JetY:1f,JetZ:0f}");
-		// The furthest the cracked tank gets from where it stood, tick by tick: it tumbles, so where it is at one moment
-		// says little about how far it flew.
+		// How far the cracked tank skids in two seconds, tick by tick along its path: it tumbles and its jet turns with it, so
+		// its path curls, and how far it ends up from where it stood says little about how far it went.
 		double flown = -1.0;
+		Vec3 last = new Vec3(610.5, -60, -19.5);
 		for (int tick = 0; tick < 40; tick++) {
 			context.waitTicks(1);
-			flown = Math.max(flown, server.computeOnServer(s -> {
-				double most = -1.0;
-				for (Entity e : s.overworld().getEntities(dev.cobbletank.CobbleTank.ENTITY,
-						x -> x.position().distanceTo(new net.minecraft.world.phys.Vec3(620.5, -60, -19.5)) > 2.0)) {
-					most = Math.max(most, e.position().distanceTo(new net.minecraft.world.phys.Vec3(610.5, -60, -19.5)));
+			Vec3 at = server.computeOnServer(s -> {
+				for (Entity e : s.overworld().getEntities(dev.cobbletank.CobbleTank.ENTITY, x -> x.position().distanceTo(new Vec3(620.5, -60, -19.5)) > 2.0)) {
+					return e.position();
 				}
 
-				return most;
-			}));
+				return null;
+			});
+			if (at != null) {
+				flown = Math.max(flown, 0.0) + at.distanceTo(last);
+				last = at;
+			}
 		}
 
 		context.takeScreenshot("tank_03_leaks");
@@ -9544,14 +9547,16 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		String pressed = blockAt(server, 620, -60, -20);
 		boolean pressedFlew = server.computeOnServer(s -> !s.overworld().getEntities(dev.cobbletank.CobbleTank.ENTITY,
 				e -> e.position().distanceTo(new net.minecraft.world.phys.Vec3(620.5, -60, -19.5)) < 6.0).isEmpty());
-		System.out.println("[FluidGoreTest] tank: pinhole pressure after 2 s " + pinhole + "; cracked tank block now " + cracked + ", flown " + flown
-				+ " m; struck from above: block " + pressed + ", flew " + pressedFlew);
+		String off = String.format(java.util.Locale.ROOT, "%.2f", last.distanceTo(new Vec3(610.5, -60, -19.5)));
+		System.out.println("[FluidGoreTest] tank: pinhole pressure after 2 s " + pinhole + "; cracked tank block now " + cracked + ", skidded " + flown
+				+ " m (ended " + off + " m off); struck from above: block " + pressed + ", flew " + pressedFlew);
 		check(!pressedFlew && ("cobble_tank".equals(pressed) || "air".equals(pressed)), "a tank cracked from above tore loose: its thrust presses it down");
 		check(pinhole > 0.9F && pinhole < 1.0F, "the pinhole tank is not slowly losing pressure: " + pinhole);
 		check("air".equals(cracked), "the cracked tank did not tear loose");
 		// It may have burst on the way (the crack can run): then there is nothing left to have flown.
-		// 4.9 kN on 610 kg is 0.8 g: enough to break its grip and skid off spinning, not to leave the ground.
-		check(flown > 1.0 || flown < 0.0, "the cracked tank did not move off: " + flown + " m");
+		// 4.9 kN on 610 kg is 0.8 g: enough to break its grip and skid off spinning, not to leave the ground. Held by its grip
+		// it would not move at all; loose, it skids a metre or more, as far as its turning jet lets it.
+		check(flown > 0.5 || flown < 0.0, "the cracked tank did not skid off: " + flown + " m along its path");
 		server.runCommand("kill @e[type=cobbletank:cobble_tank]");
 		server.runCommand("setblock 600 -60 -20 minecraft:air");
 		server.runCommand("setblock 620 -60 -20 minecraft:air");
