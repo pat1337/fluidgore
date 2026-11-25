@@ -364,7 +364,10 @@ public final class BloodWorld {
 		colour[3] += amount;
 	}
 
-	/** True if any decal or puddle lies within {@code radius} of {@code at}. */
+	/**
+	 * True if any decal, or blood on a floor that is drawn ({@link BloodCell#shows}), lies within {@code radius} of
+	 * {@code at}. A trace too thin to be drawn, such as what a scrubbed lawn keeps, does not count.
+	 */
 	public boolean hasBloodNear(Vec3 at, float radius) {
 		for (Decal d : decals.decals()) {
 			if (d.age < d.lifetime - 4 && decalDistanceSqr(d, at) <= sq(radius)) {
@@ -373,10 +376,16 @@ public final class BloodWorld {
 		}
 
 		for (BloodCell cell : fluid.cells()) {
-			double dx = cell.bx + 0.5 - at.x;
-			double dz = cell.bz + 0.5 - at.z;
-			if (!cell.empty() && Math.abs(cell.surfaceY - at.y) < 1.0 && dx * dx + dz * dz <= sq(radius + 0.5F)) {
-				return true;
+			if (cell.empty() || Math.abs(cell.surfaceY - at.y) >= 1.0) {
+				continue;
+			}
+
+			for (int i = 0; i < BloodCell.COUNT; i++) {
+				double dx = cell.bx + (i % BloodCell.N + 0.5) * BloodCell.SIZE - at.x;
+				double dz = cell.bz + (i / BloodCell.N + 0.5) * BloodCell.SIZE - at.z;
+				if (dx * dx + dz * dz <= sq(radius) && cell.shows(i)) {
+					return true;
+				}
 			}
 		}
 

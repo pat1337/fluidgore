@@ -184,6 +184,8 @@ All notable changes to Fluid Gore are listed here. The format follows
   cut in the throat lay inside the chest's block, where the blood had no skin to run on; it now comes out on the skin
   beside it that is clear. Blood running down the skin also keeps to a face that leans out a little over it, as on a
   body lying at a slant, instead of dropping off it at once.
+- A brush on suspicious sand or gravel digs once the blood there is scrubbed away. A trace soaked into the floor too
+  thin to be drawn used to count as blood still there, so the brush went on scrubbing.
 
 ### Changed
 - Ragdoll Physics: a body carries its weight as the animal does, not as its blocks are sized. Most of it is in the
