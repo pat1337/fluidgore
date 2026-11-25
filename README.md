@@ -248,14 +248,16 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
   stamp on, cut and cook them like any severed limb. Smaller scraps are bones, gut and flesh.
 - **Identify Remains.** Look at a piece and its name shows over the hotbar ("Cow · right lung", "Sheep · left femur,
   charred"), so the aftermath of a scene can be read.
-- **Pieces react to where they lie.** In fire a piece steams while wet, then cooks and chars, and fat flares in the
-  flames. Taken out of the fire, a burning piece goes out: bare fat keeps no flame of its own without a wick of char, as
-  pork fat in the laboratory did not. How long it steams, how its flame burns and how fast the heat gets in follow what
-  its tissue is made of, from the sheep's data sheet: lean is three quarters water and a twentieth fat, the fat cut off
-  a carcase seven tenths fat. The heat works at measured temperatures: a fire's bed of embers is 800 °C and lava
-  1,120 °C; meat sets from 48 °C and goes as far as lamb cooked to that temperature, chars from 237 °C, and fat runs
-  from 41 °C (a Merino's) and a flame lights it at 360 °C. Water puts it out and rinses the blood off. A charred piece
-  crumbles when it falls.
+- **Pieces react to where they lie.** Heat goes into a loose piece in real time at the default Burning Speed, through
+  what its tissue is made of (from the sheep's data sheet). A fire block is a fire of about 390 kW and a campfire about
+  250 kW (Heskestad's flame height from their flames' height over a bed a metre square); in their flames, at 900 °C, a
+  piece takes heat by radiation and convection by the Eurocode's rule for things engulfed in fire, and beside a fire the
+  flames' radiant heat. Its surface dries and chars while the inside still holds its water at 100 °C: a piece of liver a
+  hand thick is still more than half water after half an hour in the flames, and dry through in a few hours. Meat sets
+  from 48 °C and goes as far as lamb cooked to that temperature, tissue chars from 237 °C, fat runs from 41 °C (a
+  Merino's) and a flame lights it at 360 °C, and lava is 1,120 °C. A burning piece goes out once it is taken out of the
+  fire: bare fat keeps no flame of its own without a wick of char, as pork fat in the laboratory did not. Water cools
+  it, puts it out and rinses the blood off. A charred piece crumbles when it falls.
 - **Butchery.**
   - Right-click a dead chicken with an empty hand to pluck it, a handful at a time.
   - Take off the head, wings and legs at the joints with a blade. On a downed body, an axe that reaches the bone of a
@@ -462,7 +464,7 @@ and parts. Demo: `levels`.
 |---|---|---|
 | Burnt Bodies | On | Animals on fire char and stay charred, alive or dead. |
 | Burning Bodies | On | Dead bodies burn where they lie down to a skeleton. |
-| Burning Speed | 100% | A chicken is bones in about 16 seconds, a person in 50, a cow in 100. |
+| Burning Speed | 1x | How fast fire and heat work, times real time (up to 1,000x). At 1x heat goes through a loose piece in real time. Burning bodies keep a set pace: at 1x a chicken is bones in about 16 seconds, a person in 50, a cow in 100. |
 | Burning People | On | Players on fire burn down layer by layer, skin to fat to muscle to bone. |
 | Burning Mobs Too | Off | Zombies, piglins and other humanoid mobs burn the same way. |
 | Burning Animals | On | Sheep, pigs and cows burn through their own anatomy. |
@@ -571,14 +573,28 @@ generators.
   pixel. The hide takes 25 litres for its 4.4 kg and the fat under it 22 litres for 6.1 kg, while the fat round the
   kidneys is a tenth of a litre for 2.8 kg. The sheep's data sheet lists every part.
 - A sheep's weight and blood are a ewe's. A ram weighs the same, a lamb 15% of it, and the fleece is not weighed.
+- Heat goes through a loose piece as through a slab of its tissue, heated alike on both faces, six layers deep. Its
+  density, specific heat and conductivity come from what it is made of (models fitted from -40 to 150 °C, kept at their
+  150 °C values above that); its conductivity comes out 7-32% above what was measured in lamb and in beef fat, and a
+  dried layer conducts as the solid tissue left, with no pores where its water was. A lung and a tuft of wool conduct as
+  if they had no air in them. A piece is as thick as it is drawn, but for hide, which for every animal is a Romney ewe's
+  mid-back skin, 2.9 mm. How much of the flames' heat a surface takes is its long-wave infrared emissivity, though a
+  fire's heat lies at shorter waves: human skin's 0.972 for every raw tissue, char's 0.85, and mammal fur's 0.86 for
+  wool, hoof and horn. Still air is taken at one temperature, and water at 12 °C, set by hand. The fires beside a piece
+  are counted within two blocks across and one up or down, each as a point never nearer than half a metre, and lava
+  beside a piece as a fire block. Cooking and char follow the surface's temperature at once, without time at it, and
+  char goes straight from 237 °C to 318 °C, the source's peaks of mass lost, not of colour. Burning fat goes at the rate
+  a pool of lard burns down (4 mm a minute), whatever share of the piece is fat. How fast molten fat runs out, water
+  soaks back in and loose blood sets, how dry a surface must be to catch, and what gut, cud, horn, wool and an
+  unanalysed organ are made of are set by hand. Burning bodies keep a set pace.
 - A body burns on its own fat some 430 to 510 times as fast as a real one: a sheep in 44 seconds at the default
   speed, where a 95 kg pig carcass burnt on for more than 6.5 hours and human bodies for 6 to 7 (DeHaan and others).
   How the time grows with weight is set by hand.
 - Burnt bone takes the colour sheep bone had after two and a half hours at the hottest temperature it has reached, in
   the air or buried in sand; how long it was held there does not count. The bones under a body burning on its own fat
   reach 500 °C, from one burning carcass (a dog's, on a wood fire) reported second-hand, and the most sheltered lag
-  100 °C behind; bare bone in a fire is heated towards 800 °C, the middle of what glowing embers reach. Every animal's
-  bone is coloured as a sheep's.
+  100 °C behind; a skeleton's bare bones in a fire are heated towards 800 °C, the middle of what glowing embers reach,
+  and a loose bone towards the flames' 900 °C. Every animal's bone is coloured as a sheep's.
 - Every animal's pieces are made of the sheep's tissues, and those were analysed in lamb (the lean, the fat and the
   organs), in Romney ewes (the skin) and in slaughtered sheep of no stated breed (the bone), not in the sheet's Merino
   ewe. Bone and lungs take only their water and fat from it: how heavy a bone is for its size, and how light a lung,
@@ -588,8 +604,7 @@ generators.
   myoglobin is denatured), from the temperature at which beef's muscle proteins begin to set. Fat catches at the fire
   point of tallow and the autoignition point of lard, as no figure for mutton fat was found; wool catches at 570 °C
   whether a flame is put to it or not, as its source does not say which. How the other tissues catch fire, their
-  colour cooked, how pieces bounce, a magma block's heat, glands, eyes and the gut are set by hand, and the heat works
-  at the game's pace: an organ in a fire chars within about a minute.
+  colour cooked, how pieces bounce, a magma block's heat, glands, eyes and the gut are set by hand.
 - A sheep's head is at its own scale, about half the body's centimetres to a pixel: the vanilla head is drawn big for
   the body, so the skull inside it is a real skull in a head twice as large as it should be, and the muzzle is
   squashed harder than the braincase. The eyes inside the head lie on its sides where a sheep's are, further back than

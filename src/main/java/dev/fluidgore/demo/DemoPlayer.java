@@ -26,6 +26,9 @@ public final class DemoPlayer {
 	private static int quiet;
 	/** The player's own Gore Level while a demo draws at another (see {@link #level}); null = the demo has not changed it. */
 	private static @Nullable GoreLevel ownLevel;
+	/** The player's own Burning Speed while a demo runs a scene faster, and the demo's. */
+	private static int ownSpeed;
+	private static int demoSpeed;
 	/** The Gore Level the demo last set. */
 	private static @Nullable GoreLevel demoLevel;
 
@@ -86,6 +89,30 @@ public final class DemoPlayer {
 
 		ownLevel = null;
 		demoLevel = null;
+		ownSpeed();
+	}
+
+	/**
+	 * Runs fire and heat {@code speed} times real time from now until the demo ends or it calls {@link #ownSpeed}, when
+	 * the player's own Burning Speed comes back.
+	 */
+	static void speed(int speed) {
+		if (ownSpeed == 0) {
+			ownSpeed = GoreConfig.get().burningSpeed;
+		}
+
+		demoSpeed = speed;
+		GoreConfig.get().burningSpeed = speed;
+	}
+
+	/** Gives the player their own Burning Speed back, unless they changed it themselves while the demo ran. */
+	static void ownSpeed() {
+		if (ownSpeed != 0 && GoreConfig.get().burningSpeed == demoSpeed) {
+			GoreConfig.get().burningSpeed = ownSpeed;
+		}
+
+		ownSpeed = 0;
+		demoSpeed = 0;
 	}
 
 	public static void tick(Minecraft mc) {

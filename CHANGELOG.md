@@ -67,13 +67,20 @@ All notable changes to Fluid Gore are listed here. The format follows
   small animals leave smaller prints.
 
 ### Changed
+- Heat works in real time on loose pieces, through what their tissue is made of. A fire block is a fire of about 390 kW
+  and a campfire about 250 kW (Heskestad's flame height); in their 900 °C flames a piece takes heat by radiation and
+  convection (EN 1991-1-2), and beside a fire the flames' radiant heat. The heat goes into it layer by layer through its
+  own tissue (density, specific heat and conductivity from what it is made of), and its water boils off at its latent
+  heat: the surface dries and chars while the inside still holds water at 100 °C. Water and air cool it by free
+  convection. Burning Speed is now a multiple of real time, 1x to 1,000x, and an old setting is taken back to 1x.
+  Burning bodies keep their set pace.
 - A loose piece burns only while a fire or a flame feeds it, fat as well: bare fat keeps no flame of its own without a
   wick of char (pork fat and skin in a cone calorimeter went out when the igniter stopped, DeHaan et al. 1999). A
   burning body still burns on its own fat.
-- Loose pieces heat at measured temperatures: a fire's bed is 800 °C (glowing embers) and lava 1,120 °C; meat sets
-  from 48 °C as far as lamb chops cooked to that temperature do, chars from 237 °C (sheep collagen breaking down) and
-  fastest from 318 °C; fat runs from 41.2 °C, a Merino's, and a flame lights it at 360 °C, the fire point of tallow;
-  a piece burning on its own sits in a 900 °C flame. Pieces in a fire char sooner than before.
+- Loose pieces heat at measured temperatures: in the flames of a fire 900 °C and in lava 1,120 °C; meat sets from 48 °C
+  as far as lamb chops cooked to that temperature do, and chars from 237 °C, fully by 318 °C (sheep collagen breaking
+  down); fat runs from 41.2 °C, a Merino's, and a flame lights it at 360 °C, the fire point of tallow; a piece burning
+  on its own sits in a 900 °C flame.
 - Burnt bone takes the colours of sheep bone heated to a known temperature (Nicholson 1991, from the Munsell colours
   she read), kept in the sheep's data sheet: in the air it goes strong brown, black, grey and at 700 °C white; buried,
   short of air, it stays black and dark grey longer. A body burnt out on its own fat is black and dark grey, mottled; a

@@ -496,6 +496,13 @@ public final class Sheet {
 		String[] live = body.get("live_kg");
 		String[] blood = body.get("blood_ml_per_kg");
 		StringBuilder made = new StringBuilder();
+		for (Map.Entry<String, String[]> e : body.entrySet()) {
+			if (!e.getKey().equals("live_kg") && !e.getKey().equals("blood_ml_per_kg")) {
+				made.append("\t/**\n\t * ").append(e.getKey().replace('_', ' ')).append(".\n\t * ").append(cited(e.getValue())).append("\n\t */\n\tpublic static final float ")
+						.append(e.getKey().toUpperCase(Locale.ROOT)).append(" = ").append((float) number(e.getValue()[0])).append("F;\n");
+			}
+		}
+
 		for (Map.Entry<String, String[]> e : tissues.entrySet()) {
 			String[] t = e.getValue();
 			double[] g = grams.get(e.getKey());
@@ -587,7 +594,18 @@ public final class Sheet {
 		sb.append("| | Value | Source |\n|---|---|---|\n");
 		sb.append("| Live weight | ").append(f(liveKg, 1)).append(" kg | ").append(cited(body.get("live_kg"))).append(" |\n");
 		sb.append("| Blood | ").append(f(bloodMlPerKg, 0)).append(" ml a kilogram, ").append(f(bloodLitres(), 2)).append(" L in the body | ")
-				.append(cited(body.get("blood_ml_per_kg"))).append(" |\n\n");
+				.append(cited(body.get("blood_ml_per_kg"))).append(" |\n");
+		for (Map.Entry<String, String[]> e : body.entrySet()) {
+			if (!e.getKey().equals("live_kg") && !e.getKey().equals("blood_ml_per_kg")) {
+				String[] key = e.getKey().split("_");
+				String unit = key[key.length - 1];
+				String what = e.getKey().substring(0, e.getKey().length() - unit.length() - 1).replace('_', ' ');
+				sb.append("| ").append(Character.toUpperCase(what.charAt(0))).append(what.substring(1)).append(" | ").append(f(number(e.getValue()[0]), 2))
+						.append(' ').append(unit).append(" | ").append(cited(e.getValue())).append(" |\n");
+			}
+		}
+
+		sb.append('\n');
 
 		sb.append("## What it weighs, part by part\n\n");
 		sb.append("\"Drawn\" is the volume of the part's pieces in the grown animal's anatomy tables, at the scale each table is drawn to.\n")

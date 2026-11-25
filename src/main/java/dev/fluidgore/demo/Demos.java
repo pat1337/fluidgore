@@ -33,6 +33,7 @@ import org.jspecify.annotations.Nullable;
 public final class Demos {
 	/** Fluid Gore's own demos. */
 	private static final List<Demo> OWN = List.of(
+			new Demo("heat", "4.1.0", "Heat in real time: a shorn ewe's liver taken out and cut in three. One piece goes onto a lit campfire, one a metre beside it, one two metres off. For half a minute, at real time, the piece in the flames chars black and catches while its inside stays cold and wet, and the one a metre off warms; then the scene runs a hundred times faster, an hour in a minute: the piece in the flames is hot through and drying at its middle, and the others cook on their surfaces as far as the fire's radiant heat reaches them", false, Demos::heat),
 			new Demo("levels", "4.1.0", "One wound at each Gore Level: a shorn ewe is cut three times in the left flank, as deep as the rumen. The wound stays what it is while the Gore Level is turned down and up again; only how deep into it your screen draws changes. Your own level comes back when the demo ends. Look close at the cut", false, Demos::levels),
 			new Demo("spatter", "4.1.0", "Spatter and prints: a pig killed with a sword in front of a stone wall. The drops that flew straight at the wall leave round stains and the ones that came across it stains drawn out the way they flew; from the bigger ones blood runs on down the wall and stops in a bead, or reaches the floor and pools there. Then a pig standing in a pool is struck and bolts, leaving the prints of its cloven hooves, each fainter than the last. Walk through the pool to leave your own", true, Demos::spatter),
 			new Demo("poolblast", "4.1.0", "Blasts over blood and over water: a block of TNT beside a pool of blood throws the pool, close in as a red mist and further out as drops that land in streaks pointing back at the charge; then one in the air over a pond tears a crown of spray off the water, a column goes up from under it, and it rains back down", true, Demos::poolBlast),
@@ -937,6 +938,34 @@ public final class Demos {
 	}
 
 	/** Sheep organs through ejection, cutting, fire and water; stage-relative so it can be replayed anywhere. */
+	/**
+	 * Heat in real time: three pieces of a liver, in a campfire's flames, a metre beside it and further off, at real
+	 * time and then a hundred times faster.
+	 */
+	private static void heat(Script s, Stage st) {
+		s.summon(st, "sheep", "fgd_heat", 1.6, 0, 4.5, 90.0F, "Sheared:1b,Invulnerable:1b");
+		s.cmd("setblock " + st.block(-1, 0, 3) + " minecraft:campfire[lit=true]");
+		s.pause(20).say("A shorn ewe's liver, taken out and cut in three");
+		s.client(mc -> {
+			LivingEntity donor = st.find(mc.level, EntityTypes.SHEEP, 1.6, 0, 4.5);
+			if (donor != null) {
+				Vec3 toward = st.at(0, 0, 0).subtract(st.at(0, 0, 1)).scale(0.06).add(0.0, 0.3, 0.0);
+				Viscera.lift(mc.level, GoreSystems.dismemberment().giblets(), donor, java.util.Set.of("liver"), toward);
+			}
+		});
+		s.pause(40).client(mc -> cut(mc, "liver")).pause(20).client(mc -> cut(mc, "liver")).pause(20);
+		s.say("One onto the lit campfire, one a metre beside it, one two metres off. This is real time");
+		s.client(mc -> spread("liver", st.at(-1, 0.8, 3), st.at(0.2, 0.4, 2.5), st.at(1.2, 0.4, 2)));
+		s.pause(600);
+		s.say("Half a minute: in the flames the surface has charred black and caught, while the inside is still cold and wet; "
+				+ "a metre off, the next piece's surface is warm");
+		s.client(mc -> DemoPlayer.speed(100)).say("Now a hundred times faster: an hour in a minute").pause(1200);
+		s.say("An hour and a half: the piece in the flames is charred and hot through, its middle at the boil and drying; the one a metre off has "
+				+ "cooked on its surface; the one two metres off is warm and has started to cook");
+		s.client(mc -> DemoPlayer.ownSpeed()).pause(100);
+		s.cmd("setblock " + st.block(-1, 0, 3) + " minecraft:air");
+	}
+
 	private static void organs(Script s, Stage st) {
 		s.summon(st, "sheep", "fgd_organs_open", -1.6, 0, 3.5, 90.0F, "Sheared:1b,Invulnerable:1b");
 		s.summon(st, "sheep", "fgd_organs_out", 1.6, 0, 3.5, 90.0F, "Sheared:1b,Invulnerable:1b");
@@ -960,13 +989,15 @@ public final class Demos {
 		s.say("And through a lung: pink sponge, and the airways cut across");
 		s.client(mc -> cut(mc, "lung"));
 		hold(s, st, 8);
-		s.say("A portion of lung onto a campfire: it steams, cooks grey, chars and catches");
+		s.say("A portion of lung onto a campfire, at twenty times real time: it steams, cooks grey, chars and catches");
+		s.client(mc -> DemoPlayer.speed(20));
 		s.cmd("setblock " + st.block(0, 0, 2) + " minecraft:campfire[lit=true]");
 		s.client(mc -> onto(mc, "lung", st.at(0, 0.5, 2)));
 		hold(s, st, 24);
 		s.say("Water puts it out");
 		s.cmd("setblock " + st.block(0, 0, 2) + " minecraft:water");
 		hold(s, st, 8);
+		s.client(mc -> DemoPlayer.ownSpeed());
 		s.cmd("setblock " + st.block(0, 0, 2) + " minecraft:air");
 		s.say("Pick them up and throw them with use, punch them, cut them again with a blade; look at one to see what it is");
 		hold(s, st, 10);
@@ -995,10 +1026,37 @@ public final class Demos {
 	/** Throws the biggest piece of a sheep's organ called {@code name} in an arc to land on {@code spot}, as the player would. */
 	private static void onto(Minecraft mc, String name, Vec3 spot) {
 		GorePart p = biggest(name);
-		if (p == null) {
-			return;
+		if (p != null) {
+			throwTo(p, spot);
+		}
+	}
+
+	/** Throws the pieces of a sheep's organ called {@code name}, biggest first, one to each of {@code spots}. */
+	private static void spread(String name, Vec3... spots) {
+		java.util.List<GorePart> pieces = new java.util.ArrayList<>();
+		for (GorePart p : GoreSystems.dismemberment().parts().parts()) {
+			if (name.equals(p.organ) && p.owner == EntityTypes.SHEEP && !p.shattered) {
+				pieces.add(p);
+			}
 		}
 
+		pieces.sort(java.util.Comparator.comparingInt((GorePart p) -> dev.fluidgore.dismember.OrganModel.cubes(p.model)).reversed());
+		for (int i = 0; i < Math.min(pieces.size(), spots.length); i++) {
+			// Set down where it is to lie, not thrown: a thrown piece can roll off a campfire.
+			GorePart p = pieces.get(i);
+			dev.fluidgore.net.PieceSync.moved(p);
+			p.x = p.prevX = spots[i].x;
+			p.y = p.prevY = spots[i].y;
+			p.z = p.prevZ = spots[i].z;
+			p.vx = p.vy = p.vz = 0.0;
+			p.resting = false;
+			p.restTicks = 0;
+			p.restTarget = null;
+		}
+	}
+
+	/** Throws {@code p} in an arc to land on {@code spot}, as the player would. */
+	private static void throwTo(GorePart p, Vec3 spot) {
 		dev.fluidgore.net.PieceSync.moved(p);
 		p.resting = false;
 		p.restTicks = 0;

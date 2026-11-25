@@ -84,6 +84,8 @@ public final class PieceCodec {
 			}
 		}
 
+		// Last of all, the heat through it: a game from before the layers stops reading before them.
+		p.condition.writeLayers(buf);
 		return ByteBufUtil.getBytes(buf);
 	}
 
@@ -124,9 +126,12 @@ public final class PieceCodec {
 			// Sent by a game from before organs: a piece with no name of its own.
 			if (buf.readableBytes() >= 4 && buf.readInt() == IDENTITY) {
 				identity(buf, part);
-				if (buf.readableBytes() >= 4 && buf.readInt() == SECTION) {
+				if (buf.readableBytes() >= 4 && buf.getInt(buf.readerIndex()) == SECTION) {
+					buf.readInt();
 					section(buf, part);
 				}
+
+				part.condition.readLayers(buf);
 			}
 
 			return part;

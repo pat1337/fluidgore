@@ -145,11 +145,11 @@ the pieces) exactly as the sheep does.
   same at every level, but it is still tuned, not measured: how fast blows deepen a wound, and when a part comes off.
 - Blood is drawn from each body's real volume and is conserved on the ground. Weight is not: pieces carry no mass.
   The sheep's tables are drawn, not weighed, and `docs/sheets/sheep.md` gives the size of the difference part by part.
-- The sheep's weight, its blood volume, what ten of its tissues are made of and the colour of its bone heated name
-  their source, and so do the temperatures of the heat rule. Every other animal's tissues are the sheep's. How fast
-  heat works, how most tissues catch fire (all but fat and wool), the colour of cooked meat and how pieces bounce are
-  still set by hand; so are the density and heat of bone and lung (only their water and fat are read), and all of a
-  gut, cud, horn, gland and eye.
+- The sheep's weight, its blood volume, what ten of its tissues are made of and the colour of its bone heated name their
+  source, and so do the temperatures of the heat rule and the heat reaching and going through a loose piece. Every other
+  animal's tissues are the sheep's. Set by hand still: how most tissues catch fire (all but fat and wool), the colour of
+  cooked meat, how pieces bounce, how fast fat renders, water soaks back in and loose blood sets, how dry a surface must
+  be to catch, the density of bone and lung, and all of a gut, cud, horn, gland and eye. Burning bodies keep a set pace.
 
 ### What also holds
 - **Shown, not scored.** The core changes how things look and sound, never how the game plays (rule 2 below).

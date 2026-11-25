@@ -936,7 +936,7 @@ public final class Giblets {
 		ticks++;
 		GoreConfig config = GoreConfig.get();
 		boolean reacting = config.pieceReactions;
-		float pace = config.cremationSpeedPercent / 100.0F;
+		float pace = config.burningSpeed;
 		int kept = 0;
 		for (int i = 0; i < count; i++) {
 			age[i]++;
@@ -1009,7 +1009,7 @@ public final class Giblets {
 			// A flame held to it: a fire's heat at its surface, until the flame is spent (water still wins).
 			kindle[i] = Math.max(0, kindle[i] - ticks);
 			if (!around.submerged()) {
-				around = new Exposure(Math.max(around.heat(), Exposure.FIRE), true, false, around.rained());
+				around = new Exposure(Math.max(around.heat(), Exposure.FIRE), true, false, around.rained(), around.beside());
 			}
 		}
 

@@ -203,7 +203,7 @@ public final class GorePartManager {
 		if (config.pieceReactions) {
 			int every = p.condition.burning || p.condition.temperature > 35.0F ? 2 : 10;
 			if (Math.floorMod(p.age + (int) p.key, every) == 0) {
-				react(level, blood, p, every, config.cremationSpeedPercent / 100.0F);
+				react(level, blood, p, every, config.burningSpeed);
 			}
 		}
 

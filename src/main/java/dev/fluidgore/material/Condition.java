@@ -18,6 +18,8 @@ public final class Condition {
 	public static final float AMBIENT = 20.0F;
 	/** Bytes {@link #write} puts down. */
 	public static final int BYTES = 7 * 4 + 1;
+	/** Marks the layers {@link #writeLayers} puts down: "LAYR". */
+	private static final int LAYERS = 0x4C415952;
 	/** Frost on a frozen surface. */
 	private static final int FROST = 0xDCEAF8;
 
@@ -36,6 +38,15 @@ public final class Condition {
 	/** How whole it is, 0..1: char and calcining crack it, and a crumbled piece has lost what fell off. */
 	public float integrity = 1.0F;
 	public boolean burning;
+	/**
+	 * Its layers from the surface to the middle ({@link Slab}): their temperatures, degrees C, and the share of their
+	 * water each still holds. {@link #temperature} is its surface's and {@link #moisture} their mean.
+	 */
+	final float[] cells = new float[Slab.CELLS];
+	final float[] wet = new float[Slab.CELLS];
+	/** The surface temperature and water the layers were last left at: set from outside since, they are laid anew. */
+	private float laidTemperature = Float.NaN;
+	private float laidMoisture = Float.NaN;
 
 	/** A fresh piece holding {@code fluid} to leave where it lands. */
 	public static Condition fresh(float fluid) {
@@ -59,6 +70,96 @@ public final class Condition {
 		fluid = o.fluid;
 		integrity = o.integrity;
 		burning = o.burning;
+		System.arraycopy(o.cells, 0, cells, 0, cells.length);
+		System.arraycopy(o.wet, 0, wet, 0, wet.length);
+		laidTemperature = o.laidTemperature;
+		laidMoisture = o.laidMoisture;
+	}
+
+	/**
+	 * Its layers, ready to step. Never laid, they are laid evenly at its temperature and water. Set from outside since
+	 * they were last left (a flash of heat, a body's heat handed to a scrap, water a flash dried off), the heat reaches
+	 * the surface's layer and the water is taken or given from the surface in.
+	 */
+	void layers() {
+		if (Float.isNaN(laidTemperature)) {
+			java.util.Arrays.fill(cells, temperature);
+			java.util.Arrays.fill(wet, Mth.clamp(moisture, 0.0F, 1.0F));
+		} else {
+			if (temperature != laidTemperature) {
+				cells[0] = temperature;
+			}
+
+			if (moisture != laidMoisture) {
+				water(Mth.clamp(moisture, 0.0F, 1.0F));
+			}
+		}
+
+		laidTemperature = temperature;
+		laidMoisture = moisture;
+	}
+
+	/** Takes water out of the layers, or puts it back, from the surface in, until they hold {@code share} of it. */
+	private void water(float share) {
+		float change = share - held();
+		for (int i = 0; i < wet.length && Math.abs(change) > 1.0E-6F; i++) {
+			float layer = Slab.share(i);
+			float to = Mth.clamp(wet[i] + change / layer, 0.0F, 1.0F);
+			change -= (to - wet[i]) * layer;
+			wet[i] = to;
+		}
+	}
+
+	/** The share of its water the layers hold, each by its depth. */
+	private float held() {
+		float sum = 0.0F;
+		for (int i = 0; i < wet.length; i++) {
+			sum += wet[i] * Slab.share(i);
+		}
+
+		return sum;
+	}
+
+	/** The layers have been stepped: their surface and what they hold are now its temperature and water. */
+	void laid(float surface) {
+		temperature = surface;
+		moisture = held();
+		laidTemperature = temperature;
+		laidMoisture = moisture;
+	}
+
+	/** True if a layer of it is at the boil with some of its water gone and some left: it is drying there now. */
+	public boolean boiling() {
+		layers();
+		for (int i = 0; i < cells.length; i++) {
+			if (Math.abs(cells[i] - 100.0F) < 1.0F && wet[i] > 0.02F && wet[i] < 0.98F) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** The hottest of its layers, degrees C. */
+	public float hottest() {
+		layers();
+		float most = temperature;
+		for (float t : cells) {
+			most = Math.max(most, t);
+		}
+
+		return most;
+	}
+
+	/** The coolest of its layers, degrees C. */
+	public float coolest() {
+		layers();
+		float least = temperature;
+		for (float t : cells) {
+			least = Math.min(least, t);
+		}
+
+		return least;
 	}
 
 	public void reset(float fluid) {
@@ -70,6 +171,7 @@ public final class Condition {
 		this.fluid = fluid;
 		integrity = 1.0F;
 		burning = false;
+		laidTemperature = Float.NaN;
 	}
 
 	/**
@@ -131,6 +233,36 @@ public final class Condition {
 		buf.writeBoolean(burning);
 	}
 
+	/**
+	 * Its layers ({@link #cells}, {@link #wet}) behind their marker: written last of all in a record, so a game from
+	 * before them reads everything else and leaves these.
+	 */
+	public void writeLayers(ByteBuf buf) {
+		layers();
+		buf.writeInt(LAYERS);
+		for (int i = 0; i < cells.length; i++) {
+			buf.writeFloat(cells[i]);
+			buf.writeFloat(wet[i]);
+		}
+	}
+
+	/** Reads what {@link #writeLayers} put down, if its marker is next; else the layers are laid evenly from the surface. */
+	public void readLayers(ByteBuf buf) {
+		if (buf.readableBytes() < 4 + cells.length * 8 || buf.getInt(buf.readerIndex()) != LAYERS) {
+			return;
+		}
+
+		buf.readInt();
+		for (int i = 0; i < cells.length; i++) {
+			float cell = buf.readFloat();
+			cells[i] = Float.isFinite(cell) ? Mth.clamp(cell, -50.0F, 1500.0F) : temperature;
+			wet[i] = unit(buf.readFloat());
+		}
+
+		laidTemperature = temperature;
+		laidMoisture = moisture;
+	}
+
 	/** Reads what {@link #write} put down; numbers that are not, or out of range, are kept in range. */
 	public void read(ByteBuf buf) {
 		moisture = unit(buf.readFloat());
@@ -143,6 +275,8 @@ public final class Condition {
 		fluid = Float.isFinite(f) ? Mth.clamp(f, 0.0F, 1.0F) : 0.0F;
 		integrity = unit(buf.readFloat());
 		burning = buf.readBoolean();
+		// Laid evenly from these until the layers are read ({@link #readLayers}).
+		laidTemperature = Float.NaN;
 	}
 
 	private static float unit(float f) {

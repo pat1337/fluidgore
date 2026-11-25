@@ -412,7 +412,7 @@ public final class Cremation {
 		// Lava burns through anything; the rain puts out a body burning on its own, and water puts out everything.
 		fire.lit = !fire.spent && !drenched && (heat == 2 || !rain && (heat > 0 || fire.kindle > 0 || fire.burn >= CATCHES && !fire.doused));
 		if (fire.lit) {
-			float ticks = 20.0F * SECONDS * fire.size * 100.0F / config.cremationSpeedPercent;
+			float ticks = 20.0F * SECONDS * fire.size / config.burningSpeed;
 			float pace = heat == 2 ? 3.0F : heat == 1 ? 1.3F : 1.0F;
 			fire.burn = Math.min(1.0F, fire.burn + pace / ticks);
 			fire.out = 0;
@@ -437,7 +437,7 @@ public final class Cremation {
 			// A fire that goes on under the bare bones heats them towards its bed of embers in the air, and lava past the
 			// hottest the sheet's bone was heated to: the carbon burns out of them, grey, then white.
 			boolean white = fire.bone >= BurntBone.CALCINED;
-			float ticks = 20.0F * SECONDS * fire.size * CALCINING * 100.0F / config.cremationSpeedPercent;
+			float ticks = 20.0F * SECONDS * fire.size * CALCINING / config.burningSpeed;
 			float bed = under == 2 ? 1.0F : BurntBone.EMBERS;
 			fire.bone = Math.max(fire.bone, Math.min(bed, fire.bone + (under == 2 ? 3.0F : 1.0F) * ramp(fire.burn, BONE_SHOWS, 1.0F) / ticks));
 			if (!white && fire.bone >= BurntBone.CALCINED) {

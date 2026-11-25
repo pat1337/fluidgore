@@ -1246,6 +1246,9 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 	 * their bleeding wounds; (2) a fox hit hard in the head lost it and lived on; (3) a dead stray's bow hung in the air
 	 * where its hand had been; (4) blood on ground blown out from under it hung over the crater.
 	 */
+	/** The server's letting go of reportedBugs' fox is logged once a game. */
+	private static boolean foxWatched;
+
 	private static void reportedBugs(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("gamerule send_command_feedback false");
 		server.runCommand("gamerule show_death_messages false");
@@ -1282,6 +1285,19 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		server.runCommand("item replace entity @a weapon.mainhand with minecraft:netherite_axe");
 
 		// (2) A fox with plenty of health, hit hard in the head again and again without being killed.
+		// For a failure: why the server let go of the fox, if it does (it has once, right after a stall of the server).
+		if (!foxWatched) {
+			foxWatched = true;
+			net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+				if (entity.entityTags().contains("fg_fox")) {
+					System.out.println("[FluidGoreTest] reported bugs: the server let go of the fox: " + entity.getRemovalReason() + ", health "
+							+ (entity instanceof net.minecraft.world.entity.LivingEntity living ? living.getHealth() : -1) + ", at "
+							+ entity.blockPosition().toShortString() + ", last damage " + (entity instanceof net.minecraft.world.entity.LivingEntity living
+									? living.getLastDamageSource() : null));
+				}
+			});
+		}
+
 		server.runCommand("summon minecraft:fox 960.5 -60 3.5 {NoAI:1b,Silent:1b,Tags:[\"fg_fox\"],Health:200f,"
 				+ "attributes:[{id:\"minecraft:max_health\",base:200}],Rotation:[180f,0f]}");
 		context.waitTicks(20);
@@ -4241,7 +4257,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			GoreConfig.get().meltingMobs = true;
 			GoreConfig.get().deathThroes = false;
 			// Four times as fast, so the body is bones in a few seconds.
-			GoreConfig.get().cremationSpeedPercent = 400;
+			GoreConfig.get().burningSpeed = 4;
 			GoreSystems.blood().clear();
 			GoreSystems.dismemberment().clear();
 			GoreSystems.suffering().clear();
@@ -4344,7 +4360,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		server.runCommand("kill @e[type=minecraft:husk]");
 		context.runOnClient(mc -> {
 			GoreSystems.dismemberment().melting().set(mc.player, 0.35F);
-			GoreConfig.get().cremationSpeedPercent = 100;
+			GoreConfig.get().burningSpeed = 1;
 		});
 		int self = context.computeOnClient(mc -> mc.player.getId());
 		server.runCommand("kill @p");
@@ -5223,8 +5239,20 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		// 5. Through the codec the server keeps pieces by: the same cubes, faces, name and condition back.
 		String codec = context.computeOnClient(mc -> {
 			var p = organ("liver", 1);
+			// Heated for a minute in flames first, so its layers differ: they go with it, last in the record.
+			var was = p.condition.copy();
+			dev.fluidgore.material.Thermal.step(p.material(), p.condition, new dev.fluidgore.material.Exposure(900.0F, true, false, false, 0.0F), p.thickness(),
+					20, 60.0F);
 			byte[] data = dev.fluidgore.dismember.PieceCodec.write(p);
 			var back = dev.fluidgore.dismember.PieceCodec.read(data, p.key, 1000);
+			// A game from before the layers reads all the rest; the layers are then laid evenly from the surface.
+			var old = dev.fluidgore.dismember.PieceCodec.read(java.util.Arrays.copyOf(data, data.length - 4 - 8 * dev.fluidgore.material.Slab.CELLS), p.key, 1000);
+			boolean layers = back != null && back.condition.hottest() == p.condition.hottest() && back.condition.coolest() == p.condition.coolest()
+					&& back.condition.moisture == p.condition.moisture && p.condition.hottest() > p.condition.coolest() + 50.0F;
+			boolean before = old != null && "liver".equals(old.organ) && old.condition.hottest() == old.condition.temperature
+					&& old.condition.coolest() == old.condition.temperature;
+			boolean temp = back != null && back.condition.temperature == p.condition.temperature;
+			p.condition.set(was);
 			if (back == null) {
 				return "unreadable";
 			}
@@ -5243,13 +5271,14 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 				}
 			}
 
-			return String.format(java.util.Locale.ROOT, "bytes=%d cubes=%s organ=%s side='%s' owner=%s cuts=%d label=%s temp=%s", data.length, same ? "same" : "DIFFERENT",
-					back.organ, back.side, back.owner == p.owner, back.cuts, back.label == null ? "none" : back.label.getString(),
-					back.condition.temperature == p.condition.temperature);
+			return String.format(java.util.Locale.ROOT, "bytes=%d cubes=%s organ=%s side='%s' owner=%s cuts=%d label=%s temp=%s layers=%s before=%s", data.length,
+					same ? "same" : "DIFFERENT", back.organ, back.side, back.owner == p.owner, back.cuts, back.label == null ? "none" : back.label.getString(),
+					temp, layers, before);
 		});
 		System.out.println("[FluidGoreTest] organs codec: " + codec);
 		check(codec.contains("cubes=same") && codec.contains("organ=liver") && codec.contains("owner=true") && codec.contains("cuts=1")
-				&& codec.contains("label=portion of Sheep · liver") && codec.contains("temp=true"), "a portion does not survive the codec: " + codec);
+				&& codec.contains("label=portion of Sheep · liver") && codec.contains("temp=true") && codec.contains("layers=true") && codec.contains("before=true"),
+				"a portion does not survive the codec: " + codec);
 
 		// 6. Cut again and again: it stops, every portion stays within its limits, and nothing is made or lost.
 		String again = context.computeOnClient(mc -> {
@@ -5341,8 +5370,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		server.runCommand("setblock 415 -60 -155 minecraft:campfire[lit=true]");
 		context.waitTicks(2);
 		long burnKey = context.computeOnClient(mc -> {
-			// Lean, wet tissue must dry out before it can catch (see Thermal): a thin portion, at four times the burning pace.
-			GoreConfig.get().cremationSpeedPercent = 400;
+			// Lean, wet tissue must dry out before it can catch (see Thermal): a thin portion, at ten times real time.
+			GoreConfig.get().burningSpeed = 10;
 			// Put down on the campfire, as a throw would.
 			var p = smallest("lung");
 			p.x = p.prevX = 415.5;
@@ -5387,7 +5416,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		System.out.println("[FluidGoreTest] organs doused: " + doused);
 		context.waitTicks(10);
 		closeUp(context, server, at(context, burnKey), 1.0, "organs_08_doused");
-		context.runOnClient(mc -> GoreConfig.get().cremationSpeedPercent = 100);
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 1);
 		check(out && doused.contains("burning=false") && !doused.contains("charred=0.00"), "the burning lung was not put out by water, charred: " + doused);
 		server.runCommand("setblock 415 -60 -155 minecraft:air");
 
@@ -5760,7 +5789,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		context.runOnClient(mc -> {
 			GoreConfig.get().meltingAnimals = true;
 			GoreConfig.get().deathThroes = false;
-			GoreConfig.get().cremationSpeedPercent = 400;
+			GoreConfig.get().burningSpeed = 4;
 			GoreSystems.blood().clear();
 			GoreSystems.dismemberment().clear();
 			GoreSystems.suffering().clear();
@@ -5861,7 +5890,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 
 		// A pig killed first and set alight after: no redness in its burns (no vital reaction), and its belly bursts.
 		server.runCommand("kill @e[type=!minecraft:player]");
-		context.runOnClient(mc -> GoreConfig.get().cremationSpeedPercent = 100);
+		context.runOnClient(mc -> GoreConfig.get().burningSpeed = 1);
 		java.util.UUID porker = new java.util.UUID(99L << 32 | 98L, 97L << 32 | 96L);
 		server.runCommand("summon minecraft:pig 360.5 -60 -146.5 {NoAI:1b,Rotation:[90f,0f],UUID:[I;99,98,97,96]}");
 		context.waitTicks(10);
@@ -5914,7 +5943,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		// A sheep is mutton, and its carcass comes apart into a butcher's joints.
 		server.runCommand("kill @e[type=!minecraft:player]");
 		context.runOnClient(mc -> {
-			GoreConfig.get().cremationSpeedPercent = 100;
+			GoreConfig.get().burningSpeed = 1;
 			GoreSystems.dismemberment().clear();
 			GoreSystems.suffering().clear();
 		});
@@ -5993,10 +6022,11 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		server.runCommand("tp @a 1002.5 -60 404.5 180 40");
 		context.waitTicks(20);
 		context.waitFor(mc -> mc.levelRenderer.hasRenderedAllSections());
-		int pace = 400;
+		// A thousand times real time: a liver a hand thick takes a few hours in the flames to dry through.
+		int pace = 1000;
 		context.runOnClient(mc -> {
 			GoreConfig.get().pieceReactions = true;
-			GoreConfig.get().cremationSpeedPercent = pace;
+			GoreConfig.get().burningSpeed = pace;
 			GoreSystems.blood().clear();
 			GoreSystems.dismemberment().clear();
 		});
@@ -6023,19 +6053,24 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.runOnClient(mc -> {
 				var c = GoreSystems.dismemberment().giblets().condition(0);
-				// It holds near the boil while it still has water to boil off.
-				steamed[0] |= c.moisture > 0.3F && c.moisture < 0.95F && c.temperature > 90.0F && c.temperature < 200.0F;
+				// Where it is drying, a layer holds at the boil while it still has water to boil off.
+				steamed[0] |= c.boiling();
 			});
 			if (tick == 40 || tick == 300) {
 				context.takeScreenshot("pieceReactions_01_fire_t" + tick);
 			}
 
-			if (tick == 100) {
-				System.out.println("[FluidGoreTest] pieceReactions: liver in the fire at 100 ticks: " + state.apply(0));
+			if (tick == 40) {
+				// 40 ticks at a thousand times real time: 33 minutes in the flames.
+				System.out.println("[FluidGoreTest] pieceReactions: liver in the fire at 40 ticks: " + state.apply(0));
+				trace[3] = context.computeOnClient(mc -> GoreSystems.dismemberment().giblets().condition(0).moisture);
 			}
 		}
 
 		String fired = state.apply(0);
+		// The README: a piece of liver a hand thick (10 cm) is still more than half water after half an hour in the flames,
+		// and dry through in a few hours (the whole run is 4.4 hours).
+		check(trace[3] > 0.5F && trace[3] < 0.8F, "the liver after 33 minutes in the flames is not still more than half water: " + trace[3]);
 		String control = state.apply(1);
 		context.runOnClient(mc -> {
 			var c = GoreSystems.dismemberment().giblets().condition(0);
@@ -6087,7 +6122,16 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		int decalsCharred = bloodLeft.get();
 		float[] whole = new float[1];
 		int count = context.computeOnClient(mc -> GoreSystems.dismemberment().giblets().count());
-		context.runOnClient(mc -> whole[0] = GoreSystems.dismemberment().giblets().count() > 1 ? GoreSystems.dismemberment().giblets().condition(0).integrity : 0.0F);
+		context.runOnClient(mc -> {
+			// The charred liver as it is now: crumbled to less, or to dust and gone (0).
+			var g = GoreSystems.dismemberment().giblets();
+			whole[0] = 0.0F;
+			for (int i = 0; i < g.count(); i++) {
+				if (g.condition(i).charred >= 0.99F && g.condition(i).cooked >= 0.99F) {
+					whole[0] = Math.max(whole[0], g.condition(i).integrity);
+				}
+			}
+		});
 		context.runOnClient(mc -> {
 			// The control: the one fresh liver that still has blood (the rinsed one has none).
 			var g = GoreSystems.dismemberment().giblets();
@@ -6207,8 +6251,27 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		check(wetLimb < 0.4F, "cold water did not rinse the blood out of a severed limb: " + wetLimb);
 		check(dryLimb > 0.75F, "a severed limb on dry stone lost its blood as if washed: " + dryLimb);
 
+		// Beside the fire, not in it: a liver a metre from the fire block warms by the flames' radiant heat; one three
+		// blocks off, beyond where fires are counted, stays as cold as the air.
+		int[] beside = new int[2];
 		context.runOnClient(mc -> {
-			GoreConfig.get().cremationSpeedPercent = 100;
+			var g = GoreSystems.dismemberment().giblets();
+			beside[0] = g.organ(mc.level, new net.minecraft.world.phys.Vec3(1001.5, -59.6, 400.5), net.minecraft.world.phys.Vec3.ZERO, 0.1F, 0.05F, 0.08F,
+					dev.fluidgore.anatomy.Anatomy.Kind.LIVER, "liver", "", net.minecraft.world.entity.EntityTypes.COW, 0x8A0303, 0.0F);
+			beside[1] = g.organ(mc.level, new net.minecraft.world.phys.Vec3(1000.5, -59.6, 403.5), net.minecraft.world.phys.Vec3.ZERO, 0.1F, 0.05F, 0.08F,
+					dev.fluidgore.anatomy.Anatomy.Kind.LIVER, "liver", "", net.minecraft.world.entity.EntityTypes.COW, 0x8A0303, 0.0F);
+		});
+		context.waitTicks(40);
+		String near = state.apply(beside[0]);
+		String far = state.apply(beside[1]);
+		float[] warmth = context.computeOnClient(mc -> new float[] {GoreSystems.dismemberment().giblets().condition(beside[0]).temperature,
+				GoreSystems.dismemberment().giblets().condition(beside[1]).temperature});
+		System.out.println("[FluidGoreTest] pieceReactions: beside the fire, a metre off: " + near + "; three blocks off: " + far);
+		check(warmth[0] > 40.0F, "a liver a metre from a fire was not warmed by its radiant heat: " + near);
+		check(Math.abs(warmth[1] - dev.fluidgore.material.Condition.AMBIENT) < 0.5F, "a liver three blocks from a fire was warmed: " + far);
+
+		context.runOnClient(mc -> {
+			GoreConfig.get().burningSpeed = 1;
 			GoreSystems.dismemberment().clear();
 		});
 		server.runCommand("kill @e[type=!minecraft:player]");
@@ -7861,7 +7924,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			GoreConfig.get().deathThroes = false;
 			GoreConfig.get().keepBodies = true;
 			// Four times as fast, so the test does not take two minutes of cow.
-			GoreConfig.get().cremationSpeedPercent = 400;
+			GoreConfig.get().burningSpeed = 4;
 			GoreSystems.blood().clear();
 			GoreSystems.dismemberment().clear();
 			GoreSystems.suffering().clear();
@@ -7978,7 +8041,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		context.runOnClient(mc -> {
 			GoreSystems.suffering().clear();
 			GoreSystems.dismemberment().clear();
-			GoreConfig.get().cremationSpeedPercent = 100;
+			GoreConfig.get().burningSpeed = 1;
 			GoreConfig.get().deathThroes = true;
 			GoreConfig.get().keepBodies = false;
 		});

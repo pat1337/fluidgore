@@ -377,6 +377,16 @@ final class Lens {
 		s.add("size", numbers(p.halfExtents.x * p.scale * 2.0F, p.halfExtents.y * p.scale * 2.0F, p.halfExtents.z * p.scale * 2.0F));
 		s.addProperty("age", p.age);
 		s.addProperty("resting", p.resting);
+		// What heat has done to it: its surface and the coolest of its layers, the water it holds, how cooked and charred.
+		var c = p.condition;
+		JsonObject heat = new JsonObject();
+		heat.addProperty("surface", round(c.temperature));
+		heat.addProperty("inside", round(c.coolest()));
+		heat.addProperty("water", round(c.moisture));
+		heat.addProperty("cooked", round(c.cooked));
+		heat.addProperty("charred", round(c.charred));
+		heat.addProperty("burning", c.burning);
+		s.add("heat", heat);
 		if (p.held) {
 			s.addProperty("held", true);
 		}

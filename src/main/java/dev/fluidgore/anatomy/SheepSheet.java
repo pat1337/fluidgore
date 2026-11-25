@@ -20,6 +20,11 @@ public final class SheepSheet {
 	 */
 	public static final float BLOOD_ML_PER_KG = 59.0F;
 	/**
+	 * skin mm.
+	 * Wodzicka (1954), Appendix C, Table II: the thickness of a patch of skin from the middle of the back of each of the 16 Romney ewes before shearing, millimetres, measured under a weighted disc (pp. 26-27); their mean.
+	 */
+	public static final float SKIN_MM = 2.925F;
+	/**
 	 * lean: grams of water, protein, fat and ash in 100 g of the fresh tissue.
 	 * U.S. Department of Agriculture (2019), NDB 17003 (FDC 174307), "Lamb, composite of trimmed retail cuts, separable lean only, trimmed to 1/4" fat, choice, raw": water from 45 samples, protein 32, fat 45, ash 32.
 	 */

@@ -11,6 +11,7 @@ A mature Australian Merino ewe, shorn, weighed straight from feed: the mean of 1
 |---|---|---|
 | Live weight | 49.0 kg | Butterfield (1988), Table 4.b.1, p. 81: liveweight of mature Merino ewes, N = 16 (shorn full liveweight, Table 4.b.2). |
 | Blood | 59 ml a kilogram, 2.89 L in the body | Hansard (1956), Table I: total blood volume of yearling sheep, 5.9 ml per 100 g body weight, N = 8, mean 118 lb, by red cells labelled with phosphorus-32. |
+| Skin | 2.93 mm | Wodzicka (1954), Appendix C, Table II: the thickness of a patch of skin from the middle of the back of each of the 16 Romney ewes before shearing, millimetres, measured under a weighted disc (pp. 26-27); their mean. |
 
 ## What it weighs, part by part
 

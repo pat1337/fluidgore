@@ -8,11 +8,12 @@ import net.minecraft.util.Mth;
  * as cooked, as charred and as dry as it got.
  *
  * <ul>
- *   <li>The surface temperature eases towards what its surroundings give it, quicker for thin pieces and tissue heat
- *   gets into easily, and far quicker in water.</li>
- *   <li>While it still holds water, the heat goes into boiling it off and the surface stays near 100 C; it can only
- *   get much hotter once it has dried.</li>
- *   <li>From 48 C the protein sets (cooked), as far as its temperature takes it; from 237 C it chars.</li>
+ *   <li>Heat comes in at its surface from what lies round it and goes into it layer by layer through its own tissue
+ *   ({@link Slab}), in real seconds times the burning speed.</li>
+ *   <li>Where it still holds water, a layer stays at 100 C while the water boils off: the surface dries and grows hot
+ *   while the inside is still wet.</li>
+ *   <li>From 48 C the protein sets (cooked), as far as its surface's temperature takes it; from 237 C the surface
+ *   chars. Both follow the surface's temperature at once: how long it is held there does not count.</li>
  *   <li>Dry enough (under 12% water left) and hot enough, what can burn in it catches: on its own at its
  *   {@link Material#ignites}, from a flame at its {@link Material#catches}. It burns while a fire or a flame feeds it
  *   and goes out without: a loose piece has no wick of char to keep a flame of its own. Water puts it out, and rain
@@ -21,9 +22,9 @@ import net.minecraft.util.Mth;
  *   <li>Charring cracks it: char past its material's {@link Material#brittle} and a hard landing breaks it up.</li>
  * </ul>
  *
- * The temperatures at which these happen are read (see each). How fast heat gets in and how fast each goes at them are
- * set by hand, at a game's pace, so a 4-pixel organ in a fire steams for some seconds, cooks, dries and chars within
- * about a minute at the default burning speed; a real one would take far longer.
+ * The temperatures at which these happen and the heat reaching and going through it are read (see each); how fast
+ * molten fat runs out, water soaks back in and loose blood sets, and how dry a surface must be to catch, are set by
+ * hand.
  */
 public final class Thermal {
 	public static final int IGNITED = 1;
@@ -42,8 +43,6 @@ public final class Thermal {
 	/** Below freezing: frost on it, steaming off as it warms. */
 	public static final int FROSTED = 1 << 8;
 
-	/** Ticks for a 1-pixel piece of lean meat to come most of the way to its surroundings' temperature. */
-	private static final float TAU_PER_PIXEL = 30.0F;
 	/** Water boils at 99.97 C at sea level (NIST Chemistry WebBook, water at 0.101325 MPa, IAPWS-95). */
 	private static final float BOIL = 100.0F;
 	/**
@@ -55,8 +54,9 @@ public final class Thermal {
 	private static final float[] COOK_C = {48.0F, 51.0F, 65.0F, 71.0F, 79.0F};
 	private static final float[] COOKS = {0.0F, 25.7F / 77.3F, 45.7F / 77.3F, 62.6F / 77.3F, 1.0F};
 	/**
-	 * Tissue chars from 237 C and fastest from 318 C: the second and third peaks of mass loss of sheep collagen
+	 * Tissue chars from 237 C, and fully by 318 C: the second and third peaks of mass loss of sheep collagen
 	 * (thermogravimetry of native sheep fibrocartilage, Trindade et al. 2025, Front. Bioeng. Biotechnol. 13:1725134).
+	 * The source gives the mass lost, not the colour: the char is taken to go with it, straight across between them.
 	 */
 	private static final float CHARS = 237.0F;
 	private static final float PYROLYSIS = 318.0F;
@@ -66,64 +66,86 @@ public final class Thermal {
 	 */
 	private static final float FAT_MELTS = 41.2F;
 	/**
-	 * A piece burning on its own flame: 900 C, the continuous flame region of small fires (Babrauskas, "Temperatures in
-	 * flames and fires", 2006); DeHaan et al. (1999) measured up to 911 C over burning pork fat.
+	 * A piece burning on its own flame: 900 C, the continuous flame region of small fires (NUREG-1805 p. 3-14); DeHaan
+	 * et al. (1999) measured up to 911 C over burning pork fat.
 	 */
 	private static final float OWN_FLAME = 900.0F;
+	/**
+	 * How fast burning fat goes, metres a second from each burning face: lard burns down 4 mm a minute (US Coast Guard
+	 * CHRIS manual, "Oils, edible: lard", item 4.9).
+	 */
+	private static final double BURNS = 0.004 / 60.0;
+	/** Heat carried in by the gas of a fire to a surface in it, W/m2K (EN 1991-1-2:2002, 3.2.1(2)). */
+	private static final double ENGULFED = 25.0;
+	/**
+	 * How much of the heat radiated at it a surface takes, and gives off: raw tissue 0.972 (human skin, Charlton et al.
+	 * 2020, PLoS One 15:e0241843), char 0.85 (Jones et al. 2019, J. Energy Inst. 92:523), a coat or keratin 0.86 (mammal
+	 * pelage, McGowan et al. 2018). All are measured in the long-wave infrared; the flames' heat lies shorter.
+	 */
+	private static final double RAW = 0.972;
+	private static final double CHAR = 0.85;
+	private static final double COAT = 0.86;
+	/** The Stefan-Boltzmann constant, W m^-2 K^-4 (NIST, CODATA: exact). */
+	private static final double SIGMA = 5.670374419E-8;
+	/** Standard gravity, m/s2 (exact by definition). */
+	private static final double GRAVITY = 9.80665;
+	/**
+	 * Air at a 35 C film: Prandtl number, kinematic viscosity and thermal diffusivity (m2/s), conductivity (W/m K)
+	 * (Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed., Example 8.1). Taken at every temperature.
+	 */
+	private static final double[] AIR = {0.710, 1.643E-5, 2.315E-5, 0.02672};
+	/**
+	 * Water at 20 C and 0.101325 MPa (NIST Chemistry WebBook, IAPWS-95): Prandtl number, kinematic viscosity (m2/s),
+	 * thermal diffusivity (m2/s) and conductivity (W/m K), from its density 998.207 kg/m3, viscosity 1001.60 uPa s,
+	 * specific heat 4.18405 kJ/kg K and conductivity 0.598012 W/m K; its expansion 3.788e-4 /K is the mean from 20 to
+	 * 60 C (density 983.196 kg/m3 at 60 C).
+	 */
+	private static final double[] WATER = {7.0078, 1.00340E-6, 1.43184E-7, 0.598012};
+	private static final double WATER_EXPANDS = 3.788E-4;
+	/** Set by hand: how fast molten fat runs out of a piece, a share of its fat a second, once it is past melting. */
+	private static final double RENDERS = 0.006;
+	/** Set by hand: how fast water soaks back into a piece in water, a share of its fresh water a second (rain a quarter). */
+	private static final double SOAKS = 0.04;
+	/** Set by hand: how fast the loose blood of a piece sets as it cooks, a share a second. */
+	private static final float SETS_BLOOD = 0.04F;
 
 	private Thermal() {
 	}
 
 	/**
 	 * {@code ticks} of {@code exposure} on a piece of {@code material} in {@code condition}, {@code thickness} model
-	 * pixels through at its thinnest, at {@code pace} (1 = the default burning speed). Returns what happened, as the
-	 * flags above.
+	 * pixels through at its thinnest, at {@code pace} times real time (the burning speed). Heat works through it as
+	 * through a slab of its tissue ({@link Slab}). Returns what happened, as the flags above.
 	 */
 	public static int step(Material material, Condition c, Exposure exposure, float thickness, int ticks, float pace) {
-		float dt = ticks * pace;
-		float thick = Math.max(1.0F, thickness);
-		float scale = Mth.sqrt(4.0F / thick);
+		double seconds = ticks / 20.0 * pace;
 		int events = 0;
 		float before = c.temperature;
 		boolean wasBurning = c.burning;
-
 		if (c.burning && (exposure.submerged() || exposure.rained() && exposure.heat() < Exposure.LAVA)) {
 			c.burning = false;
 		}
 
-		float around = exposure.heat();
-		if (c.burning) {
-			around = Math.max(around, OWN_FLAME);
-		}
-
-		float tau = TAU_PER_PIXEL * thick / material.diffusivity() / (exposure.submerged() ? 8.0F : 1.0F);
-		c.temperature += (around - c.temperature) * (1.0F - (float) Math.exp(-dt / tau));
+		c.layers();
+		float surfaceWater = c.wet[0];
+		double half = material.half(thickness);
+		double surface = Slab.step(material.made(), c.cells, c.wet, half, around(material, c, exposure, 2.0 * half), seconds);
+		c.laid((float) surface);
 		if (exposure.submerged() && before > BOIL) {
 			events |= QUENCHED;
 		}
 
-		// Wet tissue holds near the boil: the heat goes into the water.
-		if (c.moisture > 0.02F && c.temperature > BOIL) {
-			float plateau = BOIL + 260.0F * (1.0F - c.moisture) * (1.0F - c.moisture);
-			if (c.temperature > plateau) {
-				c.temperature = plateau;
-			}
-		}
-
-		if (c.temperature >= BOIL - 5.0F && around > BOIL && c.moisture > 0.0F) {
-			float wetter = material.water() / 0.75F;
-			float dry = dt * 0.0025F * ((around - BOIL) / 600.0F) * scale / Math.max(0.1F, wetter);
-			float left = Math.max(0.0F, c.moisture - dry);
-			// The loose blood dries with it.
-			c.fluid *= c.moisture > 0.0F ? left / c.moisture : 0.0F;
-			c.moisture = left;
+		if (c.wet[0] < surfaceWater) {
+			// Its water boiling off at the surface; the loose blood dries with it.
+			c.fluid *= surfaceWater > 0.0F ? c.wet[0] / surfaceWater : 0.0F;
 			events |= STEAMING;
 		} else if (exposure.submerged() || exposure.rained()) {
 			// Soaks back in at the surface, less the more it is cooked or charred; the loose blood washes away.
 			float cap = soaks(c);
-			float wet = dt * 0.002F * (exposure.submerged() ? 1.0F : 0.25F);
-			if (c.moisture < cap) {
-				c.moisture = Math.min(cap, c.moisture + wet);
+			float wet = (float) (seconds * SOAKS * (exposure.submerged() ? 1.0 : 0.25));
+			if (c.wet[0] < cap) {
+				c.wet[0] = Math.min(cap, c.wet[0] + wet);
+				c.laid(c.temperature);
 			}
 
 			c.fluid = Math.max(0.0F, c.fluid - wet * 2.0F);
@@ -132,25 +154,28 @@ public final class Thermal {
 
 		float done = cooks(c.temperature);
 		if (done > c.cooked) {
-			c.cooked = Math.min(done, c.cooked + dt * 0.0015F * Math.min(3.0F, (c.temperature - COOK_C[0]) / 45.0F) * scale);
+			c.cooked = done;
 			// Set blood does not run.
-			c.fluid *= 1.0F - Math.min(1.0F, dt * 0.002F);
+			c.fluid *= 1.0F - Math.min(1.0F, (float) seconds * SETS_BLOOD);
 		}
 
 		if (material.bone()) {
-			// Bone goes as far as its temperature takes it (BurntBone: the colours of sheep bone heated to it), no further,
-			// once its water has boiled off.
+			// Bone goes as far as its temperature takes it (BurntBone: the colours of sheep bone heated to it), once its
+			// water has boiled off.
 			float most = dev.fluidgore.wound.BurntBone.heat(c.temperature);
 			if (c.temperature > BOIL && c.charred < most) {
-				c.charred = Math.min(most, c.charred + dt * 0.0004F * Math.min(3.0F, (c.temperature - CHARS) / 300.0F) * scale);
+				c.charred = most;
 				events |= SMOKING;
 			}
-		} else if (c.temperature > CHARS && c.charred < 1.0F) {
-			c.charred = Math.min(1.0F, c.charred + dt * 0.0008F * Math.min(3.0F, (c.temperature - CHARS) / (PYROLYSIS - CHARS)) * scale);
-			events |= SMOKING;
+		} else {
+			float chars = Mth.clamp((c.temperature - CHARS) / (PYROLYSIS - CHARS), 0.0F, 1.0F);
+			if (chars > c.charred) {
+				c.charred = chars;
+				events |= SMOKING;
+			}
 		}
 
-		if (!c.burning && c.fuel > 0.05F && material.fuel() > 0.0F && !exposure.submerged() && material.water() * c.moisture < 0.12F
+		if (!c.burning && c.fuel > 0.05F && material.fuel() > 0.0F && !exposure.submerged() && material.water() * c.wet[0] < 0.12F
 				&& (c.temperature > material.ignites() || exposure.flame() && c.temperature > material.catches())
 				&& !(exposure.rained() && exposure.heat() < Exposure.LAVA)) {
 			c.burning = true;
@@ -159,9 +184,9 @@ public final class Thermal {
 		if (c.burning) {
 			// Nothing loose burns on its own: bare pork fat and skin, charred, went out when the igniter was taken away, and
 			// only a wick of charred cloth kept their flame going (DeHaan et al. 1999, Sci. Justice 39:27, pp. 31, 37); wool
-			// puts itself out (Woolmark). It burns while a fire or a flame feeds it.
+			// puts itself out (Woolmark). It burns while a fire or a flame feeds it, its fat going from both faces.
 			boolean fed = exposure.flame() || exposure.heat() >= Exposure.FIRE;
-			c.fuel = Math.max(0.0F, c.fuel - dt * 0.0017F);
+			c.fuel = Math.max(0.0F, c.fuel - (float) (seconds * BURNS / half));
 			if (c.fuel <= 0.02F || !fed) {
 				c.burning = false;
 			} else {
@@ -171,7 +196,7 @@ public final class Thermal {
 
 		if (material.fuel() >= 0.5F && c.temperature > FAT_MELTS && c.fuel > 0.1F && !exposure.submerged()) {
 			// The fat renders out.
-			c.fuel = Math.max(0.0F, c.fuel - dt * 0.0003F);
+			c.fuel = Math.max(0.0F, c.fuel - (float) (seconds * RENDERS));
 			events |= DRIPPING;
 		}
 
@@ -189,6 +214,40 @@ public final class Thermal {
 		}
 
 		return events;
+	}
+
+	/**
+	 * What lies round a piece {@code size} metres through: engulfed in a fire, lava, its own flame or on a magma block,
+	 * the gas and its radiation at that temperature (EN 1991-1-2:2002 3.1: the fire's emissivity 1, so the exchange is
+	 * the surface's); in water, still water at its temperature; in the air, still air at its temperature and, as what it
+	 * sees, a black body giving the fires beside it their radiant heat. Still air and water carry heat by the
+	 * free-convection of a sphere (Lienhard, eq. 8.33).
+	 */
+	static Slab.Surround around(Material material, Condition c, Exposure exposure, double size) {
+		double surfaceTakes = material == Material.WOOL || material == Material.KERATIN ? COAT : RAW + (CHAR - RAW) * c.charred;
+		double gas = c.burning ? Math.max(exposure.heat(), OWN_FLAME) : exposure.heat();
+		if (exposure.submerged()) {
+			return new Slab.Surround(gas, sphere(WATER, WATER_EXPANDS, size, c.temperature - gas), gas, 0.0);
+		}
+
+		if (gas >= Exposure.MAGMA) {
+			return new Slab.Surround(gas, ENGULFED, gas, surfaceTakes);
+		}
+
+		double ambient = gas + 273.15;
+		double radiant = Math.pow(ambient * ambient * ambient * ambient + exposure.beside() / SIGMA, 0.25) - 273.15;
+		return new Slab.Surround(gas, sphere(AIR, 1.0 / (273.15 + 35.0), size, c.temperature - gas), radiant, surfaceTakes);
+	}
+
+	/**
+	 * The free-convection coefficient of a sphere {@code size} metres across, {@code difference} degrees warmer or cooler
+	 * than the fluid ({@code fluid}: Prandtl number, kinematic viscosity, thermal diffusivity, conductivity), W/m2K:
+	 * {@code Nu = 2 + 0.589 Ra^(1/4) / [1 + (0.492/Pr)^(9/16)]^(4/9)} (Lienhard, A Heat Transfer Textbook, eq. 8.33).
+	 */
+	static double sphere(double[] fluid, double expands, double size, double difference) {
+		double ra = GRAVITY * expands * Math.abs(difference) * size * size * size / (fluid[1] * fluid[2]);
+		double nu = 2.0 + 0.589 * Math.pow(ra, 0.25) / Math.pow(1.0 + Math.pow(0.492 / fluid[0], 9.0 / 16.0), 4.0 / 9.0);
+		return nu * fluid[3] / size;
 	}
 
 	/** How far meat at {@code celsius} cooks, 0..1 ({@link #COOKS}), straight across between the temperatures read. */
@@ -232,7 +291,7 @@ public final class Thermal {
 	/** True if a step would change anything: hot, burning, near heat, or in water or rain with work for it. */
 	public static boolean active(Condition c, Exposure exposure) {
 		// Water always works on what is in it, cold or not; rain only while there is blood to rinse or water to soak back in.
-		return c.burning || c.temperature > 35.0F || c.temperature < 10.0F || exposure.heat() > 35.0F || exposure.submerged()
-				|| exposure.rained() && (c.fluid > 0.0F || c.moisture < soaks(c));
+		return c.burning || c.hottest() > 35.0F || c.coolest() < 10.0F || exposure.heat() > 35.0F || exposure.beside() > 0.0F
+				|| exposure.submerged() || exposure.rained() && (c.fluid > 0.0F || c.moisture < soaks(c));
 	}
 }

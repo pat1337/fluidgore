@@ -197,6 +197,12 @@ public class Lens {
 			}
 
 			line.append(Boolean.TRUE.equals(s.get("resting")) ? " resting" : " moving");
+			Map<String, Object> heat = obj(s.get("heat"));
+			if (!heat.isEmpty()) {
+				line.append(String.format(Locale.ROOT, " heat: surface %.0f C, inside %.0f C, water %.2f, cooked %.2f, charred %.2f%s", num(heat.get("surface")),
+						num(heat.get("inside")), num(heat.get("water")), num(heat.get("cooked")), num(heat.get("charred")),
+						Boolean.TRUE.equals(heat.get("burning")) ? ", burning" : ""));
+			}
 		}
 
 		line.append(String.format(Locale.ROOT, " dist %.1f", num(s.get("dist"))));

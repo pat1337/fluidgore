@@ -138,7 +138,8 @@ public class GoreSettingsScreen extends OptionsSubScreen {
 		section("fluidgore.header.fire",
 				toggle("fluidgore.option.burns", c.burns, v -> c.burns = v),
 				toggle("fluidgore.option.cremation", c.cremation, v -> c.cremation = v),
-				scaledSlider("fluidgore.option.cremation_speed", 1, 40, 25, c.cremationSpeedPercent, "fluidgore.unit.percent", v -> c.cremationSpeedPercent = v),
+				stepsSlider("fluidgore.option.cremation_speed", new int[] {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000}, c.burningSpeed, "fluidgore.unit.times",
+						v -> c.burningSpeed = v),
 				toggle("fluidgore.option.melting", c.melting, v -> c.melting = v),
 				toggle("fluidgore.option.melting_mobs", c.meltingMobs, v -> c.meltingMobs = v),
 				toggle("fluidgore.option.melting_animals", c.meltingAnimals, v -> c.meltingAnimals = v),
@@ -200,6 +201,25 @@ public class GoreSettingsScreen extends OptionsSubScreen {
 				new OptionInstance.IntRange(minSteps, maxSteps, true),
 				initial,
 				steps -> setter.accept(steps * step)
+		);
+	}
+
+	/** A slider over {@code values}, one step each, showing the value with {@code unitKey}. */
+	public static OptionInstance<Integer> stepsSlider(String key, int[] values, int current, String unitKey, IntConsumer setter) {
+		int initial = 0;
+		for (int i = 0; i < values.length; i++) {
+			if (values[i] <= current) {
+				initial = i;
+			}
+		}
+
+		return new OptionInstance<>(
+				key,
+				OptionInstance.cachedConstantTooltip(Component.translatable(key + ".tooltip")),
+				(caption, step) -> Options.genericValueLabel(caption, Component.translatable(unitKey, values[step])),
+				new OptionInstance.IntRange(0, values.length - 1, true),
+				initial,
+				step -> setter.accept(values[step])
 		);
 	}
 

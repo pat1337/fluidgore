@@ -105,8 +105,9 @@ when a feature is turned off.
   blood.
 - Fire: `Burns` (living char), `Cremation` + `CremationRenderer` (dead bodies burning down to the bone), `BurntBone` (the
   one rule for bone colour in fire: the heat is the hottest the bone has been, 20 to 900 C, and its colour is the
-  sheep sheet's for that temperature, under cover while flesh lies over it and in the air once bare), `BodyFlames` (vanilla flames moved onto a lying
-  body). `BloodyWool`: blood on coats, per region (head, each leg, body) as a soak (its own wounds, lying in blood),
+  sheep sheet's for that temperature, under cover while flesh lies over it and in the air once bare), `BodyFlames`
+  (vanilla flames moved onto a lying body). `BloodyWool`: blood on coats, per region (head, each leg, body) as a soak
+  (its own wounds, lying in blood),
   a spatter per face (neighbours' blows and blasts, on the faces turned to them, in the model's space) and a wade (how
   high blood has climbed from a pool). A `Kind` says how a coat takes it: a fleece drinks from
   the pool and blood climbs it, feathers less, hide holds a film that water rinses off. `CoatRenderer` draws it on the
@@ -235,10 +236,15 @@ when a feature is turned off.
   worked out from them (Choi and Okos's models of each component). The tissues the sheep's sheet analyses (lean, fat,
   skin, liver, kidney, heart, spleen, brain) are built from theirs; bone and lung take only their water and fat.
   `Condition`: what has happened to one piece (moisture, temperature, cooked, charred, remaining fluid, burning).
-  `Exposure` samples the surroundings (a fire's bed 800 C, lava 1120 C), and `Thermal.step` is the single heat rule,
-  at measured temperatures: wet pieces hold near 100 C, cooking follows lamb's myoglobin from 48 C, charring starts at
-  237 C, fat runs from 41.2 C, a tissue catches at its own temperatures (`Material.ignites`, `catches`), and a burning
-  piece burns in a 900 C flame while a fire or a flame feeds it. Everything except temperature and water is
+  `Exposure` samples the surroundings (the flames of a fire 900 C, lava 1120 C, and the radiant heat of fires beside
+  it, each fire sized by Heskestad's flame height from the game's flames), and `Thermal.step` is the single heat rule,
+  in real seconds times Burning Speed: `Slab` carries the heat into the piece through six layers of its tissue
+  (density, specific heat and conductivity from `Composition`, water boiled off at its latent heat), from the surface
+  heat `Thermal.around` gives it (EN 1991-1-2 radiation and convection engulfed, free convection of a sphere in air or
+  water). Cooking follows lamb's myoglobin from 48 C, charring starts at 237 C, fat runs from 41.2 C, a tissue catches
+  at its own temperatures (`Material.ignites`, `catches`), and a burning piece burns in a 900 C flame while a fire or a
+  flame feeds it, its fat going at lard's 4 mm a minute. The layers go with the piece in `Condition` (and in its sync).
+  Everything except temperature and water is
   irreversible. A piece's condition is inherited when it is cut or severed, and synced with it.
 - `Events`: source attribution. Every blast, jet or fire has a stable id derived from what it physically is, never from
   dice or the clock, plus a `Source` (charge, compressed gas, environment). Effects are recorded per channel (pressure,

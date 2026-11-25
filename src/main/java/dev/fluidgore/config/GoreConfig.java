@@ -155,8 +155,12 @@ public final class GoreConfig {
 	 * stays charred; blows knock the char off the bone and break up the bones until nothing is left but ash.
 	 */
 	public boolean cremation = true;
-	/** How fast bodies burn, in percent: 100 burns a chicken to the bone in about 16 seconds, a sheep in 50, a cow in 100. */
-	public int cremationSpeedPercent = 100;
+	/**
+	 * How fast fire and heat work, times real time: at 1 heat goes through a loose piece in real time (see
+	 * material/Thermal). Burning bodies keep a set pace: at 1 a chicken burns to the bone in about 16 seconds, a sheep in
+	 * 44 and a cow in 100.
+	 */
+	public int burningSpeed = 1;
 	/**
 	 * Players on fire burn down layer by layer: the clothes and hair go, the skin blisters, chars and burns through, the
 	 * fat melts and drips, the muscle cooks, and the organs and bones show (as far as the gore level and how near death
@@ -178,8 +182,8 @@ public final class GoreConfig {
 	public boolean identifyRemains = true;
 	/**
 	 * Pieces of a body react to what they lie in, whoever cut or blew them off: in a fire or on lava an organ, a scrap or a
-	 * severed limb steams, cooks, dries, chars and catches (fat burns on its own flame), water puts it out, and what heat
-	 * did stays done. A charred piece crumbles when it lands hard; a cooked one has no blood left to leave.
+	 * severed limb steams, cooks, dries, chars and catches while the fire feeds it, water puts it out, and what heat did
+	 * stays done. A charred piece crumbles when it lands hard; a cooked one has no blood left to leave.
 	 */
 	public boolean pieceReactions = true;
 	/**
@@ -420,7 +424,7 @@ public final class GoreConfig {
 	}
 
 	/** Repairs values that a hand-edited file may have broken (missing enums, negative caps, null lists). */
-	private static final int CONFIG_VERSION = 10;
+	private static final int CONFIG_VERSION = 11;
 
 	private void sanitize() {
 		if (configVersion < 2) {
@@ -465,6 +469,11 @@ public final class GoreConfig {
 			if (goreLevel == GoreLevel.MEDIUM) goreLevel = GoreLevel.EXTREME;
 		}
 
+		if (configVersion < 11) {
+			// 4.1: fire works in real time, sped up by Burning Speed; an old file's speed was a percent of a set pace.
+			burningSpeed = 1;
+		}
+
 		configVersion = CONFIG_VERSION;
 		if (goreLevel == null) goreLevel = GoreLevel.EXTREME;
 		if (bloodResolution == null) bloodResolution = BloodResolution.X16;
@@ -491,7 +500,7 @@ public final class GoreConfig {
 		corpseLingerSeconds = clamp(corpseLingerSeconds, 3, 600);
 		maxKeptBodies = clamp(maxKeptBodies, 1, 512);
 		wadeSlowPercent = clamp(wadeSlowPercent, 0, 80);
-		cremationSpeedPercent = clamp(cremationSpeedPercent, 10, 1000);
+		burningSpeed = clamp(burningSpeed, 1, 1000);
 		decaySpeed = clamp(decaySpeed, 1, 100);
 		griefSeconds = clamp(griefSeconds, 0, 3600);
 		if (sufferingAnimals == null) sufferingAnimals = new ArrayList<>();

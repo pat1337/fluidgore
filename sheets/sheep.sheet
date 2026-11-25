@@ -26,6 +26,7 @@ W3C | Stokes, M., Anderson, M., Chandrasekar, S. and Motta, R. (1996). A Standar
 # key | value | source | where in the source, and what it was measured on
 [body]
 live_kg         | 49.0 | B88 | Table 4.b.1, p. 81: liveweight of mature Merino ewes, N = 16 (shorn full liveweight, Table 4.b.2).
+skin_mm         | (2.9+2.6+2.8+2.8+3.3+3.1+2.9+2.4+2.9+2.6+3.0+3.0+3.1+3.2+3.1+3.1)/16 | W54 | Appendix C, Table II: the thickness of a patch of skin from the middle of the back of each of the 16 Romney ewes before shearing, millimetres, measured under a weighted disc (pp. 26-27); their mean.
 blood_ml_per_kg | 59   | H56 | Table I: total blood volume of yearling sheep, 5.9 ml per 100 g body weight, N = 8, mean 118 lb, by red cells labelled with phosphorus-32.
 
 # The parts of the live weight. Each row is a part, the part it is a share of (`live` for the whole animal), a rule,
