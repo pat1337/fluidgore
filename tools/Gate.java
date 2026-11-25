@@ -14,6 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
 /**
@@ -38,6 +39,10 @@ public class Gate {
 	private static final Path SCREENSHOTS = Path.of("build", "run", "clientGameTest", "screenshots");
 	/** Printed by the game test when the dedicated server's part of the full suite is over. */
 	private static final String SERVER_DONE = "[FluidGoreTest] dedicated server passed";
+	/** Printed when the game crashes, a failed test included. */
+	private static final String CRASHED = "Minecraft has crashed!";
+	/** How long a crashed game has to exit before it is stopped (it has been seen to hang there until the timeout). */
+	private static final long CRASH_GRACE = TimeUnit.MINUTES.toNanos(5);
 	/** Gradle options that run less than the whole suite, or more than this project. */
 	private static final String[] NOT_FULL = {"-PonlyTests", "-PonlyDemos", "-Plive", "-PextraMods", "-Pshaders"};
 
@@ -157,11 +162,13 @@ public class Gate {
 	}
 
 	/** What one run of the suite showed. */
-	private record Result(int exit, boolean timedOut, int lines, boolean assertion, boolean serverDone, List<String> firstError) {
+	private record Result(int exit, boolean timedOut, boolean hung, int lines, boolean assertion, boolean serverDone, List<String> firstError) {
 		List<String> failures() {
 			List<String> failed = new ArrayList<>();
 			if (timedOut) {
 				failed.add("timed out and was stopped");
+			} else if (hung) {
+				failed.add("crashed and did not exit, and was stopped");
 			} else if (exit != 0) {
 				failed.add("Gradle exited with " + exit);
 			}
@@ -191,6 +198,7 @@ public class Gate {
 		int[] lines = {0};
 		boolean[] assertion = {false};
 		boolean[] serverDone = {false};
+		AtomicLong crashedAt = new AtomicLong();
 		List<String> firstError = new ArrayList<>();
 		Thread reader = Thread.ofPlatform().start(() -> {
 			try (BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
@@ -206,6 +214,10 @@ public class Gate {
 						serverDone[0] = true;
 					}
 
+					if (line.contains(CRASHED)) {
+						crashedAt.compareAndSet(0L, System.nanoTime());
+					}
+
 					// The error and the test lines under it in its stack trace.
 					if (line.contains("AssertionError")) {
 						assertion[0] = true;
@@ -219,14 +231,29 @@ public class Gate {
 				throw new RuntimeException(e);
 			}
 		});
-		boolean done = process.waitFor(timeoutMinutes, TimeUnit.MINUTES);
+		long end = System.nanoTime() + TimeUnit.MINUTES.toNanos(timeoutMinutes);
+		boolean done;
+		boolean hung = false;
+		while (!(done = process.waitFor(5, TimeUnit.SECONDS))) {
+			long now = System.nanoTime();
+			long crashed = crashedAt.get();
+			if (crashed != 0L && now - crashed > CRASH_GRACE) {
+				hung = true;
+				break;
+			}
+
+			if (now - end > 0L) {
+				break;
+			}
+		}
+
 		if (!done) {
 			process.descendants().forEach(ProcessHandle::destroyForcibly);
 			process.destroyForcibly().waitFor();
 		}
 
 		reader.join();
-		return new Result(done ? process.exitValue() : -1, !done, lines[0], assertion[0], serverDone[0], firstError);
+		return new Result(done ? process.exitValue() : -1, !done && !hung, hung, lines[0], assertion[0], serverDone[0], firstError);
 	}
 
 	/** The run's screenshots, kept past the next run (which wipes them). */
