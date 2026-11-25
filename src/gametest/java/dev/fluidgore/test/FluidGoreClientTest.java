@@ -3935,6 +3935,31 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 					failures.add(type + " is not drawn where its model was: " + err[0] + " blocks, " + err[1] + " radians off");
 				}
 
+				if (type.equals("sheep")) {
+					// A sheep's head and legs weigh what its data sheet says, not what their blocks hold.
+					float[] shares = dev.fluidgore.ragdoll.Weights.of(skeleton, living);
+					float head = shares[skeleton.head];
+					float wantHead = dev.fluidgore.anatomy.SheepSheet.kg("head") / dev.fluidgore.anatomy.SheepSheet.LIVE_KG;
+					float foot = dev.fluidgore.anatomy.SheepSheet.kg("distal_limbs") / 4.0F;
+					float wantFore = ((dev.fluidgore.anatomy.SheepSheet.kg("muscle_fore_distal") + dev.fluidgore.anatomy.SheepSheet.kg("bone_radius_ulna")) / 2.0F + foot)
+							/ dev.fluidgore.anatomy.SheepSheet.LIVE_KG;
+					float wantHind = ((dev.fluidgore.anatomy.SheepSheet.kg("muscle_hind_distal") + dev.fluidgore.anatomy.SheepSheet.kg("bone_tibia")
+							+ dev.fluidgore.anatomy.SheepSheet.kg("bone_tarsus")) / 2.0F + foot) / dev.fluidgore.anatomy.SheepSheet.LIVE_KG;
+					float[] legs = new float[4];
+					for (int l = 0; l < 4; l++) {
+						for (int b : skeleton.bonesOf(skeleton.bones[skeleton.limbs[l]].part)) {
+							legs[l] += shares[b];
+						}
+					}
+
+					out.append(String.format(java.util.Locale.ROOT, "sheep shares: head %.4f (sheet %.4f), legs %.4f %.4f %.4f %.4f (sheet %.4f fore, %.4f hind); ", head,
+							wantHead, legs[0], legs[1], legs[2], legs[3], wantFore, wantHind));
+					if (Math.abs(head - wantHead) > 1.0E-4F || Math.abs(legs[0] - wantFore) > 1.0E-4F || Math.abs(legs[1] - wantFore) > 1.0E-4F
+							|| Math.abs(legs[2] - wantHind) > 1.0E-4F || Math.abs(legs[3] - wantHind) > 1.0E-4F) {
+						failures.add("the sheep's head and legs do not weigh what its sheet says");
+					}
+				}
+
 				out.append(type).append(" ").append(skeleton.plan).append(": ").append(skeleton.bones.length).append(" segments, ")
 						.append(skeleton.joints.length).append(" joints, cut ").append(skeleton.cuts.keySet()).append(", round trip ")
 						.append(String.format("%.6f", err[0])).append(" / ").append(String.format("%.6f", err[1])).append("; ");
@@ -3952,17 +3977,24 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 
 
 		double[] worst = {0.0, 0.0, 0.0};
+		// Which body and joint the worst gap and bend were at, and on which tick.
+		String[] where = {"", ""};
 		for (int t = 0; t < 200; t++) {
 			context.waitTick();
+			final int tick = t;
 			double[] now = context.computeOnClient(mc -> {
 				double inBlock = 0.0;
 				double gap = 0.0;
 				double bend = 0.0;
+				String gapAt = "";
+				String bendAt = "";
 				for (var corpse : GoreSystems.suffering().corpses()) {
 					var rig = corpse.rig;
 					if (rig == null) {
 						continue;
 					}
+
+					String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(corpse.entity.getType()).getPath();
 
 					if (rig.inBlock(mc.level, 0.03)) {
 						inBlock++;
@@ -3970,12 +4002,28 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 
 					for (int j = 0; j < rig.skeleton.joints.length; j++) {
 						var joint = rig.skeleton.joints[j];
-						gap = Math.max(gap, rig.jointGap(j));
+						if (rig.jointGap(j) > gap) {
+							gap = rig.jointGap(j);
+							gapAt = type + " joint " + j + " tick " + tick;
+						}
+
 						if (joint.hinge()) {
 							float a = rig.hingeAngle(j);
-							bend = Math.max(bend, Math.max(joint.min() - a, a - joint.max()));
+							float over = Math.max(joint.min() - a, a - joint.max());
+							if (over > bend) {
+								bend = over;
+								bendAt = type + " joint " + j + " tick " + tick + String.format(java.util.Locale.ROOT, " (angle %.2f, limits %.2f..%.2f)", a, joint.min(), joint.max());
+							}
 						}
 					}
+				}
+
+				if (gap > 0.09) {
+					where[0] = where[0] + gapAt + String.format(java.util.Locale.ROOT, " %.3f; ", gap);
+				}
+
+				if (bend > 0.2) {
+					where[1] = where[1] + bendAt + String.format(java.util.Locale.ROOT, " %.3f; ", bend);
 				}
 
 				return new double[] {inBlock, gap, bend};
@@ -3984,6 +4032,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			worst[1] = Math.max(worst[1], now[1]);
 			worst[2] = Math.max(worst[2], now[2]);
 		}
+
+		System.out.println("[FluidGoreTest] ragdoll worst (knees " + knees + "): gaps " + where[0] + " bends " + where[1]);
 
 		context.takeScreenshot("ragdoll_03_at_rest" + (knees ? "_knees" : ""));
 		String rest = context.computeOnClient(mc -> {

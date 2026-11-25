@@ -1,5 +1,6 @@
 package dev.fluidgore.ragdoll;
 
+import dev.fluidgore.anatomy.SheepSheet;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,16 +16,22 @@ import net.minecraft.world.entity.LivingEntity;
  * segment of its own ({@link Skeleton}). Shares are of the whole live weight. What the head, neck and limbs do not take
  * is the trunk's, and a limb cut at the knee shares its part by volume.
  */
-final class Weights {
+public final class Weights {
 	/** Share of the head, the neck, each fore limb (leg, arm or wing) and each hind limb; the trunk has the rest. */
 	record Shares(float head, float neck, float fore, float hind) {
 	}
 
 	/**
-	 * Lambs at slaughter: the skinned head 3.6 to 4.4% of live weight, a little more with its skin and wool on; the four
-	 * feet together 2 to 2.6%, and each shank below the elbow or stifle about as much again as its foot.
+	 * The sheep's, from its data sheet ({@link SheepSheet}): the head as weighed; each leg below the elbow or the stifle
+	 * the muscles of the distal fore or hind limb (one side's half of the group weighed), the bones there (radius and
+	 * ulna; tibia and tarsus) and a foot, a quarter of the four distal limbs weighed together. The skin and fat of the
+	 * shank are weighed with the hide and fat of the whole body, so they stay with the trunk. The neck is not weighed apart
+	 * from the trunk: its share is set by hand.
 	 */
-	private static final Shares SHEEP = new Shares(0.05F, 0.02F, 0.022F, 0.022F);
+	private static final Shares SHEEP = new Shares(sheep("head"),
+			0.02F,
+			sheep("muscle_fore_distal", "bone_radius_ulna") / 2.0F + sheep("distal_limbs") / 4.0F,
+			sheep("muscle_hind_distal", "bone_tibia", "bone_tarsus") / 2.0F + sheep("distal_limbs") / 4.0F);
 	/** A pig's head is heavy (with the jowl, about 6%); its trotters and hocks light. */
 	private static final Shares PIG = new Shares(0.06F, 0.02F, 0.018F, 0.018F);
 	/** Cattle: the head with its hide about 3.5%, a foot about 0.5%, a shank about 1.5%. */
@@ -48,8 +55,18 @@ final class Weights {
 	private Weights() {
 	}
 
+	/** The sheet's parts together, as a share of the sheep's live weight. */
+	private static float sheep(String... parts) {
+		float kg = 0.0F;
+		for (String part : parts) {
+			kg += SheepSheet.kg(part);
+		}
+
+		return kg / SheepSheet.LIVE_KG;
+	}
+
 	/** Each segment's share of the body's weight, summing to 1. */
-	static float[] of(Skeleton skeleton, LivingEntity entity) {
+	public static float[] of(Skeleton skeleton, LivingEntity entity) {
 		Skeleton.Bone[] bones = skeleton.bones;
 		float[] out = new float[bones.length];
 		if (skeleton.plan == Skeleton.Plan.THIRDS) {

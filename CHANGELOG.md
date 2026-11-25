@@ -67,6 +67,13 @@ All notable changes to Fluid Gore are listed here. The format follows
   small animals leave smaller prints.
 
 ### Changed
+- A dead sheep's head and legs weigh what its data sheet says, and the rest is its trunk's: the head 3.5% of the
+  body, each foreleg below the elbow 0.9% and each hind leg below the stifle 1.3% (its muscles and bones as weighed,
+  and a quarter of the four feet). They used to be set by hand at 5% and 2.2%. The sheet now holds the ewe's muscles
+  in the nine groups they were weighed in.
+- With Ragdoll Physics on, a body's joints hold together as it falls: a trunk much heavier than its legs no longer
+  comes away from its hips and shoulders for the first moments, and a knee no longer bends past its limit when it
+  lands.
 - Heat works in real time on loose pieces, through what their tissue is made of. A fire block is a fire of about 390 kW
   and a campfire about 250 kW (Heskestad's flame height); in their 900 °C flames a piece takes heat by radiation and
   convection (EN 1991-1-2), and beside a fire the flames' radiant heat. The heat goes into it layer by layer through its

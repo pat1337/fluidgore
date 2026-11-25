@@ -30,6 +30,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Rig {
 	public static final int SUBSTEPS = 8;
+	/** Passes of joints and contacts in each substep. */
+	private static final int PASSES = 4;
 	private static final float TICK = 0.05F;
 	private static final float H = TICK / SUBSTEPS;
 	/** Vanilla's gravity for mobs, 0.08 blocks per tick per tick. */
@@ -474,7 +476,10 @@ public final class Rig {
 			contactCount = 0;
 			solveBodies();
 			bodyContacts = contactCount;
-			for (int pass = 0; pass < 2; pass++) {
+			// Four passes: a trunk some hundred times the weight of a shank (a sheep's, by its sheet) moves only about a
+			// hundredth of a joint's gap a pass while the ground holds the shank, so with fewer the hips and shoulders
+			// open for the first ticks of a fall.
+			for (int pass = 0; pass < PASSES; pass++) {
 				solveJoints();
 				stiffLegs();
 				solveContacts();

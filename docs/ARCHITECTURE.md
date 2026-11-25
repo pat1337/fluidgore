@@ -261,7 +261,9 @@ when a feature is turned off.
 - `Ragdoll`: the coarse body every system reads (position, yaw, roll, on ground). With Ragdoll Physics on,
   `ragdoll/Rig` (XPBD, 8 substeps, joint limits, block contacts, friction, a small bounce on hard impacts, sleep)
   drives it through `Rigging`. `Weights` shares the body's kilograms out among the segments as the real animal's are
-  (head, neck, each limb; the trunk has the rest), not by block volume. Each tick
+  (head, neck, each limb; the trunk has the rest), not by block volume; a sheep's head and legs from its sheet
+  (`SheepSheet.kg`). Joints and contacts are solved four times a substep, so a heavy trunk does not pull away from
+  light legs. Each tick
   `Rigging` hands a rig the segments of the rigged bodies near it (`Rig.Block`, oriented boxes), and its points are
   pushed out of them a little each substep, before the block contacts (blocks have the last word, so a body lying on a
   leg cannot press it into the ground), so bodies lie against each other; sleeping bodies skip this. `Skeleton`

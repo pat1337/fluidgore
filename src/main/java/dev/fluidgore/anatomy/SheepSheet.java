@@ -75,6 +75,107 @@ public final class SheepSheet {
 	 */
 	public static final Composition BONE = new Composition(42.55633F, 18.6528F, 5.858966F, 32.123535F);
 	/**
+	 * What a part of the animal weighs, kilograms, by its key in the sheet's [parts] ("head", "m_triceps");
+	 * NaN for a key the sheet does not weigh.
+	 */
+	public static float kg(String part) {
+		return switch (part) {
+			case "muscle" -> 11.76F;
+			case "bone" -> 2.74F;
+			case "fat_subcutaneous" -> 6.14F;
+			case "fat_intermuscular" -> 4.84F;
+			case "fat_kidney" -> 2.79F;
+			case "fat_omental" -> 3.16F;
+			case "fat_mesenteric" -> 1.3F;
+			case "fat_udder" -> 0.37F;
+			case "muscle_hind_proximal" -> 3.43F;
+			case "muscle_hind_distal" -> 0.57F;
+			case "muscle_spinal" -> 1.94F;
+			case "muscle_abdominal" -> 1.12F;
+			case "muscle_fore_proximal" -> 1.31F;
+			case "muscle_fore_distal" -> 0.33F;
+			case "muscle_thorax_to_fore" -> 0.72F;
+			case "muscle_neck_to_fore" -> 0.88F;
+			case "muscle_neck_thorax" -> 1.12F;
+			case "muscle_other" -> 0.34F;
+			case "m_biceps_femoris" -> 0.60950506F;
+			case "m_gluteus_medius" -> 0.3847927F;
+			case "m_semimembranosus" -> 0.5421459F;
+			case "m_semitendinosus" -> 0.25661936F;
+			case "m_adductor" -> 0.198805F;
+			case "m_quadriceps" -> 0.8006742F;
+			case "m_gastrocnemius" -> 0.18547204F;
+			case "m_shank_extensors" -> 0.09351971F;
+			case "m_longissimus" -> 1.1129467F;
+			case "m_psoas" -> 0.21080782F;
+			case "m_spinalis" -> 0.27230886F;
+			case "m_cutaneus_trunci" -> 0.2724534F;
+			case "m_external_oblique" -> 0.2060775F;
+			case "m_internal_oblique" -> 0.133759F;
+			case "m_transversus_abdominis" -> 0.18260925F;
+			case "m_rectus_abdominis" -> 0.26902884F;
+			case "m_infraspinatus" -> 0.22009693F;
+			case "m_supraspinatus" -> 0.23197182F;
+			case "m_subscapularis" -> 0.118161015F;
+			case "m_triceps" -> 0.40833154F;
+			case "m_forearm_extensors" -> 0.120654844F;
+			case "m_forearm_flexors" -> 0.19234993F;
+			case "m_latissimus_dorsi" -> 0.13035738F;
+			case "m_serratus_ventralis" -> 0.16652732F;
+			case "m_deep_pectoral" -> 0.26306137F;
+			case "m_superficial_pectoral" -> 0.10786244F;
+			case "m_brachiocephalicus" -> 0.17334005F;
+			case "m_intercostals" -> 0.3633607F;
+			case "muscle_hind_proximal_other" -> 0.6374578F;
+			case "muscle_hind_distal_other" -> 0.29100826F;
+			case "muscle_spinal_other" -> 0.3439366F;
+			case "muscle_abdominal_other" -> 0.056072015F;
+			case "muscle_fore_proximal_other" -> 0.3314387F;
+			case "muscle_fore_distal_other" -> 0.016995225F;
+			case "muscle_thorax_to_fore_other" -> 0.052191503F;
+			case "muscle_neck_to_fore_other" -> 0.70666F;
+			case "muscle_neck_thorax_other" -> 0.7566393F;
+			case "bone_femur" -> 0.24934F;
+			case "bone_patella" -> 0.01644F;
+			case "bone_tibia" -> 0.21372F;
+			case "bone_tarsus" -> 0.07946F;
+			case "bone_pelvis" -> 0.3425F;
+			case "bone_lumbar" -> 0.16988F;
+			case "bone_thoracic" -> 1.20012F;
+			case "bone_scapula" -> 0.13152F;
+			case "bone_humerus" -> 0.18358F;
+			case "bone_radius_ulna" -> 0.15344F;
+			case "oesophagus" -> 0.03675F;
+			case "rumino_reticulum" -> 0.4459F;
+			case "omasum" -> 0.049F;
+			case "abomasum" -> 0.1078F;
+			case "small_intestine" -> 0.2303F;
+			case "large_intestine" -> 0.2401F;
+			case "content_rumino_reticulum" -> 2.0776F;
+			case "content_omasum" -> 0.07105F;
+			case "content_abomasum" -> 0.1666F;
+			case "content_small_intestine" -> 0.2793F;
+			case "content_large_intestine" -> 0.3969F;
+			case "liver" -> 0.4949F;
+			case "kidneys" -> 0.0931F;
+			case "spleen" -> 0.0539F;
+			case "heart" -> 0.1421F;
+			case "trachea" -> 0.0343F;
+			case "lungs" -> 0.2303F;
+			case "thyroid" -> 0.0098F;
+			case "pancreas" -> 0.0294F;
+			case "blood_let" -> 1.6758F;
+			case "hide" -> 4.4002F;
+			case "distal_limbs" -> 0.7301F;
+			case "head" -> 1.7169673F;
+			case "brain" -> 0.1F;
+			case "eyes" -> 0.03F;
+			case "unitemised" -> 2.0578327F;
+			default -> Float.NaN;
+		};
+	}
+
+	/**
 	 * The temperatures of {@link #BONE_IN_AIR} and {@link #BONE_UNDER_COVER}, degrees C.
 	 * Nicholson (1991), Tables 4:11 and 4:12: sheep bone heated for two and a half hours.
 	 */

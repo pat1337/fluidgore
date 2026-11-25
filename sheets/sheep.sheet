@@ -50,38 +50,57 @@ fat_omental       | live | kg | 3.16 | B88 | Table 4.e.1: omental fat, ewes N = 
 fat_mesenteric    | live | kg | 1.30 | B88 | Table 4.e.1: mesenteric fat, ewes N = 16.
 fat_udder         | live | kg | 0.37 | B88 | Table 4.e.1: udder fat ("Scrotal/Udder"), ewes N = 16.
 
-# The named muscles. The ewes' muscles were weighed in nine groups (Table 4.c.1, p. 89, N = 15). Within a group a muscle
-# takes the share it has in the mature rams of the small Merino strain (Appendix 5 Table 2, pp. 146-147, N = 6, grams
-# in the half carcase): muscle / its group * the ewes' group in kilograms.
-m_biceps_femoris   | muscle | kg | 447.0/2515.5*3.43  | B88 | Group 1, proximal hind limb: biceps femoris.
-m_gluteus_medius   | muscle | kg | 282.2/2515.5*3.43  | B88 | Group 1: gluteus medius.
-m_semimembranosus  | muscle | kg | 397.6/2515.5*3.43  | B88 | Group 1: semimembranosus.
-m_semitendinosus   | muscle | kg | 188.2/2515.5*3.43  | B88 | Group 1: semitendinosus.
-m_adductor         | muscle | kg | 145.8/2515.5*3.43  | B88 | Group 1: adductor femoris.
-m_quadriceps       | muscle | kg | 587.2/2515.5*3.43  | B88 | Group 1: rectus femoris 209.1 + vastus lateralis 216.0 + vastus medialis 78.0 + vastus intermedius 84.1.
-m_gastrocnemius    | muscle | kg | 142.0/436.4*0.57   | B88 | Group 2, distal hind limb: gastrocnemius et soleus.
-m_shank_extensors  | muscle | kg | 71.6/436.4*0.57    | B88 | Group 2: "Mm. extensors".
-m_longissimus      | muscle | kg | 901.2/1570.9*1.94  | B88 | Group 3, surrounding the spinal column: longissimus thoracis et lumborum.
-m_psoas            | muscle | kg | 170.7/1570.9*1.94  | B88 | Group 3: psoas major 119.4 + psoas minor 51.3.
-m_spinalis         | muscle | kg | 220.5/1570.9*1.94  | B88 | Group 3: spinalis cervicis et thoracis.
-m_cutaneus_trunci  | muscle | kg | 270.5/1111.97*1.12 | B88 | Group 4, abdominal wall: cutaneus trunci.
-m_external_oblique | muscle | kg | 204.6/1111.97*1.12 | B88 | Group 4: obliquus externus abdominis.
-m_internal_oblique | muscle | kg | 132.8/1111.97*1.12 | B88 | Group 4: obliquus internus abdominis.
-m_transversus_abdominis | muscle | kg | 181.3/1111.97*1.12 | B88 | Group 4: transversus abdominis.
-m_rectus_abdominis | muscle | kg | 267.1/1111.97*1.12 | B88 | Group 4: rectus abdominis.
-m_infraspinatus    | muscle | kg | 187.2/1114.2*1.31  | B88 | Group 5, proximal forelimb: infraspinatus.
-m_supraspinatus    | muscle | kg | 197.3/1114.2*1.31  | B88 | Group 5: supraspinatus.
-m_subscapularis    | muscle | kg | 100.5/1114.2*1.31  | B88 | Group 5: subscapularis.
-m_triceps          | muscle | kg | 347.3/1114.2*1.31  | B88 | Group 5: triceps brachii, caput longum 249.7 + caput laterale 76.9 + caput mediale 20.7.
-m_forearm_extensors | muscle | kg | 107.2/293.2*0.33  | B88 | Group 6, distal forelimb: extensor carpi radialis 73.0 + extensor digitorum tertii 11.1 + communis 10.1 + lateralis 10.7 + abductor pollicis longus 2.3.
-m_forearm_flexors  | muscle | kg | 170.9/293.2*0.33   | B88 | Group 6: flexor digitorum profundus 72.6 + ulnaris lateralis 31.9 + flexor digitorum sublimis 27.4 + flexor carpi ulnaris 26.5 + flexor carpi radialis 12.5.
-m_latissimus_dorsi | muscle | kg | 161.1/889.8*0.72   | B88 | Group 7, thorax to forelimb: latissimus dorsi.
-m_serratus_ventralis | muscle | kg | 205.8/889.8*0.72 | B88 | Group 7: serratus ventralis thoracis.
-m_deep_pectoral    | muscle | kg | 325.1/889.8*0.72   | B88 | Group 7: pectoralis profundus.
-m_superficial_pectoral | muscle | kg | 133.3/889.8*0.72 | B88 | Group 7: pectoralis superficialis.
-m_brachiocephalicus | muscle | kg | 156.4/794.0*0.88  | B88 | Group 8, neck to forelimb: brachiocephalicus.
-m_intercostals     | muscle | kg | 434.8/1340.2*1.12  | B88 | Group 9, neck and thorax: intercostales externi et interni.
-muscle_other       | muscle | rest | 100 | B88 | Every muscle of the carcase the anatomy does not name.
+# The ewes' muscles were weighed in nine groups (Table 4.c.1, p. 89, N = 15), both sides of the carcase together.
+muscle_hind_proximal  | muscle | kg | 3.43 | B88 | Table 4.c.1, p. 89: Group 1, proximal hind limb, ewes N = 15.
+muscle_hind_distal    | muscle | kg | 0.57 | B88 | Table 4.c.1, p. 89: Group 2, distal hind limb, ewes N = 15.
+muscle_spinal         | muscle | kg | 1.94 | B88 | Table 4.c.1, p. 89: Group 3, surrounding the spinal column, ewes N = 15.
+muscle_abdominal      | muscle | kg | 1.12 | B88 | Table 4.c.1, p. 89: Group 4, abdominal wall, ewes N = 15.
+muscle_fore_proximal  | muscle | kg | 1.31 | B88 | Table 4.c.1, p. 89: Group 5, proximal forelimb, ewes N = 15.
+muscle_fore_distal    | muscle | kg | 0.33 | B88 | Table 4.c.1, p. 89: Group 6, distal forelimb, ewes N = 15.
+muscle_thorax_to_fore | muscle | kg | 0.72 | B88 | Table 4.c.1, p. 89: Group 7, thorax to forelimb, ewes N = 15.
+muscle_neck_to_fore   | muscle | kg | 0.88 | B88 | Table 4.c.1, p. 89: Group 8, neck to forelimb, ewes N = 15.
+muscle_neck_thorax    | muscle | kg | 1.12 | B88 | Table 4.c.1, p. 89: Group 9, neck and thorax, ewes N = 15.
+muscle_other          | muscle | rest | 5 | B88 | The muscle of the carcase in none of the nine groups. The muscle the anatomy draws but does not name is placed here, though it stands for the unnamed muscles of the groups too.
+
+# The named muscles. Within its group a muscle takes the share it has in the mature rams of the small Merino strain
+# (Appendix 5 Table 2, pp. 146-147, N = 6, grams in the half carcase): muscle / its group.
+m_biceps_femoris   | muscle_hind_proximal | share | 447.0/2515.5  | B88 | Group 1, proximal hind limb: biceps femoris.
+m_gluteus_medius   | muscle_hind_proximal | share | 282.2/2515.5  | B88 | Group 1: gluteus medius.
+m_semimembranosus  | muscle_hind_proximal | share | 397.6/2515.5  | B88 | Group 1: semimembranosus.
+m_semitendinosus   | muscle_hind_proximal | share | 188.2/2515.5  | B88 | Group 1: semitendinosus.
+m_adductor         | muscle_hind_proximal | share | 145.8/2515.5  | B88 | Group 1: adductor femoris.
+m_quadriceps       | muscle_hind_proximal | share | 587.2/2515.5  | B88 | Group 1: rectus femoris 209.1 + vastus lateralis 216.0 + vastus medialis 78.0 + vastus intermedius 84.1.
+m_gastrocnemius    | muscle_hind_distal | share | 142.0/436.4   | B88 | Group 2, distal hind limb: gastrocnemius et soleus.
+m_shank_extensors  | muscle_hind_distal | share | 71.6/436.4    | B88 | Group 2: "Mm. extensors".
+m_longissimus      | muscle_spinal | share | 901.2/1570.9  | B88 | Group 3, surrounding the spinal column: longissimus thoracis et lumborum.
+m_psoas            | muscle_spinal | share | 170.7/1570.9  | B88 | Group 3: psoas major 119.4 + psoas minor 51.3.
+m_spinalis         | muscle_spinal | share | 220.5/1570.9  | B88 | Group 3: spinalis cervicis et thoracis.
+m_cutaneus_trunci  | muscle_abdominal | share | 270.5/1111.97 | B88 | Group 4, abdominal wall: cutaneus trunci.
+m_external_oblique | muscle_abdominal | share | 204.6/1111.97 | B88 | Group 4: obliquus externus abdominis.
+m_internal_oblique | muscle_abdominal | share | 132.8/1111.97 | B88 | Group 4: obliquus internus abdominis.
+m_transversus_abdominis | muscle_abdominal | share | 181.3/1111.97 | B88 | Group 4: transversus abdominis.
+m_rectus_abdominis | muscle_abdominal | share | 267.1/1111.97 | B88 | Group 4: rectus abdominis.
+m_infraspinatus    | muscle_fore_proximal | share | 187.2/1114.2  | B88 | Group 5, proximal forelimb: infraspinatus.
+m_supraspinatus    | muscle_fore_proximal | share | 197.3/1114.2  | B88 | Group 5: supraspinatus.
+m_subscapularis    | muscle_fore_proximal | share | 100.5/1114.2  | B88 | Group 5: subscapularis.
+m_triceps          | muscle_fore_proximal | share | 347.3/1114.2  | B88 | Group 5: triceps brachii, caput longum 249.7 + caput laterale 76.9 + caput mediale 20.7.
+m_forearm_extensors | muscle_fore_distal | share | 107.2/293.2  | B88 | Group 6, distal forelimb: extensor carpi radialis 73.0 + extensor digitorum tertii 11.1 + communis 10.1 + lateralis 10.7 + abductor pollicis longus 2.3.
+m_forearm_flexors  | muscle_fore_distal | share | 170.9/293.2   | B88 | Group 6: flexor digitorum profundus 72.6 + ulnaris lateralis 31.9 + flexor digitorum sublimis 27.4 + flexor carpi ulnaris 26.5 + flexor carpi radialis 12.5.
+m_latissimus_dorsi | muscle_thorax_to_fore | share | 161.1/889.8   | B88 | Group 7, thorax to forelimb: latissimus dorsi.
+m_serratus_ventralis | muscle_thorax_to_fore | share | 205.8/889.8 | B88 | Group 7: serratus ventralis thoracis.
+m_deep_pectoral    | muscle_thorax_to_fore | share | 325.1/889.8   | B88 | Group 7: pectoralis profundus.
+m_superficial_pectoral | muscle_thorax_to_fore | share | 133.3/889.8 | B88 | Group 7: pectoralis superficialis.
+m_brachiocephalicus | muscle_neck_to_fore | share | 156.4/794.0  | B88 | Group 8, neck to forelimb: brachiocephalicus.
+m_intercostals     | muscle_neck_thorax | share | 434.8/1340.2  | B88 | Group 9, neck and thorax: intercostales externi et interni.
+muscle_hind_proximal_other  | muscle_hind_proximal | rest | 100 | B88 | The muscles of the group the anatomy does not name.
+muscle_hind_distal_other    | muscle_hind_distal | rest | 100 | B88 | The muscles of the group the anatomy does not name.
+muscle_spinal_other         | muscle_spinal | rest | 100 | B88 | The muscles of the group the anatomy does not name.
+muscle_abdominal_other      | muscle_abdominal | rest | 100 | B88 | The muscles of the group the anatomy does not name.
+muscle_fore_proximal_other  | muscle_fore_proximal | rest | 100 | B88 | The muscles of the group the anatomy does not name.
+muscle_fore_distal_other    | muscle_fore_distal | rest | 100 | B88 | The muscles of the group the anatomy does not name.
+muscle_thorax_to_fore_other | muscle_thorax_to_fore | rest | 100 | B88 | The muscles of the group the anatomy does not name.
+muscle_neck_to_fore_other   | muscle_neck_to_fore | rest | 100 | B88 | The muscles of the group the anatomy does not name.
+muscle_neck_thorax_other    | muscle_neck_thorax | rest | 100 | B88 | The muscles of the group the anatomy does not name.
 
 # The bones: each row of the ewes' table as a percentage of their total bone (Table 4.d.2, p. 91, N = 16).
 bone_femur       | bone | percent | 9.1  | B88 | Femur.

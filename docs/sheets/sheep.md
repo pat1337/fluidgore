@@ -22,35 +22,53 @@ full of air and a stomach is hollow, so they take more room than their tissue we
 | Part | kg | % of live weight | How | Where the number stands | Drawn, L | L a kg |
 |---|---:|---:|---|---|---:|---:|
 | muscle | 11.760 | 24.00 | as weighed | B88: Table 4.b.1: muscle of the whole carcase, ewes N = 16. The muscles of the head are not in it (Appendix 2, p. 134). |  |  |
-| – biceps femoris | 0.610 | 1.24 | worked out: 447.0/2515.5 × 3.43 | B88: Group 1, proximal hind limb: biceps femoris. | 0.40 | 0.65 |
-| – gluteus medius | 0.385 | 0.79 | worked out: 282.2/2515.5 × 3.43 | B88: Group 1: gluteus medius. | 0.48 | 1.24 |
-| – semimembranosus | 0.542 | 1.11 | worked out: 397.6/2515.5 × 3.43 | B88: Group 1: semimembranosus. | 0.19 | 0.34 |
-| – semitendinosus | 0.257 | 0.52 | worked out: 188.2/2515.5 × 3.43 | B88: Group 1: semitendinosus. | 0.05 | 0.21 |
-| – adductor | 0.199 | 0.41 | worked out: 145.8/2515.5 × 3.43 | B88: Group 1: adductor femoris. | 0.16 | 0.80 |
-| – quadriceps | 0.801 | 1.63 | worked out: 587.2/2515.5 × 3.43 | B88: Group 1: rectus femoris 209.1 + vastus lateralis 216.0 + vastus medialis 78.0 + vastus intermedius 84.1. | 0.11 | 0.13 |
-| – gastrocnemius | 0.185 | 0.38 | worked out: 142.0/436.4 × 0.57 | B88: Group 2, distal hind limb: gastrocnemius et soleus. | 0.09 | 0.50 |
-| – shank extensors | 0.094 | 0.19 | worked out: 71.6/436.4 × 0.57 | B88: Group 2: "Mm. extensors". | 0.01 | 0.06 |
-| – longissimus | 1.113 | 2.27 | worked out: 901.2/1570.9 × 1.94 | B88: Group 3, surrounding the spinal column: longissimus thoracis et lumborum. | 1.59 | 1.43 |
-| – psoas | 0.211 | 0.43 | worked out: 170.7/1570.9 × 1.94 | B88: Group 3: psoas major 119.4 + psoas minor 51.3. | 0.21 | 1.01 |
-| – spinalis | 0.272 | 0.56 | worked out: 220.5/1570.9 × 1.94 | B88: Group 3: spinalis cervicis et thoracis. | 0.32 | 1.17 |
-| – cutaneus trunci | 0.272 | 0.56 | worked out: 270.5/1111.97 × 1.12 | B88: Group 4, abdominal wall: cutaneus trunci. | 0.96 | 3.51 |
-| – external oblique | 0.206 | 0.42 | worked out: 204.6/1111.97 × 1.12 | B88: Group 4: obliquus externus abdominis. | 8.33 | 40.41 |
-| – internal oblique | 0.134 | 0.27 | worked out: 132.8/1111.97 × 1.12 | B88: Group 4: obliquus internus abdominis. | 7.77 | 58.10 |
-| – transversus abdominis | 0.183 | 0.37 | worked out: 181.3/1111.97 × 1.12 | B88: Group 4: transversus abdominis. | 5.13 | 28.07 |
-| – rectus abdominis | 0.269 | 0.55 | worked out: 267.1/1111.97 × 1.12 | B88: Group 4: rectus abdominis. | 2.02 | 7.51 |
-| – infraspinatus | 0.220 | 0.45 | worked out: 187.2/1114.2 × 1.31 | B88: Group 5, proximal forelimb: infraspinatus. | 0.05 | 0.24 |
-| – supraspinatus | 0.232 | 0.47 | worked out: 197.3/1114.2 × 1.31 | B88: Group 5: supraspinatus. | 0.13 | 0.57 |
-| – subscapularis | 0.118 | 0.24 | worked out: 100.5/1114.2 × 1.31 | B88: Group 5: subscapularis. | 0.16 | 1.35 |
-| – triceps | 0.408 | 0.83 | worked out: 347.3/1114.2 × 1.31 | B88: Group 5: triceps brachii, caput longum 249.7 + caput laterale 76.9 + caput mediale 20.7. | 0.35 | 0.85 |
-| – forearm extensors | 0.121 | 0.25 | worked out: 107.2/293.2 × 0.33 | B88: Group 6, distal forelimb: extensor carpi radialis 73.0 + extensor digitorum tertii 11.1 + communis 10.1 + lateralis 10.7 + abductor pollicis longus 2.3. | 0.03 | 0.28 |
-| – forearm flexors | 0.192 | 0.39 | worked out: 170.9/293.2 × 0.33 | B88: Group 6: flexor digitorum profundus 72.6 + ulnaris lateralis 31.9 + flexor digitorum sublimis 27.4 + flexor carpi ulnaris 26.5 + flexor carpi radialis 12.5. | 0.07 | 0.39 |
-| – latissimus dorsi | 0.130 | 0.27 | worked out: 161.1/889.8 × 0.72 | B88: Group 7, thorax to forelimb: latissimus dorsi. | 2.36 | 18.14 |
-| – serratus ventralis | 0.167 | 0.34 | worked out: 205.8/889.8 × 0.72 | B88: Group 7: serratus ventralis thoracis. | 0.27 | 1.60 |
-| – deep pectoral | 0.263 | 0.54 | worked out: 325.1/889.8 × 0.72 | B88: Group 7: pectoralis profundus. | 0.13 | 0.51 |
-| – superficial pectoral | 0.108 | 0.22 | worked out: 133.3/889.8 × 0.72 | B88: Group 7: pectoralis superficialis. | 0.16 | 1.48 |
-| – brachiocephalicus | 0.173 | 0.35 | worked out: 156.4/794.0 × 0.88 | B88: Group 8, neck to forelimb: brachiocephalicus. | not drawn |  |
-| – intercostals | 0.363 | 0.74 | worked out: 434.8/1340.2 × 1.12 | B88: Group 9, neck and thorax: intercostales externi et interni. | 5.98 | 16.45 |
-| – other | 3.532 | 7.21 | the rest of muscle | B88: Every muscle of the carcase the anatomy does not name. | 28.04 | 7.94 |
+| – hind proximal | 3.430 | 7.00 | as weighed | B88: Table 4.c.1, p. 89: Group 1, proximal hind limb, ewes N = 15. |  |  |
+| – – biceps femoris | 0.610 | 1.24 | 447.0/2515.5 of muscle hind proximal | B88: Group 1, proximal hind limb: biceps femoris. | 0.40 | 0.65 |
+| – – gluteus medius | 0.385 | 0.79 | 282.2/2515.5 of muscle hind proximal | B88: Group 1: gluteus medius. | 0.48 | 1.24 |
+| – – semimembranosus | 0.542 | 1.11 | 397.6/2515.5 of muscle hind proximal | B88: Group 1: semimembranosus. | 0.19 | 0.34 |
+| – – semitendinosus | 0.257 | 0.52 | 188.2/2515.5 of muscle hind proximal | B88: Group 1: semitendinosus. | 0.05 | 0.21 |
+| – – adductor | 0.199 | 0.41 | 145.8/2515.5 of muscle hind proximal | B88: Group 1: adductor femoris. | 0.16 | 0.80 |
+| – – quadriceps | 0.801 | 1.63 | 587.2/2515.5 of muscle hind proximal | B88: Group 1: rectus femoris 209.1 + vastus lateralis 216.0 + vastus medialis 78.0 + vastus intermedius 84.1. | 0.11 | 0.13 |
+| – – other | 0.637 | 1.30 | the rest of muscle hind proximal | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – hind distal | 0.570 | 1.16 | as weighed | B88: Table 4.c.1, p. 89: Group 2, distal hind limb, ewes N = 15. |  |  |
+| – – gastrocnemius | 0.185 | 0.38 | 142.0/436.4 of muscle hind distal | B88: Group 2, distal hind limb: gastrocnemius et soleus. | 0.09 | 0.50 |
+| – – shank extensors | 0.094 | 0.19 | 71.6/436.4 of muscle hind distal | B88: Group 2: "Mm. extensors". | 0.01 | 0.06 |
+| – – other | 0.291 | 0.59 | the rest of muscle hind distal | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – spinal | 1.940 | 3.96 | as weighed | B88: Table 4.c.1, p. 89: Group 3, surrounding the spinal column, ewes N = 15. |  |  |
+| – – longissimus | 1.113 | 2.27 | 901.2/1570.9 of muscle spinal | B88: Group 3, surrounding the spinal column: longissimus thoracis et lumborum. | 1.59 | 1.43 |
+| – – psoas | 0.211 | 0.43 | 170.7/1570.9 of muscle spinal | B88: Group 3: psoas major 119.4 + psoas minor 51.3. | 0.21 | 1.01 |
+| – – spinalis | 0.272 | 0.56 | 220.5/1570.9 of muscle spinal | B88: Group 3: spinalis cervicis et thoracis. | 0.32 | 1.17 |
+| – – other | 0.344 | 0.70 | the rest of muscle spinal | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – abdominal | 1.120 | 2.29 | as weighed | B88: Table 4.c.1, p. 89: Group 4, abdominal wall, ewes N = 15. |  |  |
+| – – cutaneus trunci | 0.272 | 0.56 | 270.5/1111.97 of muscle abdominal | B88: Group 4, abdominal wall: cutaneus trunci. | 0.96 | 3.51 |
+| – – external oblique | 0.206 | 0.42 | 204.6/1111.97 of muscle abdominal | B88: Group 4: obliquus externus abdominis. | 8.33 | 40.41 |
+| – – internal oblique | 0.134 | 0.27 | 132.8/1111.97 of muscle abdominal | B88: Group 4: obliquus internus abdominis. | 7.77 | 58.10 |
+| – – transversus abdominis | 0.183 | 0.37 | 181.3/1111.97 of muscle abdominal | B88: Group 4: transversus abdominis. | 5.13 | 28.07 |
+| – – rectus abdominis | 0.269 | 0.55 | 267.1/1111.97 of muscle abdominal | B88: Group 4: rectus abdominis. | 2.02 | 7.51 |
+| – – other | 0.056 | 0.11 | the rest of muscle abdominal | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – fore proximal | 1.310 | 2.67 | as weighed | B88: Table 4.c.1, p. 89: Group 5, proximal forelimb, ewes N = 15. |  |  |
+| – – infraspinatus | 0.220 | 0.45 | 187.2/1114.2 of muscle fore proximal | B88: Group 5, proximal forelimb: infraspinatus. | 0.05 | 0.24 |
+| – – supraspinatus | 0.232 | 0.47 | 197.3/1114.2 of muscle fore proximal | B88: Group 5: supraspinatus. | 0.13 | 0.57 |
+| – – subscapularis | 0.118 | 0.24 | 100.5/1114.2 of muscle fore proximal | B88: Group 5: subscapularis. | 0.16 | 1.35 |
+| – – triceps | 0.408 | 0.83 | 347.3/1114.2 of muscle fore proximal | B88: Group 5: triceps brachii, caput longum 249.7 + caput laterale 76.9 + caput mediale 20.7. | 0.35 | 0.85 |
+| – – other | 0.331 | 0.68 | the rest of muscle fore proximal | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – fore distal | 0.330 | 0.67 | as weighed | B88: Table 4.c.1, p. 89: Group 6, distal forelimb, ewes N = 15. |  |  |
+| – – forearm extensors | 0.121 | 0.25 | 107.2/293.2 of muscle fore distal | B88: Group 6, distal forelimb: extensor carpi radialis 73.0 + extensor digitorum tertii 11.1 + communis 10.1 + lateralis 10.7 + abductor pollicis longus 2.3. | 0.03 | 0.28 |
+| – – forearm flexors | 0.192 | 0.39 | 170.9/293.2 of muscle fore distal | B88: Group 6: flexor digitorum profundus 72.6 + ulnaris lateralis 31.9 + flexor digitorum sublimis 27.4 + flexor carpi ulnaris 26.5 + flexor carpi radialis 12.5. | 0.07 | 0.39 |
+| – – other | 0.017 | 0.03 | the rest of muscle fore distal | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – thorax to fore | 0.720 | 1.47 | as weighed | B88: Table 4.c.1, p. 89: Group 7, thorax to forelimb, ewes N = 15. |  |  |
+| – – latissimus dorsi | 0.130 | 0.27 | 161.1/889.8 of muscle thorax to fore | B88: Group 7, thorax to forelimb: latissimus dorsi. | 2.36 | 18.14 |
+| – – serratus ventralis | 0.167 | 0.34 | 205.8/889.8 of muscle thorax to fore | B88: Group 7: serratus ventralis thoracis. | 0.27 | 1.60 |
+| – – deep pectoral | 0.263 | 0.54 | 325.1/889.8 of muscle thorax to fore | B88: Group 7: pectoralis profundus. | 0.13 | 0.51 |
+| – – superficial pectoral | 0.108 | 0.22 | 133.3/889.8 of muscle thorax to fore | B88: Group 7: pectoralis superficialis. | 0.16 | 1.48 |
+| – – other | 0.052 | 0.11 | the rest of muscle thorax to fore | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – neck to fore | 0.880 | 1.80 | as weighed | B88: Table 4.c.1, p. 89: Group 8, neck to forelimb, ewes N = 15. |  |  |
+| – – brachiocephalicus | 0.173 | 0.35 | 156.4/794.0 of muscle neck to fore | B88: Group 8, neck to forelimb: brachiocephalicus. | not drawn |  |
+| – – other | 0.707 | 1.44 | the rest of muscle neck to fore | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – neck thorax | 1.120 | 2.29 | as weighed | B88: Table 4.c.1, p. 89: Group 9, neck and thorax, ewes N = 15. |  |  |
+| – – intercostals | 0.363 | 0.74 | 434.8/1340.2 of muscle neck thorax | B88: Group 9, neck and thorax: intercostales externi et interni. | 5.98 | 16.45 |
+| – – other | 0.757 | 1.54 | the rest of muscle neck thorax | B88: The muscles of the group the anatomy does not name. | not drawn |  |
+| – other | 0.340 | 0.69 | the rest of muscle | B88: The muscle of the carcase in none of the nine groups. The muscle the anatomy draws but does not name is placed here, though it stands for the unnamed muscles of the groups too. | 28.04 | 82.46 |
 | bone | 2.740 | 5.59 | as weighed | B88: Table 4.b.1: bone of the whole carcase, ewes N = 16: "all the bones included in the commercial carcase" (Appendix 1c), so not the skull, nor the bones below the knee and the hock. |  |  |
 | – femur | 0.249 | 0.51 | 9.1% of bone | B88: Femur. | 0.25 | 0.99 |
 | – patella | 0.016 | 0.03 | 0.6% of bone | B88: Patella. | 0.03 | 1.62 |
@@ -114,6 +132,7 @@ weight for each alone.
 | omental fat | omentum |
 | mesenteric fat | mesentery |
 | udder fat | udder |
+| other | other muscle, sternocephalicus |
 | biceps femoris | biceps femoris |
 | gluteus medius | gluteus medius |
 | semimembranosus | semimembranosus |
@@ -141,7 +160,6 @@ weight for each alone.
 | deep pectoral | deep pectoral |
 | superficial pectoral | superficial pectoral |
 | intercostals | intercostals |
-| other | other muscle, sternocephalicus |
 | femur | femur |
 | patella | kneecap |
 | tibia | tibia |
@@ -173,7 +191,7 @@ weight for each alone.
 | eyes | eye |
 | unitemised | adrenal gland, aorta, bladder, cervix, diaphragm, ovary, oviduct, spinal cord, tail vertebrae, thymus, ureter, urethra, uterus, vagina, vena cava |
 
-Weighed, but not drawn as pieces: intermuscular fat, brachiocephalicus, content of the rumino reticulum, content of the omasum, content of the abomasum, content of the small intestine, content of the large intestine, blood let.
+Weighed, but not drawn as pieces: intermuscular fat, brachiocephalicus, the rest of hind proximal, the rest of hind distal, the rest of spinal, the rest of abdominal, the rest of fore proximal, the rest of fore distal, the rest of thorax to fore, the rest of neck to fore, the rest of neck thorax, content of the rumino reticulum, content of the omasum, content of the abomasum, content of the small intestine, content of the large intestine, blood let.
 
 ## What its tissues are made of
 

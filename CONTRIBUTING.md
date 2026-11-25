@@ -134,9 +134,9 @@ the pieces) exactly as the sheep does.
 
 **Not there yet.** Shorten this list as it comes true.
 - The sheep has its sheet (`sheets/sheep.sheet`), and its weight and blood are read from it. No other animal has
-  one: theirs are still rows of `physics/BodyMass` and `blood/BloodSupply`. `ragdoll/Weights` still has its own
-  shares for a sheep's head and legs. Add no new place that tests for a species by name; put a number or a table
-  beside the others of its kind.
+  one: theirs are still rows of `physics/BodyMass` and `blood/BloodSupply`, and `ragdoll/Weights` shares their
+  weight out by hand. A sheep's head and legs weigh what its sheet says; its neck's share is set by hand. Add no new
+  place that tests for a species by name; put a number or a table beside the others of its kind.
 - The sheet's animal is the ewe. The ram and the lamb have no weights of their own (a lamb is 15% of the ewe), and
   a third of the ewe's muscle and what the reference leaves unlisted are weighed together, not piece by piece.
 - Only a sheep's wounds are read from its anatomy. Other animals show a stock picture of fat, meat and bone, and so

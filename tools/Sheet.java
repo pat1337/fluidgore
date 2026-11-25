@@ -512,6 +512,15 @@ public final class Sheet {
 					.append("F, ").append((float) g[2]).append("F, ").append((float) g[3]).append("F);\n");
 		}
 
+		made.append("\t/**\n\t * What a part of the animal weighs, kilograms, by its key in the sheet's [parts] (\"head\", \"m_triceps\");\n")
+				.append("\t * NaN for a key the sheet does not weigh.\n\t */\n\tpublic static float kg(String part) {\n\t\treturn switch (part) {\n");
+		for (Part p : parts.values()) {
+			if (!p.outside()) {
+				made.append("\t\t\tcase \"").append(p.key).append("\" -> ").append((float) p.kg).append("F;\n");
+			}
+		}
+
+		made.append("\t\t\tdefault -> Float.NaN;\n\t\t};\n\t}\n\n");
 		if (!boneHeat.isEmpty()) {
 			String first = boneHeat.values().iterator().next()[2];
 			made.append("\t/**\n\t * The temperatures of {@link #BONE_IN_AIR} and {@link #BONE_UNDER_COVER}, degrees C.\n\t * ").append(author(first))
@@ -615,10 +624,7 @@ public final class Sheet {
 		double total = 0;
 		for (Part p : parts.values()) {
 			if (p.parent.equals(LIVE) && !p.outside()) {
-				row(sb, p, "", drawn);
-				for (Part child : p.children) {
-					row(sb, child, "– ", drawn);
-				}
+				rows(sb, p, "", drawn);
 			}
 		}
 
@@ -661,7 +667,8 @@ public final class Sheet {
 		List<String> none = new ArrayList<>();
 		for (Part p : parts.values()) {
 			if (!p.outside() && p.children.isEmpty() && !names.containsKey(p.key)) {
-				none.add(label(p));
+				// A group's own rest, "other" in the table under it, needs its group's name out here.
+				none.add(label(p).equals("other") && parts.containsKey(p.parent) && !p.parent.equals("muscle") ? "the rest of " + label(parts.get(p.parent)) : label(p));
 			}
 		}
 
@@ -691,6 +698,14 @@ public final class Sheet {
 		sb.append("\n## Sources\n\n");
 		sources.forEach((key, reference) -> sb.append("- **").append(key).append("**: ").append(reference).append('\n'));
 		return sb.toString();
+	}
+
+	/** A part's row and its parts' rows under it, each level a dash further in. */
+	private void rows(StringBuilder sb, Part p, String indent, Map<String, Double> drawn) {
+		row(sb, p, indent, drawn);
+		for (Part child : p.children) {
+			rows(sb, child, indent + "– ", drawn);
+		}
 	}
 
 	private void row(StringBuilder sb, Part p, String indent, Map<String, Double> drawn) {
