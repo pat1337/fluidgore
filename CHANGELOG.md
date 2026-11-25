@@ -186,6 +186,9 @@ All notable changes to Fluid Gore are listed here. The format follows
   body lying at a slant, instead of dropping off it at once.
 - A brush on suspicious sand or gravel digs once the blood there is scrubbed away. A trace soaked into the floor too
   thin to be drawn used to count as blood still there, so the brush went on scrubbing.
+- An animal beaten to death with fists or a club no longer sometimes dies as if stabbed through a lung, gasping and
+  bleeding from the mouth. A bruise deep over a lung, the rumen or a great vessel used to count as a wound into it, so
+  froth, cud or a spurt of blood came out where the skin was not broken.
 
 ### Changed
 - Ragdoll Physics: a body carries its weight as the animal does, not as its blocks are sized. Most of it is in the

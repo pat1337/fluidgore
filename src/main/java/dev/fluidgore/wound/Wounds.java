@@ -290,8 +290,9 @@ public final class Wounds {
 		long now = now();
 		WoundSet.Change change = set.add(hit, weapon, amount, cap, offset, bodyYaw, stick, angle, now, RANDOM);
 		// What the blow has reached under the skin, if the body has an anatomy to reach into: the first time a wound gets to
-		// an organ, the organ answers (cud from the rumen, froth from a lung, a spurt from a vessel).
-		dev.fluidgore.anatomy.Anatomy.Kind reached = WoundAnatomy.reach(set, change.index());
+		// an organ, the organ answers (cud from the rumen, froth from a lung, a spurt from a vessel). A fist or a club bruises
+		// down to it but opens nothing, so nothing comes out.
+		dev.fluidgore.anatomy.Anatomy.Kind reached = weapon == Weapon.BLUNT ? null : WoundAnatomy.reach(set, change.index());
 		if (reached != null) {
 			byte was = set.organ[change.index()];
 			set.organ[change.index()] = (byte) (reached.ordinal() + 1);
