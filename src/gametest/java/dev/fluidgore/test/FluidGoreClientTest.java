@@ -8889,6 +8889,11 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		check(!new GoreConfig().pressureVessel, "the experimental 2x2 TNT vessel is on by default");
 		context.runOnClient(mc -> GoreConfig.get().pressureVessel = true);
 		server.runCommand("kill @e[type=!minecraft:player]");
+		// Hurt in survival, alive and well before the blast: a creative player is spared, deafness and all, and the tests
+		// before this one leave the player in creative.
+		boolean creative = context.computeOnClient(mc -> mc.player.isCreative());
+		server.runCommand("gamemode survival @a");
+		server.runCommand("effect give @a minecraft:instant_health 1 10");
 		// Facing north (-z), towards the vessel.
 		server.runCommand("tp @a 400.5 -60 10.5 180 10");
 		context.waitTicks(40);
@@ -8939,6 +8944,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			GoreSystems.injuries().clear();
 			GoreConfig.get().pressureVessel = false;
 		});
+		server.runCommand(creative ? "gamemode creative @a" : "gamemode survival @a");
 		// Back where the next test builds, with its chunks loaded before it fills blocks there.
 		server.runCommand("tp @a 100.5 -60 -15.5 0 30");
 		context.waitTicks(40);
@@ -9434,6 +9440,10 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		check(blows >= 2 && blows <= 4, "a diamond pick took " + blows + " blows to get through the casing, not a few");
 
 		server.runCommand("kill @e[type=!minecraft:player]");
+		// Hurt in survival, alive and well before the burst: a creative player is spared, deafness and all.
+		boolean creative = context.computeOnClient(mc -> mc.player.isCreative());
+		server.runCommand("gamemode survival @a");
+		server.runCommand("effect give @a minecraft:instant_health 1 10");
 		server.runCommand("tp @a 600.5 -60 30.5 180 10");
 		context.waitTicks(60);
 		context.runOnClient(mc -> {
@@ -9544,6 +9554,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		server.runCommand("kill @e[type=cobbletank:cobble_tank]");
 		server.runCommand("setblock 600 -60 -20 minecraft:air");
 		server.runCommand("setblock 620 -60 -20 minecraft:air");
+		server.runCommand(creative ? "gamemode creative @a" : "gamemode survival @a");
 		server.runCommand("tp @a 100.5 -60 -15.5 0 30");
 		context.waitTicks(40);
 	}
@@ -10502,6 +10513,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 	private static void floorAndDeath(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("kill @e[type=!minecraft:player]");
 		server.runCommand("tp @a 100.5 -60 -15.5 0 30");
+		// The test before ends elsewhere: the floor goes in once its chunks are loaded.
+		waitForEntityTicking(context, server, 96, -12, 104, -4);
 		server.runCommand("fill 96 -57 -12 104 -57 -4 minecraft:stone");
 		server.runCommand("summon minecraft:pig 100.5 -56 -8.5 {NoAI:1b}");
 		context.runOnClient(mc -> {
