@@ -10978,6 +10978,9 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 	private static void demos(ClientGameTestContext context, TestServerContext server) {
 		// The anatomy/fire demos exercise the default enabled animal rendering, independently of prior fixtures.
 		context.runOnClient(mc -> GoreConfig.get().meltingAnimals = true);
+		// Demos play as a player sees them, with bodies kept as they are by default (the tests before turn it off).
+		boolean keep = context.computeOnClient(mc -> GoreConfig.get().keepBodies);
+		context.runOnClient(mc -> GoreConfig.get().keepBodies = new GoreConfig().keepBodies);
 		server.runCommand("time set noon");
 		server.runCommand("weather clear");
 		boolean allowed = context.computeOnClient(mc -> dev.fluidgore.demo.DemoPlayer.allowed(mc));
@@ -11024,6 +11027,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			check(ticks < 2400, "demo " + demo.name() + " never finished");
 			check(gore > 0, "demo " + demo.name() + " left no gore");
 		}
+
+		context.runOnClient(mc -> GoreConfig.get().keepBodies = keep);
 	}
 
 	/** Blood decals and puddle cells made by three 2-damage blows with {@code item} on a fresh cow at {@code x}. */

@@ -46,7 +46,7 @@ public final class Demos {
 			new Demo("deadblast", "4.0.0", "A blast on bodies already dead: two cows killed, then a block of TNT beside them. The body next to it comes apart, and the one further off is thrown limp by the wave", true, Demos::deadBlast),
 			new Demo("wetpieces", "4.0.0", "Pieces in water: a sheep blown apart at the bottom of a deep pool. Its blood clouds in the water; the lungs and the fat come up and float, the bones lie on the bottom, and meat and organs sink after them", true, Demos::piecesInWater),
 			new Demo("lying", "4.0.0", "Bodies lying together: four pigs and a sheep packed tight, one stuck first, are killed together. They come to rest side by side, against each other and not through each other, and the stuck one's blood smears the flanks of the bodies against it. With Ragdoll Physics on, they set with their legs locked straight out from the trunk", false, Demos::lying),
-			new Demo("water", "4.0.0", "A body in water: a pig killed in a deep pool sinks slowly to the bottom, its blood clouding round it. Then ten days are skipped: with Rot on (Gore Level Full), the bloated body comes up and floats low in the water", true, Demos::water),
+			new Demo("water", "4.0.0", "A body in water: a pig killed in a deep pool sinks slowly to the bottom, its blood clouding round it. Then ten days are skipped: with Rot and Keep Bodies on (Gore Level Full), the bloated body comes up and floats low in the water", true, Demos::water),
 			new Demo("coats", "4.0.0", "Blood on the animals and in water: a pig stuck beside a sheep and a cow spatters their coats; its pool runs under the sheep, and blood climbs the wool of its legs higher than it reaches on the pig's hide. Then a pig stuck standing in a trough of water: its blood clouds out in the water, sinks and thins away", true, Demos::coats),
 			new Demo("pallor", "4.0.0", "Pallor: two pigs side by side, and one is stuck and bled out. As the blood leaves it the pink flush goes out of its skin, and it lies a washed-out, pale pink beside the one that never bled", false, Demos::pallor),
 			new Demo("stuckpig", "4.0.0", "A pig stuck with a sword: the blade to its head goes into the throat, and the blood pours down its chest and the fronts of both forelegs. It bleeds out, goes down, and the blood runs on across the side it lies on. Then a punch on another pig: a bruise, a red flush under unbroken skin", false, Demos::stuckPig),
@@ -1251,7 +1251,7 @@ public final class Demos {
 		s.cmd("damage @e[tag=fgd_water_pig,limit=1] 100 minecraft:generic");
 		s.hold("minecraft:air").say("Dead, it sinks slowly to the bottom, its blood clouding round it").pause(300);
 		s.say("Ten days later").cmd("time add 240000").pause(120);
-		s.say("Bloated with the gas of its rot, it comes up and floats low in the water (Gore Level Full, with Bodies Rot on)").pause(300);
+		s.say("Bloated with the gas of its rot, it comes up and floats low in the water (Gore Level Full, with Bodies Rot and Keep Bodies on)").pause(300);
 	}
 
 	/**
