@@ -4,7 +4,7 @@ All notable changes to Fluid Gore are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers roughly follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## 4.1.0 - 2026-11-25
 
 ### Added
 - The sheep's data sheet, `sheets/sheep.sheet`: its live weight, its blood, and the weight of each part of it (the
