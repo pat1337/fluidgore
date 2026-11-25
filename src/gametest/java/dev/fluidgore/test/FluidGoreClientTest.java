@@ -1268,8 +1268,11 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			GoreSystems.injuries().clear();
 		});
 
-		// (1) Hurt to one heart in survival, then creative.
+		// (1) Hurt to one heart in survival, then creative. Healed first: a player the earlier tests left hurt would die of
+		// it, and a dead player holds no chunks, so the fox below would be summoned where nothing is loaded.
 		server.runCommand("effect clear @a");
+		server.runCommand("effect give @a minecraft:instant_health 1 10");
+		context.waitTicks(5);
 		server.runCommand("damage @p 18 minecraft:mob_attack");
 		context.waitTicks(30);
 		float weakHurt = context.computeOnClient(mc -> GoreSystems.injuries().weak(mc.player));
@@ -1298,28 +1301,21 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			});
 		}
 
-		// Waited for, up to five seconds; summoned once more if the server lost it (it has, twice in many runs, with no
-		// unload logged and the server lagging behind: not Fluid Gore's doing, and not what this test is about).
+		// Waited for, up to five seconds.
+		server.runCommand("summon minecraft:fox 960.5 -60 3.5 {NoAI:1b,Silent:1b,Tags:[\"fg_fox\"],Health:200f,UUID:[I;601,602,603,604],"
+				+ "attributes:[{id:\"minecraft:max_health\",base:200}],Rotation:[180f,0f]}");
 		int found = -1;
-		for (int attempt = 0; attempt < 2 && found < 0; attempt++) {
-			if (attempt > 0) {
-				System.out.println("[FluidGoreTest] reported bugs: the server lost the fox; summoning it again");
-			}
-
-			server.runCommand("summon minecraft:fox 960.5 -60 3.5 {NoAI:1b,Silent:1b,Tags:[\"fg_fox\"],Health:200f,"
-					+ "attributes:[{id:\"minecraft:max_health\",base:200}],Rotation:[180f,0f]}");
-			for (int t = 0; t < 100 && found < 0; t += 10) {
-				context.waitTicks(10);
-				found = context.computeOnClient(mc -> {
-					for (Entity e : mc.level.entitiesForRendering()) {
-						if (e.getType() == net.minecraft.world.entity.EntityTypes.FOX) {
-							return e.getId();
-						}
+		for (int t = 0; t < 100 && found < 0; t += 10) {
+			context.waitTicks(10);
+			found = context.computeOnClient(mc -> {
+				for (Entity e : mc.level.entitiesForRendering()) {
+					if (e.getType() == net.minecraft.world.entity.EntityTypes.FOX) {
+						return e.getId();
 					}
+				}
 
-					return -1;
-				});
-			}
+				return -1;
+			});
 		}
 
 		if (found < 0) {
@@ -1332,7 +1328,13 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 					}
 				}
 
-				return "no fox";
+				// Not in the level's entities: whether the level knows it by its UUID, and how its chunk stands.
+				Entity byUuid = s.overworld().getEntity(new java.util.UUID(601L << 32 | 602L, 603L << 32 | 604L));
+				net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(60, 0);
+				return "no fox (by UUID: " + (byUuid == null ? "none" : byUuid.getType() + " at " + byUuid.blockPosition().toShortString() + " removed "
+						+ byUuid.getRemovalReason()) + "; chunk 60,0 entities loaded and ticking " + s.overworld().areEntitiesActuallyLoadedAndTicking(chunk)
+						+ ", entities " + s.overworld().getAllEntities().spliterator().getExactSizeIfKnown() + ", game time " + s.overworld().getGameTime()
+						+ ", player " + (s.getPlayerList().getPlayers().isEmpty() ? "none" : s.getPlayerList().getPlayers().get(0).isAlive() ? "alive" : "dead") + ")";
 			});
 			int serverId = onServer.startsWith("id ") ? Integer.parseInt(onServer.substring(3, onServer.indexOf(','))) : -1;
 			String onClient = context.computeOnClient(mc -> {
