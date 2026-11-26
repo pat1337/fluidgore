@@ -233,7 +233,25 @@ public final class GorePartManager {
 		}
 
 		float under = Buoyancy.submerged(level, p.x, p.y - r, p.y + r, p.z);
-		if (under > 0.0F) {
+		float molten = under > 0.0F ? 0.0F : Buoyancy.inLava(level, p.x, p.y - r, p.y + r, p.z);
+		p.inLiquid = under > 0.0F || molten > 0.0F;
+		if (p.onPiece && !p.inLiquid && Math.abs(p.vx) < 0.01 && Math.abs(p.vz) < 0.01 && Math.abs(p.vy) < 0.01) {
+			// Still, lying on another piece as the last contacts left it: it rests there, on the heap.
+			p.resting = true;
+			p.vx = p.vy = p.vz = 0.0;
+			p.spinSpeed = 0.0F;
+			return true;
+		}
+
+		if (molten > 0.0F) {
+			// In lava a piece stops where it meets it and settles, very slowly, to the depth where its weight and the lava's
+			// lift balance, about half under (a bone a little deeper); it goes only where the lava flows.
+			Vec3 flow = Buoyancy.lavaCurrent(level, p.x, p.y, p.z);
+			p.vy = -Buoyancy.settling(p.material().density(), molten, 2.0 * r) / 20.0;
+			p.vx = flow.x;
+			p.vz = flow.z;
+			p.spinSpeed *= 0.5F;
+		} else if (under > 0.0F) {
 			// In water a piece sinks or floats by what it is made of (bone and liver sink, fat and lung float), held back
 			// by the water and carried by its current; it turns slowly.
 			Vec3 current = Buoyancy.current(level, p.x, p.y, p.z);
@@ -369,7 +387,7 @@ public final class GorePartManager {
 		// Fall if the block below is removed: checked at once when a block nearby breaks, otherwise once a second.
 		if (p.restTicks % 20 == 0 || BrokenBlocks.near(p.x, p.y, p.z)) {
 			float r = radius(p);
-			if (Double.isNaN(SurfaceProbe.surfaceBelow(level, p.x, p.y - r + 0.05, p.y - r - 0.05, p.z))) {
+			if (!p.onPiece && Double.isNaN(SurfaceProbe.surfaceBelow(level, p.x, p.y - r + 0.05, p.y - r - 0.05, p.z))) {
 				p.resting = false;
 				p.restTicks = 0;
 			}

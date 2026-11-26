@@ -33,6 +33,8 @@ import org.jspecify.annotations.Nullable;
 public final class Demos {
 	/** Fluid Gore's own demos. */
 	private static final List<Demo> OWN = List.of(
+			new Demo("heap", "4.2.0", "Pieces touch: a ewe's organs, taken out whole and dropped one over another, land on each other and lie in a heap instead of falling through each other; a ewe blown apart beside them comes down in pieces that land on each other and settle", false, Demos::heap),
+			new Demo("lava", "4.2.0", "A pool of lava, a shorn ewe and one in full wool killed over it, and a ewe's liver dropped in: lava is twice as dense as flesh and very thick, so they settle about half under where they fell and stay there, burning", true, Demos::lava),
 			new Demo("heat", "4.1.0", "Heat in real time: a shorn ewe's liver taken out and cut in three. One piece goes onto a lit campfire, one a metre beside it, one two metres off. For half a minute, at real time, the piece in the flames chars black and catches while its inside stays cold and wet, and the one a metre off warms; then the scene runs a hundred times faster, an hour in a minute: the piece in the flames is hot through and drying at its middle, and the others cook on their surfaces as far as the fire's radiant heat reaches them", false, Demos::heat),
 			new Demo("levels", "4.1.0", "One wound at each Gore Level: a shorn ewe is cut three times in the left flank, as deep as the rumen. The wound stays what it is while the Gore Level is turned down and up again; only how deep into it your screen draws changes. Your own level comes back when the demo ends. Look close at the cut", false, Demos::levels),
 			new Demo("spatter", "4.1.0", "Spatter and prints: a pig killed with a sword in front of a stone wall. The drops that flew straight at the wall leave round stains and the ones that came across it stains drawn out the way they flew; from the bigger ones blood runs on down the wall and stops in a bead, or reaches the floor and pools there. Then a pig standing in a pool is struck and bolts, leaving the prints of its cloven hooves, each fainter than the last. Walk through the pool to leave your own", true, Demos::spatter),
@@ -944,6 +946,56 @@ public final class Demos {
 	 * Heat in real time: three pieces of a liver, in a campfire's flames, a metre beside it and further off, at real
 	 * time and then a hundred times faster.
 	 */
+	/** 4.2: loose pieces touch, stack and sag; they no longer pass through each other. */
+	private static void heap(Script s, Stage st) {
+		s.summon(st, "sheep", "fgd_heap_donor", -2.2, 0, 5, 90.0F, "Sheared:1b,Invulnerable:1b");
+		s.summon(st, "sheep", "fgd_heap", 1.8, 0, 5, 90.0F, "");
+		s.pause(20).say("A shorn ewe's liver, lungs, heart, kidneys and spleen, taken out whole");
+		s.client(mc -> {
+			LivingEntity donor = st.find(mc.level, EntityTypes.SHEEP, -2.2, 0, 5);
+			if (donor != null) {
+				Viscera.lift(mc.level, GoreSystems.dismemberment().giblets(), donor, java.util.Set.of("liver", "lung", "heart", "kidney", "spleen"),
+						new Vec3(0.0, 0.3, 0.0));
+			}
+		}).pause(30);
+		s.say("Dropped one over another");
+		s.client(mc -> pile(st.at(-0.6, 1.0, 3.5), "liver", "lung", "heart", "kidney", "spleen")).pause(80);
+		s.say("They land on each other and lie in a heap, none passing through another").pause(100);
+		s.say("A ewe blown apart: her pieces come down on each other and settle, none inside another");
+		s.client(mc -> {
+			LivingEntity ewe = st.find(mc.level, EntityTypes.SHEEP, 1.8, 0, 5);
+			if (ewe != null) {
+				GoreSystems.dismemberment().vaporize(GoreSystems.blood(), mc.level, ewe, ewe.position().add(0.2, -0.3, 0.1));
+			}
+		}).pause(300);
+	}
+
+	/** 4.2: lava holds a body and a piece about half under, too thick to bob, and burns them where they lie. */
+	private static void lava(Script s, Stage st) {
+		s.cmd("fill " + st.block(-3, -4, 3) + " " + st.block(3, -1, 8) + " minecraft:stone");
+		s.cmd("fill " + st.block(-2, -3, 4) + " " + st.block(2, -1, 7) + " minecraft:lava");
+		s.summon(st, "sheep", "fgd_lava_shorn", -1.0, 1, 5.5, 90.0F, "Sheared:1b");
+		s.summon(st, "sheep", "fgd_lava_wool", 1.2, 1, 5.5, 90.0F, "");
+		s.summon(st, "sheep", "fgd_lava_donor", -3.8, 0, 2.5, 90.0F, "Sheared:1b,Invulnerable:1b");
+		s.pause(20).say("A pool of lava three blocks deep, and over it a shorn ewe and one in full wool");
+		s.client(mc -> {
+			LivingEntity donor = st.find(mc.level, EntityTypes.SHEEP, -3.8, 0, 2.5);
+			if (donor != null) {
+				Viscera.lift(mc.level, GoreSystems.dismemberment().giblets(), donor, java.util.Set.of("liver"), new Vec3(0.0, 0.3, 0.0));
+			}
+		}).pause(20);
+		s.hold("minecraft:iron_sword").hit("fgd_lava_shorn", 100.0F).hit("fgd_lava_wool", 100.0F).pause(5);
+		s.client(mc -> spread("liver", st.at(0.1, 0.5, 4.6))).pause(60);
+		s.say("Lava is twice as dense as flesh, so they float; it is so thick they do not bob, but settle about half under where they fell")
+				.pause(160);
+		s.client(mc -> DemoPlayer.speed(100)).say("A hundred times faster: they char and burn where they float")
+				.pause(120);
+		s.client(mc -> DemoPlayer.speed(1000)).say("A thousand times faster: the flesh burns away, and the lava heats the bones")
+				.pause(420);
+		s.client(mc -> DemoPlayer.ownSpeed());
+		s.cmd("fill " + st.block(-2, -3, 4) + " " + st.block(2, -1, 7) + " minecraft:stone replace minecraft:lava").pause(40);
+	}
+
 	private static void heat(Script s, Stage st) {
 		s.summon(st, "sheep", "fgd_heat", 1.6, 0, 4.5, 90.0F, "Sheared:1b,Invulnerable:1b");
 		s.cmd("setblock " + st.block(-1, 0, 3) + " minecraft:campfire[lit=true]");
@@ -1034,6 +1086,30 @@ public final class Demos {
 	}
 
 	/** Throws the pieces of a sheep's organ called {@code name}, biggest first, one to each of {@code spots}. */
+	/** The sheep's loose organs of these names, largest first, set one over another above {@code at}, half a block apart. */
+	private static void pile(Vec3 at, String... names) {
+		java.util.List<String> wanted = java.util.List.of(names);
+		java.util.List<GorePart> pieces = new java.util.ArrayList<>();
+		for (GorePart p : GoreSystems.dismemberment().parts().parts()) {
+			if (wanted.contains(p.organ) && p.owner == EntityTypes.SHEEP && !p.shattered && !p.held) {
+				pieces.add(p);
+			}
+		}
+
+		pieces.sort(java.util.Comparator.comparingInt((GorePart p) -> dev.fluidgore.dismember.OrganModel.cubes(p.model)).reversed());
+		for (int i = 0; i < pieces.size(); i++) {
+			GorePart p = pieces.get(i);
+			dev.fluidgore.net.PieceSync.moved(p);
+			p.x = p.prevX = at.x + 0.04 * i;
+			p.y = p.prevY = at.y + 0.5 * i;
+			p.z = p.prevZ = at.z;
+			p.vx = p.vy = p.vz = 0.0;
+			p.resting = false;
+			p.restTicks = 0;
+			p.restTarget = null;
+		}
+	}
+
 	private static void spread(String name, Vec3... spots) {
 		java.util.List<GorePart> pieces = new java.util.ArrayList<>();
 		for (GorePart p : GoreSystems.dismemberment().parts().parts()) {

@@ -73,9 +73,9 @@ public final class Giblets {
 	public final double[] px = new double[CAPACITY];
 	public final double[] py = new double[CAPACITY];
 	public final double[] pz = new double[CAPACITY];
-	private final double[] vx = new double[CAPACITY];
-	private final double[] vy = new double[CAPACITY];
-	private final double[] vz = new double[CAPACITY];
+	final double[] vx = new double[CAPACITY];
+	final double[] vy = new double[CAPACITY];
+	final double[] vz = new double[CAPACITY];
 	/** Half sizes, in blocks. */
 	public final float[] hx = new float[CAPACITY];
 	public final float[] hy = new float[CAPACITY];
@@ -129,9 +129,19 @@ public final class Giblets {
 	/** The body the pieces now being made come from (its UUID bits), 0 if none. */
 	private long keyBody;
 	private final int[] blood = new int[CAPACITY];
-	private final boolean[] resting = new boolean[CAPACITY];
+	final boolean[] resting = new boolean[CAPACITY];
+	/** Lying on another piece, as the last contacts found it (see {@link PieceContacts}): it may rest there. */
+	final boolean[] onPiece = new boolean[CAPACITY];
+	/** In water or lava as it last moved: there pieces still pass through each other (see {@link PieceContacts}). */
+	final boolean[] inLiquid = new boolean[CAPACITY];
+	/**
+	 * How far it sags lying still, the share of its height it has lost under its own weight and what lies on it (see
+	 * {@link dev.fluidgore.material.Stiffness}), and the kilograms lying on it.
+	 */
+	public final float[] sag = new float[CAPACITY];
+	final float[] carried = new float[CAPACITY];
 	/** Ticks a wet piece stays stuck to the wall it slapped into before it peels off and drops; 0 if not stuck. */
-	private final int[] stuck = new int[CAPACITY];
+	final int[] stuck = new int[CAPACITY];
 	public final int[] age = new int[CAPACITY];
 	public final int[] life = new int[CAPACITY];
 	private int count;
@@ -568,6 +578,10 @@ public final class Giblets {
 		vx[i] = vel.x;
 		vy[i] = vel.y;
 		vz[i] = vel.z;
+		sag[i] = 0.0F;
+		carried[i] = 0.0F;
+		onPiece[i] = false;
+		inLiquid[i] = false;
 		float size = (t.minPx + RANDOM.nextInt(t.maxPx - t.minPx + 1)) / 32.0F;
 		hx[i] = size;
 		hy[i] = t == Tissue.HIDE ? 1.0F / 64.0F : size * (0.7F + RANDOM.nextFloat() * 0.6F);
@@ -963,7 +977,7 @@ public final class Giblets {
 				resting[i] = false;
 			}
 
-			if (resting[i] && ((i + ticks) % 20 == 0 || BrokenBlocks.near(x[i], y[i], z[i])) && !supported(level, i)) {
+			if (resting[i] && ((i + ticks) % 20 == 0 || BrokenBlocks.near(x[i], y[i], z[i])) && !supported(level, i) && !onPiece[i]) {
 				resting[i] = false;
 				stuck[i] = 0;
 				vx[i] = vy[i] = vz[i] = 0.0;
@@ -1073,7 +1087,24 @@ public final class Giblets {
 
 	private void step(ClientLevel level, BloodWorld world, int i) {
 		float under = Buoyancy.submerged(level, x[i], y[i] - bottom(i), y[i] + bottom(i), z[i]);
-		if (under > 0.0F) {
+		float molten = under > 0.0F ? 0.0F : Buoyancy.inLava(level, x[i], y[i] - bottom(i), y[i] + bottom(i), z[i]);
+		inLiquid[i] = under > 0.0F || molten > 0.0F;
+		if (onPiece[i] && !inLiquid[i] && vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i] < 0.0025) {
+			// Still, lying on another piece as the last contacts left it: it rests there, on the heap.
+			settleFlat(level, i, bottom(i));
+			return;
+		}
+
+		if (molten > 0.0F) {
+			// In lava a scrap stops where it meets it and settles, so slowly it hardly seems to move, to the depth where
+			// its weight and the lava's lift balance, about half under: lava is twice as dense as flesh and very thick.
+			Vec3 flow = Buoyancy.lavaCurrent(level, x[i], y[i], z[i]);
+			vy[i] = -Buoyancy.settling(material[i].density(), molten, 2.0 * bottom(i)) / 20.0;
+			vx[i] = flow.x;
+			vz[i] = flow.z;
+			sx[i] *= 0.5F;
+			sy[i] *= 0.5F;
+		} else if (under > 0.0F) {
 			// In water a scrap sinks or floats by what it is made of (bone sinks, fat floats), held back by the water and
 			// carried by its current.
 			Vec3 current = Buoyancy.current(level, x[i], y[i], z[i]);
@@ -1157,20 +1188,24 @@ public final class Giblets {
 			}
 
 			if (vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i] < 0.0025) {
-				resting[i] = true;
-				// Settle flat: lying on its broad side, the thinner of the two sides it turns over between down.
-				double floor = y[i] - bottom;
-				float quarter = hz[i] < hy[i] ? Mth.HALF_PI : 0.0F;
-				rx[i] = Math.round((rx[i] - quarter) / Mth.PI) * Mth.PI + quarter;
-				prx[i] = rx[i];
-				y[i] = floor + bottom(i);
-				light[i] = LightCoordsUtil.getLightCoords(level, BlockPos.containing(x[i], y[i] + 0.1, z[i]));
+				settleFlat(level, i, bottom);
 			}
 		}
 
 		if (y[i] < level.getMinY() - 16) {
 			age[i] = life[i];
 		}
+	}
+
+	/** At rest, lying on its broad side: the thinner of the two sides it turns over between down, on what it lay on. */
+	private void settleFlat(ClientLevel level, int i, double bottom) {
+		resting[i] = true;
+		double floor = y[i] - bottom;
+		float quarter = hz[i] < hy[i] ? Mth.HALF_PI : 0.0F;
+		rx[i] = Math.round((rx[i] - quarter) / Mth.PI) * Mth.PI + quarter;
+		prx[i] = rx[i];
+		y[i] = floor + bottom(i);
+		light[i] = LightCoordsUtil.getLightCoords(level, BlockPos.containing(x[i], y[i] + 0.1, z[i]));
 	}
 
 	/**
@@ -1246,7 +1281,7 @@ public final class Giblets {
 	 * upright does not change it). The bounds of a shaped organ's cubes, since its box holds them all.
 	 */
 	public double bottom(int i) {
-		return Math.abs(Mth.cos(rx[i])) * hy[i] + Math.abs(Mth.sin(rx[i])) * hz[i];
+		return (Math.abs(Mth.cos(rx[i])) * hy[i] + Math.abs(Mth.sin(rx[i])) * hz[i]) * (1.0F - sag[i]);
 	}
 
 	/** A resting piece still lies on a floor, or a stuck one still has its wall. */
@@ -1313,6 +1348,10 @@ public final class Giblets {
 		vx[to] = vx[from];
 		vy[to] = vy[from];
 		vz[to] = vz[from];
+		onPiece[to] = onPiece[from];
+		inLiquid[to] = inLiquid[from];
+		sag[to] = sag[from];
+		carried[to] = carried[from];
 		hx[to] = hx[from];
 		hy[to] = hy[from];
 		hz[to] = hz[from];

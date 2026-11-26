@@ -187,6 +187,12 @@ public final class Rig {
 	public boolean inWater;
 	/** The share of each segment under water this tick. */
 	private final float[] wet;
+	/** Some of it lay in lava this tick, and the share of each segment in it. */
+	public boolean inLava;
+	private final float[] molten;
+	/** The flow of the lava it lies in, blocks per second. */
+	private double lavaX;
+	private double lavaZ;
 	/** The current it lies in, blocks per second. */
 	private double currentX;
 	private double currentZ;
@@ -293,6 +299,7 @@ public final class Rig {
 		half = new Vector3f[n];
 		thick = new float[n];
 		wet = new float[n];
+		molten = new float[n];
 		samples = new float[n][];
 		bounce = new float[n];
 		hitSpeed = new float[n];
@@ -458,6 +465,14 @@ public final class Rig {
 				} else {
 					return;
 				}
+			} else if (inLava) {
+				// Afloat in lava: it stays until it would sink or rise further, or the lava moves it.
+				float net = lavaLift();
+				if (Math.abs(net) > AFLOAT && !(net < 0.0F && supported()) || lavaX != 0.0 || lavaZ != 0.0) {
+					wake();
+				} else {
+					return;
+				}
 			} else if (!supported()) {
 				wake();
 			} else {
@@ -556,7 +571,14 @@ public final class Rig {
 
 			float under = wet[i];
 			vy[i] -= GRAVITY * H * (1.0F - lift * under);
-			if (under > 0.0F) {
+			if (molten[i] > 0.0F) {
+				// Lava holds it at the speed it settles through it, too thick for it to bob (see Buoyancy.settling): about
+				// half of it under, burning, and it goes where the lava flows.
+				vx[i] = lavaX;
+				vy[i] = -Buoyancy.settling(1.0F / lift, molten[i], thick[i]);
+				vz[i] = lavaZ;
+				w[i].mul(0.2F);
+			} else if (under > 0.0F) {
 				// Water holds it back, and carries it along with the current.
 				double keep = 1.0 / (1.0 + WATER_DRAG * H * under);
 				vx[i] = currentX + (vx[i] - currentX) * keep;
@@ -970,6 +992,7 @@ public final class Rig {
 	/** How much of each segment is under water, and the current there. */
 	private void soak(BlockGetter level) {
 		inWater = false;
+		inLava = false;
 		for (int i = 0; i < n; i++) {
 			// Half its height as it lies: its box's three half-sizes, turned, onto the vertical.
 			Vector3f h = half[i];
@@ -977,6 +1000,8 @@ public final class Rig {
 					+ Math.abs(q[i].transform(r.set(0.0F, 0.0F, h.z)).y);
 			wet[i] = Buoyancy.submerged(level, x[i], y[i] - ext, y[i] + ext, z[i]);
 			inWater |= wet[i] > 0.0F;
+			molten[i] = wet[i] > 0.0F ? 0.0F : Buoyancy.inLava(level, x[i], y[i] - ext, y[i] + ext, z[i]);
+			inLava |= molten[i] > 0.0F;
 		}
 
 		currentX = 0.0;
@@ -987,6 +1012,28 @@ public final class Rig {
 			currentX = flow.x / TICK;
 			currentZ = flow.z / TICK;
 		}
+
+		lavaX = 0.0;
+		lavaZ = 0.0;
+		if (inLava) {
+			Vec3 c = centre();
+			Vec3 flow = Buoyancy.lavaCurrent(level, c.x, c.y, c.z);
+			lavaX = flow.x / TICK;
+			lavaZ = flow.z / TICK;
+		}
+	}
+
+	/** The lava's lift less its weight, as a share of its weight: above 0 it would rise, below it would sink further. */
+	private float lavaLift() {
+		float held = 0.0F;
+		float total = 0.0F;
+		for (int i = 0; i < n; i++) {
+			float mass = 1.0F / invMass[i];
+			held += mass * Buoyancy.LAVA * lift * molten[i];
+			total += mass;
+		}
+
+		return held / total - 1.0F;
 	}
 
 	/** Lift less weight in the water it lies in now, as a share of its weight: above 0 it rises, below it sinks. */

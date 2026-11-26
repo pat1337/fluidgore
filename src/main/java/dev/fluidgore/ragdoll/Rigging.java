@@ -286,7 +286,7 @@ public final class Rigging {
 		double dz = entity.getZ() - centre.z;
 		double dist = Math.sqrt(dx * dx + dz * dz);
 		double dy = entity.getY() - rig.bottom();
-		if (dist > SNAP || dy < -SNAP && !rig.inWater) {
+		if (dist > SNAP || dy < -SNAP && !rig.inWater && !rig.inLava) {
 			rig.shift(dx, dy, dz);
 			rig.leashStall = 0;
 			rig.pulled = true;
@@ -301,11 +301,11 @@ public final class Rigging {
 			rig.leashStall = 0;
 		}
 
-		boolean below = dy < -DROP && !rig.inWater;
+		boolean below = dy < -DROP && !rig.inWater && !rig.inLava;
 		// Somewhere else than this ragdoll: the server moved the body (a shove, a blow), and this one goes after it.
 		rig.pulled = dist > LEASH || below;
-		// Not while it falls: it lands first. A body in water drifts after it as it floats.
-		if (dist <= LEASH && !below || !rig.grounded && !rig.asleep() && !rig.inWater) {
+		// Not while it falls: it lands first. A body in water or lava drifts after it as it floats.
+		if (dist <= LEASH && !below || !rig.grounded && !rig.asleep() && !rig.inWater && !rig.inLava) {
 			return;
 		}
 
@@ -347,11 +347,11 @@ public final class Rigging {
 	 * A kept body whose fall this game leads ({@link FallSync}, see {@code server/FallLeads}): while its ragdoll moves on
 	 * its own, where it has got to is sent to the server a few times a second, and once more when it comes to rest, and
 	 * the server moves its body there. Not while the ragdoll is drawn after the server's body (the server moved it), nor
-	 * in water, where the server floats its body itself.
+	 * in water or lava, where the server floats its body itself.
 	 */
 	private static void lead(Rig rig, Corpse c) {
 		int id = c.entity.getId();
-		if (!c.held || c.unloaded || rig.pulled || rig.inWater || !FallSync.leads(id)) {
+		if (!c.held || c.unloaded || rig.pulled || rig.inWater || rig.inLava || !FallSync.leads(id)) {
 			return;
 		}
 

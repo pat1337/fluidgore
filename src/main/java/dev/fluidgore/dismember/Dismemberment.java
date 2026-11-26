@@ -68,6 +68,8 @@ public final class Dismemberment {
 	private final PartInteraction interaction = new PartInteraction(parts);
 	private final Wounds wounds = new Wounds();
 	private final Giblets giblets = new Giblets();
+	/** Loose pieces pushing on each other (see {@link PieceContacts}). */
+	private final PieceContacts contacts = new PieceContacts();
 	private final Feathers feathers = new Feathers();
 	private final Burns burns = new Burns();
 	private final Cremation cremation = new Cremation();
@@ -687,6 +689,7 @@ public final class Dismemberment {
 		parts.tick(level, blood);
 		wounds.tick(level, blood);
 		giblets.tick(level, blood);
+		contacts.tick(parts.parts(), giblets);
 		feathers.tick(level, blood);
 		burns.tick(level, blood);
 		melting.tick(level, blood);

@@ -214,6 +214,22 @@ public final class KeptBodies {
 			lift = Buoyancy.lift(rot == null ? 0.0F : RotClock.swell(rot.days(), rot.arid()));
 		}
 
+		float molten = wet > 0.0F ? 0.0F : Buoyancy.inLava(level, body.getX(), box.minY, box.minY + tall, body.getZ());
+		if (molten > 0.0F) {
+			// In lava it settles, too slowly to bob, to where about half of it is under, and goes where the lava flows, as
+			// the clients' ragdolls do (Buoyancy.settling). The game moves a body by this before it slows it in lava.
+			RotClock rot = body.getAttached(ROTTED);
+			float density = 1.0F / Buoyancy.lift(rot == null ? 0.0F : RotClock.swell(rot.days(), rot.arid()));
+			Vec3 flow = Buoyancy.lavaCurrent(level, body.getX(), box.minY + tall * 0.5, body.getZ());
+			Vec3 v = new Vec3(flow.x, -Buoyancy.settling(density, molten, tall) / 20.0, flow.z);
+			if (body instanceof Mob mob && mob.isNoAi()) {
+				body.move(MoverType.SELF, v);
+			}
+
+			body.setDeltaMovement(v);
+			return true;
+		}
+
 		if (body instanceof Mob mob && mob.isNoAi()) {
 			// Vanilla never moves a mob without AI, not even to fall: a dead weight falls all the same.
 			Vec3 v = body.getDeltaMovement().add(push).add(0.0, -GRAVITY * (1.0F - lift * wet), 0.0);

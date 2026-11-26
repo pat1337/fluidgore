@@ -39,6 +39,9 @@ final class GibletRenderer {
 	private static final float[][] FACE_UV = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
 
 	private static final Quaternionf ROTATION = new Quaternionf();
+	/** The piece being drawn sags to this share of its height, and spreads by this much each way. */
+	private static float sagHeight = 1.0F;
+	private static float sagWidth = 1.0F;
 	private static final Vector3f[] CORNERS = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(),
 			new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
 	private static final Vector3f NORMAL = new Vector3f();
@@ -92,6 +95,9 @@ final class GibletRenderer {
 		}
 
 		ROTATION.rotationYXZ(Mth.lerp(t, g.pry[i], g.ry[i]), Mth.lerp(t, g.prx[i], g.rx[i]), 0.0F);
+		// Sagging under its weight: lower and wider, the same volume (see PieceContacts).
+		sagHeight = 1.0F - g.sag[i];
+		sagWidth = 1.0F / (float) Math.sqrt(sagHeight);
 		float sx = g.hx[i] * scale;
 		float sy = g.hy[i] * scale;
 		float sz = g.hz[i] * scale;
@@ -109,7 +115,7 @@ final class GibletRenderer {
 
 		for (int c = 0; c < 8; c++) {
 			CORNERS[c].set((c & 4) != 0 ? sx : -sx, (c & 2) != 0 ? sy : -sy, (c & 1) != 0 ? sz : -sz);
-			ROTATION.transform(CORNERS[c]);
+			sagged(ROTATION.transform(CORNERS[c]));
 		}
 
 		for (int[] face : FACES) {
@@ -125,6 +131,11 @@ final class GibletRenderer {
 						.setNormal(pose, NORMAL.x, NORMAL.y, NORMAL.z);
 			}
 		}
+	}
+
+	/** {@code v}, a point of the turned piece about its middle, lowered and spread as the piece sags. */
+	private static Vector3f sagged(Vector3f v) {
+		return v.mul(sagWidth, sagHeight, sagWidth);
 	}
 
 	/**
@@ -165,7 +176,7 @@ final class GibletRenderer {
 					float v1 = shape.uv(cube, a, max, 3);
 					boolean along = shape.vAlongB(cube, a, max);
 					for (int k = 0; k < 4; k++) {
-						Vector3f p = ROTATION.transform(QUAD[k]);
+						Vector3f p = sagged(ROTATION.transform(QUAD[k]));
 						// Where the corner lies along b and c picks its texel corner: u along c and v along b, or the other way.
 						boolean atB1 = k == 2 || k == (max ? 1 : 3);
 						boolean atC1 = k == 2 || k == (max ? 3 : 1);

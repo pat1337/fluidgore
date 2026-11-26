@@ -303,11 +303,27 @@ when a feature is turned off.
   add-on's jet damage is recognised.
 - `physics/BodySlide` (common): pulls a body hanging over stairs or a ledge towards the drop, on the server for kept
   bodies and on the client for its own and for kept bodies whose fall it leads. `BodyMass`: weight, and so burn time.
+- `dismember/PieceContacts` (client): loose pieces against each other, once a tick after `GorePartManager` and
+  `Giblets` have moved them. Every piece is its drawn box turned to the world's axes; a grid of half-block cells finds
+  the pairs (each once, in the cell where their overlap begins, over the height each passed through that tick). A
+  piece that was above another as the tick began and came down onto it is set on top of it, all of the push its own;
+  other overlaps are pushed apart along the shallowest axis by inverse weight, at most `MOST` a tick. The meeting speed
+  is taken out with the softer piece's restitution (none below `SETTLE`), and friction (wet to dry by
+  `Condition.moisture`) holds back sliding. A piece at rest is a floor (weight 0) unless met hard, and one that came to
+  rest only this tick can still be moved; two at rest inside each other are eased apart (`shove`), the upper lifted,
+  never the lower pushed down. What lies on a piece is flagged `onPiece` and rests there once still. Pieces in water
+  or lava (`inLiquid`) are left out. Weight passes down the heap (`Giblets.carried`) and a scrap sags
+  (`Giblets.sag`, drawn by `GibletRenderer`, kept in `Giblets.bottom`) to what `material/Stiffness` gives its tissue
+  under that stress. `PieceContacts.deepest` is for the game test.
 - `physics/Buoyancy` (common): a body in water. How much of a span is under water, the current's pull, and the lift
   from how bloated it is (`RotClock.swell`, common, so the server can use it): below its weight fresh, above it
   bloated. Used by `Ragdoll.move`, by `Rig` per segment (with water drag, and a body asleep in water staying asleep
   while it floats or lies still on the bottom) and by `KeptBodies` for the server's own bodies. Pieces (`GorePartManager`,
-  `Giblets`) use it too, sinking or floating by `Material.density` (lung and fat under 1, bone 1.5).
+  `Giblets`) use it too, sinking or floating by `Material.density` (lung and fat under 1, bone 1.5). In lava
+  (`inLava`, `LAVA` twice water's density) everything moves at Stokes' settling speed (`settling`, lava's viscosity)
+  towards the depth where it floats, and with the lava's flow (`lavaCurrent`, the game's own push): the same in
+  `Ragdoll`, `Rig` (asleep while its lift balances, `inLava` kept out of the server-following rules like `inWater`),
+  `KeptBodies` and the pieces.
 - `physics/Underwater` (common): a charge in water. Cole's shock wave, the surface cutoff, the gas bubble's radius and
   period, the lung-injury impulse, and the venting share. `Underwater.overpressure` gives the open-air overpressure that
   does the same, so the `Blast` bands (eardrums, lungs, torn, shredded) read it unchanged.

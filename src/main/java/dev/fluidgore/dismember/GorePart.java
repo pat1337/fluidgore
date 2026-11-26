@@ -59,6 +59,10 @@ public final class GorePart {
 	public boolean landed;
 	public boolean resting;
 	public int restTicks;
+	/** Lying on another piece, as the last contacts found it (see {@link PieceContacts}): it may rest there. */
+	public boolean onPiece;
+	/** In water or lava as it last moved: there pieces still pass through each other. */
+	public boolean inLiquid;
 	public int age;
 	public int light;
 	/** For severed heads: the animal's voice for its last moans (null for other parts or when unavailable). */

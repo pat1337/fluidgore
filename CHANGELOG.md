@@ -4,6 +4,18 @@ All notable changes to Fluid Gore are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers roughly follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Lava holds what falls in it. It is twice as dense as flesh and very thick, so a body or a piece floats in it about
+  half under: it settles to that depth where it fell, too slowly to bob, and stays there burning, moving only where the
+  lava flows, on the server too. They used to sink to the bottom of the pool. Demo: `lava`.
+- Loose pieces touch each other. They used to pass through one another; now organs, scraps and limbs push apart by
+  their weight, stop on each other or slide off, and the pieces of a body blown apart settle into a heap that holds
+  (out of water and lava).
+  Wet tissue slides on wet almost freely (0.026), dry grips (0.19), as pleura was measured to. A scrap of soft tissue
+  sags as it lies, under its own weight and what lies on it, by its tissue's measured softness.
+
 ## 4.1.0 - 2026-11-25
 
 ### Added

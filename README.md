@@ -225,6 +225,9 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
   longer and smokier. Water puts it out, and blows knock off the char and break the bones. The bones take the colours sheep bone takes when heated: under the burning
   flesh they go black and dark grey, mottled; a fire that goes on under the bare bones turns them grey and then white,
   and a loose bone in a fire goes brown, black, grey and white as it heats.
+- **Lava.** Lava is twice as dense as flesh and very thick. A body or a piece that falls in floats about half under:
+  it settles to that depth where it fell, slowly, and stays there, going only where the lava flows, burning.
+  Demo: `lava`.
 - **Burning People.** Players have an inside, built at the skin's own pixel size: a layer of fat, the muscles, a
   full skeleton and the organs where they lie. Catch fire and it burns down through them pixel by pixel. Clothes and
   hair go first, then the skin blisters, chars and splits onto fat, muscle and bone. How deep it goes depends on how
@@ -254,6 +257,11 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
   stamp on, cut and cook them like any severed limb. Smaller scraps are bones, gut and flesh.
 - **Identify Remains.** Look at a piece and its name shows over the hotbar ("Cow · right lung", "Sheep · left femur,
   charred"), so the aftermath of a scene can be read.
+- **Pieces touch.** Loose pieces push each other apart by their weight instead of passing through each other: an
+  organ thrown onto another stops on it or slides off, and the pieces of a body blown apart come down into a heap and
+  lie on it. Wet tissue slides on wet tissue almost freely; dried pieces grip. A scrap of soft tissue sags as it lies,
+  lower and wider under its own weight and what lies on it, as far as its tissue gives: a scrap of fat or muscle
+  flattens, hide and bone do not. Whole organs and limbs keep their shape.
 - **Pieces react to where they lie.** Heat goes into a loose piece in real time at the default Burning Speed, through
   what its tissue is made of (from the sheep's data sheet). A fire block is a fire of about 390 kW and a campfire about
   250 kW (Heskestad's flame height from their flames' height over a bed a metre square); in their flames, at 900 °C, a
@@ -605,13 +613,29 @@ generators.
 - A fleece is 8.3 cm deep, the game's fleece at the ewe's scale, as dense as a Merino's mid-side fleece, and insulates
   at 1.5 clo a centimetre, as fleece was measured in still air on a model sheep; on live sheep it was measured at as
   little as 0.6. In flames it burns away from the outside at the heat loose wool gave in a cone calorimeter at the heat
-  reaching it: the peak of the burn, so it goes faster than it would. In flames it takes the rate measured at 75 kW/m2,
-  the most tested, and it does not burn at all under the 25 kW/m2 tested least, so beside a fire it only insulates. The fat under a hide is the sheet's subcutaneous
-  fat spread evenly over a sheep's skin area for its weight, about 6 mm; its inner face takes no heat. Every animal has
+  reaching it: the peak of the burn, so it goes faster than it would. In flames it takes the rate measured at 75
+  kW/m2, the most tested, and it does not burn at all under the 25 kW/m2 tested least, so beside a fire it only
+  insulates. The fat under a hide is the sheet's subcutaneous fat spread evenly over a sheep's skin area for its
+  weight, about 6 mm; its inner face takes no heat. Every animal has
   the sheep's share of bone and a sheep's skin area for its weight. A body takes the heat of still air as a sphere of
   its weight in water would. The whole of a fire's heat counts against a body on it, and Yerman's "at least five
   times" is taken as five. Bare bones in a fire take its colour over the two and a half hours sheep bone was held at
   each heat for the colours, set by hand: the source gives no rate.
+- Pieces touch as the boxes they are drawn in, turned to the world's axes, so a long piece lying across another stands
+  a little off it. How far they bounce off each other is set by hand: no one has measured a loose piece of tissue
+  bounce, nor below what speed they stop bouncing. Their sliding is pleura on pleura (rabbit), wet and blotted dry,
+  for every tissue, and how wet a piece is is its water all through, not its surface's. How soft a tissue is was
+  measured within hours or days of slaughter, nearly all pig, by compression (liver, kidney, muscle, fat),
+  elastography (heart) and indentation (lung, skin): liver, kidney, heart, muscle, fat, deflated lung and skin; the
+  spleen is taken as the liver, and the tissues no one has measured, with bone, horn and wool, do not sag. How fast a
+  scrap sags to its load, and that it is squeezed to no less than 40% of its height, are set by hand. A piece weighs
+  what its drawn box would full of its tissue: a scrap about what it is drawn as, but a whole organ's box takes in its
+  shape and the room round it, so a sheep's liver weighs about 14 kg in a heap, against the 0.495 kg of its sheet. In
+  a heap of more than 24 pieces to a half-block, the pieces past the 24th are not checked against the others and can
+  lie inside them. In water and lava pieces still pass through each other.
+- Lava is a pahoehoe flow's bulk, 2000 kg/m3 with its bubbles, and as thick as smooth pahoehoe, the middle of 600 to
+  1,500 Pa s; it has no crust and flows at the game's own speed for lava in the Overworld, the Nether's too. A body
+  floats in it as it would unburnt, however much of it has burnt away.
 - Burnt bone takes the colour sheep bone had after two and a half hours at the hottest temperature it has reached, in
   the air or buried in sand; how long it was held there does not count. The bones under a body burning on its own fat
   reach 500 °C, from one burning carcass (a dog's, on a wood fire) reported second-hand, and the most sheltered lag

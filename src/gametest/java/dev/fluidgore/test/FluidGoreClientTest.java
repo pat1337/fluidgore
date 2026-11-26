@@ -147,6 +147,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			lying(context, singleplayer.getServer());
 			deadBlast(context, singleplayer.getServer());
 			piecesInWater(context, singleplayer.getServer());
+			lavaFloat(context, singleplayer.getServer());
+			pieceHeap(context, singleplayer.getServer());
 			underwaterBlast(context, singleplayer.getServer());
 			reportedBugs(context, singleplayer.getServer());
 			pieceReactions(context, singleplayer.getServer());
@@ -257,6 +259,8 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			case "lying" -> lying(context, server);
 			case "deadBlast" -> deadBlast(context, server);
 			case "piecesInWater" -> piecesInWater(context, server);
+			case "lavaFloat" -> lavaFloat(context, server);
+			case "pieceHeap" -> pieceHeap(context, server);
 			case "underwaterBlast" -> underwaterBlast(context, server);
 			case "reportedBugs" -> reportedBugs(context, server);
 			case "stairs" -> stairs(context, server);
@@ -1056,6 +1060,131 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		server.runCommand("kill @e[type=!minecraft:player]");
 		server.runCommand("gamerule send_command_feedback true");
 		context.waitTicks(5);
+	}
+
+	/**
+	 * Pieces touch each other: six livers dropped one over another stack into a heap and lie still on it, and a sheep
+	 * blown apart beside them leaves no piece inside another once they have settled.
+	 */
+	private static void pieceHeap(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("tp @a 1150.5 -59 608.5 180 45");
+		context.waitTicks(20);
+		waitForEntityTicking(context, server, 1140, 590, 1160, 612);
+		server.runCommand("fill 1140 -61 590 1160 -61 612 minecraft:stone");
+		server.runCommand("fill 1140 -60 590 1160 -50 612 minecraft:air");
+		context.runOnClient(mc -> {
+			GoreSystems.blood().clear();
+			GoreSystems.dismemberment().clear();
+			GoreSystems.suffering().clear();
+			var g = GoreSystems.dismemberment().giblets();
+			for (int k = 0; k < 6; k++) {
+				g.organ(mc.level, new net.minecraft.world.phys.Vec3(1150.5 + 0.03 * k, -59.5 + 0.4 * k, 604.5), net.minecraft.world.phys.Vec3.ZERO, 0.1F, 0.05F,
+						0.08F, dev.fluidgore.anatomy.Anatomy.Kind.LIVER, "liver", "", net.minecraft.world.entity.EntityTypes.SHEEP, 0x8A0303, 0.0F);
+			}
+		});
+		context.waitTicks(100);
+		context.takeScreenshot("heap_01_livers");
+		double[] heap = context.computeOnClient(mc -> {
+			var g = GoreSystems.dismemberment().giblets();
+			double top = -99.0;
+			int still = 0;
+			for (int i = 0; i < g.count(); i++) {
+				top = Math.max(top, g.y[i]);
+				still += g.resting(i) ? 1 : 0;
+			}
+
+			return new double[] {top, still, g.count(), dev.fluidgore.dismember.PieceContacts.deepest(GoreSystems.dismemberment().parts().parts(), g)};
+		});
+		System.out.println(String.format(java.util.Locale.ROOT, "[FluidGoreTest] heap of livers: top at %.3f, %.0f of %.0f at rest, deepest overlap %.4f", heap[0],
+				heap[1], heap[2], heap[3]));
+		check(heap[0] > -60.0 + 0.2, "the livers did not stack; the highest is at " + heap[0]);
+		check(heap[1] == heap[2], "the heap of livers did not come to rest: " + heap[1] + " of " + heap[2]);
+		check(heap[3] < 0.02, "two livers lie inside each other: " + heap[3]);
+
+		// A sheep blown apart: its pieces come down on each other and settle, none inside another.
+		java.util.UUID ewe = new java.util.UUID(411L << 32 | 412L, 413L << 32 | 414L);
+		server.runCommand("summon minecraft:sheep 1150.5 -60 598.5 {NoAI:1b,Silent:1b,UUID:[I;411,412,413,414]}");
+		context.waitTicks(20);
+		context.runOnClient(mc -> {
+			var sheep = (net.minecraft.world.entity.LivingEntity) mc.level.getEntity(idOf(mc, ewe));
+			if (sheep != null) {
+				GoreSystems.dismemberment().vaporize(GoreSystems.blood(), mc.level, sheep, sheep.position().add(0.2, -0.3, 0.1));
+			}
+		});
+		context.waitTicks(300);
+		context.takeScreenshot("heap_02_sheep_blown_apart");
+		double blown = context.computeOnClient(mc -> dev.fluidgore.dismember.PieceContacts.deepest(GoreSystems.dismemberment().parts().parts(),
+				GoreSystems.dismemberment().giblets()));
+		int pieces = context.computeOnClient(mc -> GoreSystems.dismemberment().parts().parts().size() + GoreSystems.dismemberment().giblets().count());
+		System.out.println(String.format(java.util.Locale.ROOT, "[FluidGoreTest] sheep blown apart: %d pieces, deepest overlap %.4f", pieces, blown));
+		check(pieces > 10, "the blown-apart sheep left too few pieces: " + pieces);
+		check(blown < 0.02, "two pieces of the blown-apart sheep lie inside each other: " + blown);
+		server.runCommand("kill @e[type=!minecraft:player]");
+		cleanAway(context);
+	}
+
+	/**
+	 * Lava: a sheep killed over a pool of lava three blocks deep, with Ragdoll Physics on and the body kept, and a liver
+	 * dropped in beside it. Lava is twice as dense as flesh and very thick: both settle in it about half under and stay
+	 * there burning, the body on the server too. Neither lies on the pool's floor, and the lava is not a floor either.
+	 */
+	private static void lavaFloat(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("tp @a 880.5 -57 8.5 180 35");
+		context.waitTicks(20);
+		server.runCommand("fill 870 -64 -6 890 -55 6 minecraft:stone");
+		server.runCommand("fill 871 -63 -5 889 -61 5 minecraft:lava");
+		server.runCommand("fill 870 -60 -6 890 -50 6 minecraft:air");
+		boolean ragdoll = context.computeOnClient(mc -> GoreConfig.get().articulatedRagdoll);
+		boolean keep = context.computeOnClient(mc -> GoreConfig.get().keepBodies);
+		context.runOnClient(mc -> {
+			GoreConfig.get().articulatedRagdoll = true;
+			GoreConfig.get().keepBodies = true;
+			GoreConfig.get().deathThroes = false;
+			GoreSystems.blood().clear();
+			GoreSystems.dismemberment().clear();
+			GoreSystems.suffering().clear();
+		});
+		java.util.UUID ewe = new java.util.UUID(401L << 32 | 402L, 403L << 32 | 404L);
+		server.runCommand("summon minecraft:sheep 880.5 -58.5 0.5 {NoAI:1b,Silent:1b,Sheared:1b,UUID:[I;401,402,403,404]}");
+		context.waitTicks(10);
+		int id = context.computeOnClient(mc -> idOf(mc, ewe));
+		server.runCommand("damage @e[type=minecraft:sheep,limit=1] 100 minecraft:generic");
+		int[] liver = {-1};
+		context.runOnClient(mc -> liver[0] = GoreSystems.dismemberment().giblets().organ(mc.level, new net.minecraft.world.phys.Vec3(877.5, -59.0, 0.5),
+				net.minecraft.world.phys.Vec3.ZERO, 0.1F, 0.05F, 0.08F, dev.fluidgore.anatomy.Anatomy.Kind.LIVER, "liver", "",
+				net.minecraft.world.entity.EntityTypes.SHEEP, 0x8A0303, 0.0F));
+		context.waitTicks(600);
+		context.takeScreenshot("lava_01_afloat");
+		// A lava source stands 8/9 of its block: the top of the pool is at -61 + 0.889.
+		double surface = -61.0 + 8.0 / 9.0;
+		double[] at = context.computeOnClient(mc -> {
+			var corpse = GoreSystems.suffering().corpse(id);
+			var box = corpse == null ? null : dev.fluidgore.suffer.CorpseStrike.box(corpse);
+			var g = GoreSystems.dismemberment().giblets();
+			return new double[] {box == null ? Double.NaN : box.minY, box == null ? Double.NaN : box.maxY, liver[0] >= 0 && liver[0] < g.count() ? g.y[liver[0]] : Double.NaN,
+					GoreSystems.dismemberment().cremation().burn(id), liver[0] >= 0 && liver[0] < g.count() ? g.condition(liver[0]).charred : -1.0};
+		});
+		double serverY = server.computeOnServer(s -> {
+			Entity e = s.overworld().getEntity(ewe);
+			return e == null ? Double.NaN : e.getY();
+		});
+		System.out.println(String.format(java.util.Locale.ROOT,
+				"[FluidGoreTest] lava: surface %.2f; body from %.2f to %.2f (server %.2f), burnt %.2f; liver at %.2f, charred %.2f", surface, at[0], at[1], serverY,
+				at[3], at[2], at[4]));
+		check(!Double.isNaN(at[0]) && at[0] > surface - (at[1] - at[0]) && at[0] < surface - 0.05, "the sheep in lava does not float in it: " + at[0] + " to " + at[1]);
+		check(!Double.isNaN(serverY) && serverY > -62.0, "the server's sheep sank to the bottom of the lava: " + serverY);
+		check(!Double.isNaN(at[2]) && at[2] > surface - 0.2 && at[2] < surface + 0.04, "the liver in lava does not float in it: " + at[2]);
+		check(at[3] > 0.0F && at[4] > 0.0, "the sheep and the liver in lava are not burning: " + at[3] + ", " + at[4]);
+		server.runCommand("fill 870 -64 -6 890 -61 6 minecraft:stone");
+		server.runCommand("fill 870 -60 -6 890 -55 6 minecraft:air");
+		cleanAway(context);
+		context.runOnClient(mc -> {
+			GoreConfig.get().articulatedRagdoll = ragdoll;
+			GoreConfig.get().keepBodies = keep;
+			GoreConfig.get().deathThroes = true;
+		});
 	}
 
 	/**

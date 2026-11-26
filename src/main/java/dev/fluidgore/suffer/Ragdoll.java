@@ -125,7 +125,14 @@ public final class Ragdoll {
 		// and a current carries it.
 		double tall = Mth.lerp(Math.abs(Mth.sin(roll)), box.getYsize(), box.getXsize());
 		float wet = Buoyancy.submerged(level, x, box.minY, box.minY + tall, z);
-		if (wet > 0.0F) {
+		float molten = wet > 0.0F ? 0.0F : Buoyancy.inLava(level, x, box.minY, box.minY + tall, z);
+		if (molten > 0.0F) {
+			// In lava it settles, too slowly to bob, to where about half of it is under, and goes where the lava flows.
+			Vec3 flow = Buoyancy.lavaCurrent(level, x, box.minY + 0.1, z);
+			vx = flow.x;
+			vy = -Buoyancy.settling(1.0F / lift, molten, tall) / 20.0;
+			vz = flow.z;
+		} else if (wet > 0.0F) {
 			Vec3 current = Buoyancy.current(level, x, box.minY + 0.1, z);
 			vy = (vy - GRAVITY * (1.0F - lift * wet)) * WATER_DRAG;
 			vx = current.x + (vx - current.x) * WATER_DRAG;
