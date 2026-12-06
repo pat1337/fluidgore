@@ -462,6 +462,8 @@ public final class Butchery {
 		piece.organ = part.organ;
 		piece.side = part.side;
 		piece.tissue = part.tissue;
+		// Its share by volume of what the organ weighed.
+		piece.kg = part.kg * OrganModel.volume(blocks) / whole;
 		piece.cuts = part.cuts + 1;
 		piece.event = part.event;
 		piece.eventSource = part.eventSource;
@@ -613,6 +615,8 @@ public final class Butchery {
 		piece.arid = part.arid;
 		piece.light = part.light;
 		piece.rawFaces = raw;
+		// Its share of what it was cut from weighed, by the room of its box in that one's.
+		piece.kg = part.kg * extents.x * extents.y * extents.z / Math.max(1.0E-9F, part.halfExtents.x * part.halfExtents.y * part.halfExtents.z);
 		piece.owner = part.owner;
 		// A cut of whatever it was cut from.
 		piece.label = part.label == null ? null : Component.translatable("fluidgore.organ.cut_of", part.label);

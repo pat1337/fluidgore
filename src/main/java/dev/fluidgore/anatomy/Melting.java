@@ -151,20 +151,23 @@ public final class Melting {
 				burn = level.drawnBurn(burn);
 			}
 
-			return bare <= 0.004F ? null : new Melt(bare, burn,
+			// Its own fire chars the outside of its skin and burns its fleece away well before any of it is gone (Carcass).
+			float wool = cremation.fleece(id);
+			float seared = cremation.seared(id);
+			return bare <= 0.004F && wool <= 0.0F && seared <= 0.0F ? null : new Melt(bare, burn,
 					Math.max(cremation.bone(id), BurntBone.ownFire(level.drawnBurn(alive))), cremation.burning(id), true, seed(entity), EntityFilter.isRotten(entity),
 					Anatomy.Beast.of(entity.getType()), fleece(entity), alive > 0.0F || cremation.burntAlive(id), Anatomy.Detail.MIXED,
-					Anatomy.male(entity.getUUID()), entity.isBaby());
+					Anatomy.male(entity.getUUID()), entity.isBaby(), wool, seared);
 		}
 
 		if (body != null && body.sample) {
 			return new Melt(alive, 0.0F, 0.0F, false, false, body.seed, EntityFilter.isRotten(entity), Anatomy.Beast.of(entity.getType()), fleece(entity), false,
-					body.detail, Anatomy.male(entity.getUUID()), entity.isBaby());
+					body.detail, Anatomy.male(entity.getUUID()), entity.isBaby(), 0.0F, 0.0F);
 		}
 
 		float drawn = level.drawnBurn(alive);
 		return drawn <= 0.004F ? null : new Melt(drawn, drawn, BurntBone.ownFire(drawn), entity.isOnFire(), false, body.seed, EntityFilter.isRotten(entity),
-				Anatomy.Beast.of(entity.getType()), fleece(entity), true, Anatomy.Detail.MIXED, Anatomy.male(entity.getUUID()), entity.isBaby());
+				Anatomy.Beast.of(entity.getType()), fleece(entity), true, Anatomy.Detail.MIXED, Anatomy.male(entity.getUUID()), entity.isBaby(), 0.0F, 0.0F);
 	}
 
 	/** For tests and demos: {@code entity} has burnt this far, whatever its health. */

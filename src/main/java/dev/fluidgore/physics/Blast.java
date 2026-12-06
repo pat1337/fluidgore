@@ -72,7 +72,7 @@ public final class Blast {
 	 */
 	public static final double TNT_BLOCK_KG = 8.0;
 	/** Soft tissue's density, kg/m^3, for how hard a blast throws a piece of it. */
-	private static final double FLESH_DENSITY = 1050.0;
+	public static final double FLESH_DENSITY = 1050.0;
 
 	/**
 	 * The real charge, kg of TNT, of a vanilla explosion of {@code power} (its radius: TNT 4, a creeper 3, a charged

@@ -61,8 +61,21 @@ public final class GorePart {
 	public int restTicks;
 	/** Lying on another piece, as the last contacts found it (see {@link PieceContacts}): it may rest there. */
 	public boolean onPiece;
-	/** In water or lava as it last moved: there pieces still pass through each other. */
+	/** In water or lava as it last moved (see {@link PieceContacts}). */
 	public boolean inLiquid;
+	/**
+	 * What it weighs, kilograms, where its animal's data sheet weighs it: an organ's share of its part of the sheet, a
+	 * severed limb's pieces together, a portion's share of what it was cut from. NaN where no sheet does (see
+	 * {@link #kilograms}).
+	 */
+	public float kg = Float.NaN;
+	/**
+	 * For an organ of soft tissue: how far it sags lying still, the share of its height it has lost under its own weight
+	 * and what lies on it (see {@link dev.fluidgore.material.Stiffness}), its bottom where it lay; and the kilograms
+	 * lying on it.
+	 */
+	public float sag;
+	public float carried;
 	public int age;
 	public int light;
 	/** For severed heads: the animal's voice for its last moans (null for other parts or when unavailable). */
@@ -154,6 +167,23 @@ public final class GorePart {
 	/** What it is made of, for heat: an organ's own tissue, a skeleton's bone, or meat under skin (a limb, a joint, a diced piece). */
 	public Material material() {
 		return tissue != null ? Material.of(tissue) : bone() ? Material.BONE : Material.MUSCLE;
+	}
+
+	/** What it weighs, kilograms: what its animal's data sheet gives it, or else its drawn box full of its tissue. */
+	public float kilograms() {
+		return Float.isNaN(kg) ? material().boxKg(halfExtents.x, halfExtents.y, halfExtents.z) : Math.max(1.0E-3F, kg);
+	}
+
+	/** Half its height as it is turned now, blocks: its box's reach up and down from its middle. */
+	public float halfHeight() {
+		Vector3f axis = new Vector3f();
+		float h = 0.0F;
+		for (int k = 0; k < 3; k++) {
+			axis.set(k == 0 ? halfExtents.x : 0.0F, k == 1 ? halfExtents.y : 0.0F, k == 2 ? halfExtents.z : 0.0F);
+			h += Math.abs(rotation.transform(axis).y);
+		}
+
+		return h;
 	}
 
 	/** Thinnest side, in model pixels: how far heat has to go to get through it. */

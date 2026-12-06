@@ -108,6 +108,19 @@ public record Material(String name, float water, float fuel, float ignites, floa
 	}
 
 	/**
+	 * What a box of it weighs, kilograms, from its half sides in blocks (a block is a metre): its volume times its
+	 * density. What a loose piece weighs when no data sheet weighs it.
+	 */
+	public float boxKg(float hx, float hy, float hz) {
+		return Math.max(1.0E-3F, density * 1000.0F * 8.0F * hx * hy * hz);
+	}
+
+	/** How much of its weight it still bears down with under water, 0..1: its weight less the water's it displaces. */
+	public float inWater() {
+		return Math.max(0.0F, 1.0F - 1.0F / density);
+	}
+
+	/**
 	 * Half its thickness in metres for heat to work through, from {@code pixels} of the model (a block is a metre, a
 	 * pixel a sixteenth of it); a piece of skin is the ewe's skin, however thick it is drawn (the sheep's sheet).
 	 */

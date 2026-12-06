@@ -176,6 +176,158 @@ public final class SheepSheet {
 	}
 
 	/**
+	 * What the parts the anatomy tables draw weigh together, kilograms: what the loose pieces of a whole grown animal add
+	 * up to. The rest of the live weight is in no piece (see the sheet's page for which parts).
+	 */
+	public static final float DRAWN_KG = 36.12701F;
+
+	/**
+	 * What one cubic unit of a named piece of an anatomy table weighs, kilograms, the table's own units ("trunk", "leg"
+	 * or "head", then the piece's name): the weight of the part of the sheet the piece belongs to, shared among all
+	 * the pieces of that part by the room each is drawn with. So a piece weighs its share of what the part was
+	 * weighed at, and the pieces of a part add up to it. NaN for a piece of a part outside the live weight.
+	 */
+	public static float cubeKg(String table, String name) {
+		return switch (table + "/" + name) {
+			case "head/brainstem" -> 0.012151885F;
+			case "head/cerebellum" -> 0.012151885F;
+			case "head/cerebrum" -> 0.014296799F;
+			case "head/cheekbone" -> 0.0077662333F;
+			case "head/cranium" -> 0.007943925F;
+			case "head/eye" -> 0.015882587F;
+			case "head/eye_socket" -> 0.010982878F;
+			case "head/jawbone" -> 0.009355789F;
+			case "head/larynx" -> 0.0064655053F;
+			case "head/lower_molars" -> 0.014269483F;
+			case "head/masseter" -> 0.0071006906F;
+			case "head/nasal_bone" -> 0.015233177F;
+			case "head/other_muscle" -> 0.0117299855F;
+			case "head/salivary_gland" -> 0.0064655053F;
+			case "head/skin" -> 0.008645251F;
+			case "head/subcutaneous_fat" -> 0.007892976F;
+			case "head/temporalis" -> 0.008595846F;
+			case "head/thyroid" -> 0.02940294F;
+			case "head/tongue" -> 0.008948725F;
+			case "head/upper_jaw" -> 0.014269483F;
+			case "head/upper_molars" -> 0.014269483F;
+			case "leg/achilles_tendon" -> 0.016128004F;
+			case "leg/cannon_bone" -> 0.04000548F;
+			case "leg/dewclaws" -> 0.04000548F;
+			case "leg/external_oblique" -> 1.9806458E-4F;
+			case "leg/femur" -> 0.008075313F;
+			case "leg/fetlock" -> 0.04000548F;
+			case "leg/flexor_tendon" -> 0.04000548F;
+			case "leg/forearm_extensors" -> 0.028389376F;
+			case "leg/forearm_flexors" -> 0.02063894F;
+			case "leg/gastrocnemius" -> 0.016128004F;
+			case "leg/hock_tarsus" -> 0.014447273F;
+			case "leg/hoof" -> 0.04000548F;
+			case "leg/humerus" -> 0.0067398967F;
+			case "leg/internal_oblique" -> 1.3776691E-4F;
+			case "leg/knee_carpus" -> 0.006798478F;
+			case "leg/other_muscle" -> 9.70675E-5F;
+			case "leg/pastern" -> 0.04000548F;
+			case "leg/point_of_elbow" -> 0.006798478F;
+			case "leg/point_of_hock" -> 0.014447273F;
+			case "leg/radius" -> 0.006798478F;
+			case "leg/sesamoid" -> 0.04000548F;
+			case "leg/shank_extensors" -> 0.12469294F;
+			case "leg/skin" -> 0.0014011018F;
+			case "leg/subcutaneous_fat" -> 0.00222946F;
+			case "leg/tibia" -> 0.007576366F;
+			case "leg/transversus_abdominis" -> 2.851668E-4F;
+			case "leg/ulna" -> 0.006798478F;
+			case "trunk/abomasum" -> 0.011008987F;
+			case "trunk/adductor" -> 0.079522006F;
+			case "trunk/adrenal_gland" -> 0.057385933F;
+			case "trunk/aorta" -> 0.057385933F;
+			case "trunk/biceps_femoris" -> 0.09752081F;
+			case "trunk/bladder" -> 0.057385933F;
+			case "trunk/breastbone" -> 0.024409333F;
+			case "trunk/brisket_fat" -> 0.017762152F;
+			case "trunk/caecum" -> 0.017462017F;
+			case "trunk/cervix" -> 0.057385933F;
+			case "trunk/colon" -> 0.017462017F;
+			case "trunk/cutaneous_trunci" -> 0.018163182F;
+			case "trunk/deep_pectoral" -> 0.12627071F;
+			case "trunk/diaphragm" -> 0.057385933F;
+			case "trunk/esophagus" -> 0.02433007F;
+			case "trunk/external_oblique" -> 0.0015779844F;
+			case "trunk/femur" -> 0.06433618F;
+			case "trunk/forearm_flexors" -> 0.16443086F;
+			case "trunk/gluteus_medius" -> 0.051306117F;
+			case "trunk/heart" -> 0.014210044F;
+			case "trunk/hip_bone" -> 0.020550052F;
+			case "trunk/hip_socket" -> 0.020550052F;
+			case "trunk/humerus" -> 0.053696893F;
+			case "trunk/infraspinatus" -> 0.26412293F;
+			case "trunk/intercostals" -> 0.0038758551F;
+			case "trunk/internal_oblique" -> 0.0010975917F;
+			case "trunk/kidney" -> 0.06875447F;
+			case "trunk/kidney_fat" -> 1.7562876F;
+			case "trunk/kneecap" -> 0.039454028F;
+			case "trunk/latissimus_dorsi" -> 0.0035153048F;
+			case "trunk/liver" -> 0.033458333F;
+			case "trunk/longissimus" -> 0.044515643F;
+			case "trunk/lumbar_spine" -> 0.018533332F;
+			case "trunk/lung" -> 0.003140438F;
+			case "trunk/mesentery" -> 0.38999513F;
+			case "trunk/neck_spine" -> 0.024409333F;
+			case "trunk/omasum" -> 0.021381624F;
+			case "trunk/omentum" -> 0.15799926F;
+			case "trunk/other_muscle" -> 7.733387E-4F;
+			case "trunk/ovary" -> 0.057385933F;
+			case "trunk/oviduct" -> 0.057385933F;
+			case "trunk/pancreas" -> 0.03225646F;
+			case "trunk/pin_bone" -> 0.020550052F;
+			case "trunk/point_of_elbow" -> 0.05416361F;
+			case "trunk/psoas" -> 0.06324156F;
+			case "trunk/pubic_bone" -> 0.020550052F;
+			case "trunk/quadriceps" -> 0.48041654F;
+			case "trunk/rectus_abdominis" -> 0.00849586F;
+			case "trunk/reticulum" -> 0.0035202592F;
+			case "trunk/rib" -> 0.024409333F;
+			case "trunk/rumen" -> 0.0035202592F;
+			case "trunk/sacrum" -> 0.020550052F;
+			case "trunk/semimembranosus" -> 0.18588124F;
+			case "trunk/semitendinosus" -> 0.30795094F;
+			case "trunk/serratus_ventralis" -> 0.03996995F;
+			case "trunk/shoulder_blade" -> 0.011273122F;
+			case "trunk/shoulder_joint" -> 0.011273122F;
+			case "trunk/skin" -> 0.011162606F;
+			case "trunk/small_intestine" -> 0.022560392F;
+			case "trunk/spinal_cord" -> 0.057385933F;
+			case "trunk/spinalis" -> 0.05446109F;
+			case "trunk/spiral_colon" -> 0.017462017F;
+			case "trunk/spleen" -> 0.025872258F;
+			case "trunk/sternocephalicus" -> 7.733387E-4F;
+			case "trunk/subcutaneous_fat" -> 0.017762152F;
+			case "trunk/subscapularis" -> 0.047264405F;
+			case "trunk/superficial_pectoral" -> 0.043142818F;
+			case "trunk/supraspinatus" -> 0.111350924F;
+			case "trunk/tail_vertebrae" -> 0.057385933F;
+			case "trunk/tailhead_fat" -> 0.017762152F;
+			case "trunk/teat" -> 0.011162606F;
+			case "trunk/thoracic_spine" -> 0.024409333F;
+			case "trunk/thymus" -> 0.057385933F;
+			case "trunk/tibia" -> 0.060361058F;
+			case "trunk/transversus_abdominis" -> 0.0022719298F;
+			case "trunk/triceps" -> 0.07538399F;
+			case "trunk/udder" -> 0.16913983F;
+			case "trunk/ureter" -> 0.057385933F;
+			case "trunk/urethra" -> 0.057385933F;
+			case "trunk/uterus" -> 0.057385933F;
+			case "trunk/vagina" -> 0.057385933F;
+			case "trunk/vena_cava" -> 0.057385933F;
+			case "trunk/vulva" -> 0.011162606F;
+			case "trunk/windpipe" -> 0.018293867F;
+			case "trunk/withers" -> 0.024409333F;
+			case "trunk/xiphoid" -> 0.024409333F;
+			default -> Float.NaN;
+		};
+	}
+
+	/**
 	 * The temperatures of {@link #BONE_IN_AIR} and {@link #BONE_UNDER_COVER}, degrees C.
 	 * Nicholson (1991), Tables 4:11 and 4:12: sheep bone heated for two and a half hours.
 	 */

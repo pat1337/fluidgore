@@ -190,19 +190,41 @@ public final class Dismemberment {
 	}
 
 	/**
-	 * A blast of {@code tntKg} at {@code from} tore {@code entity} apart ({@code seen}: how much of it the blast could
-	 * see). A body with an anatomy (a person, a sheep, a pig, a cow) comes apart into its own bones and organs, each
-	 * thrown by the blast where it lay (see {@link Viscera}), with scraps of muscle, fat and hide; anything else into
-	 * pieces of every tissue in their real proportions.
+	 * A blast of {@code tntKg} at {@code from} close enough to tear {@code entity} apart ({@code seen}: how much of it the
+	 * blast could see). What each part of it becomes goes by what that part took ({@link Viscera#taken}): the near side
+	 * of a body takes many times what the far side does, which the body shields. If even the far side of the trunk took
+	 * enough to shred it, the body is gone: a body with an anatomy (a person, a sheep, a pig, a cow) comes apart into its
+	 * own bones and organs, each thrown by the blast where it lay (see {@link Viscera}), with scraps of muscle, fat and
+	 * hide, and any limb whose far side held is torn off whole and thrown; anything else into pieces of every tissue in
+	 * their real proportions. If the far side of the trunk held, what is left of it stays a carcass, torn open and its
+	 * limbs torn off or blown apart as {@link #tear} says. Returns true if the whole body went.
 	 */
-	public void vaporize(BloodWorld blood, ClientLevel level, LivingEntity entity, Vec3 from, double tntKg, float seen) {
+	public boolean vaporize(BloodWorld blood, ClientLevel level, LivingEntity entity, Vec3 from, double tntKg, float seen) {
 		if (vaporized.contains(entity.getId())) {
-			return;
+			return true;
+		}
+
+		Viscera.Taken taken = Viscera.taken(entity, missingMask(entity.getId()), from, tntKg, seen);
+		if (taken != null && taken.trunkLeast() < Blast.SHRED_KPA) {
+			tear(blood, level, entity, from, 1.0F, tntKg, seen);
+			Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(entity),
+					String.format(java.util.Locale.ROOT, "far side of the trunk held at %.0f kPa", taken.trunkLeast()));
+			return false;
 		}
 
 		// The body bursts over everything standing round it.
 		if (Flesh.of(entity).bleeds()) {
 			wool.blast(level, entity, entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0), 4.0, EntityFilter.bloodColor(entity));
+		}
+
+		if (taken != null) {
+			// A limb whose far side held comes off whole: it is thrown as one piece, not broken up into its bones.
+			for (BodyPart part : remaining(entity)) {
+				int k = part.ordinal();
+				if (taken.most()[k] > 0.0F && taken.least()[k] < Blast.SHRED_KPA) {
+					tearOff(blood, level, entity, part, taken.most()[k], from, tntKg, seen);
+				}
+			}
 		}
 
 		float burnt = burns.charOf(entity.getId());
@@ -228,6 +250,43 @@ public final class Dismemberment {
 		if (GoreConfig.get().goreSounds) {
 			BloodEmitter.burstSound(level, centre, 1.0F);
 		}
+
+		return true;
+	}
+
+	/**
+	 * Tears {@code part} off {@code entity} whole and throws it away from the blast of {@code tntKg} at {@code from}, at
+	 * the speed the blast's push gives its weight: the impulse where it lies on the side it turns to the blast (a tumbling
+	 * piece's, a quarter of its surface) over its kilograms (see {@link Blast#throwSpeed}). A heavy haunch goes a few
+	 * metres a second, a hoof many times that. {@code kPa} is the most any bone of it took.
+	 */
+	private @Nullable GorePart tearOff(BloodWorld blood, ClientLevel level, LivingEntity entity, BodyPart part, float kPa, Vec3 from, double tntKg, float seen) {
+		Vec3 out = entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0).subtract(from);
+		Vec3 flat = new Vec3(out.x, 0.0, out.z);
+		Vec3 away = flat.lengthSqr() > 1.0E-6 ? flat.normalize().yRot((float) (RANDOM.nextGaussian() * 0.35)) : null;
+		GorePart limb = sever(blood, level, entity, part, away, entity::position, Float.NaN, 0.0F, 1.0);
+		if (limb == null) {
+			return null;
+		}
+
+		Vec3 at = new Vec3(limb.x, limb.y, limb.z);
+		Vec3 line = at.subtract(from);
+		double metres = line.length();
+		Vector3f h = limb.halfExtents;
+		double area = 2.0 * (h.x * h.y + h.y * h.z + h.x * h.z);
+		// Its depth along the blast's path, as a slab of flesh of its weight over the side it turns to the blast.
+		double depth = limb.kilograms() / (Blast.FLESH_DENSITY * area);
+		double speed = Math.min(Viscera.FASTEST, Events.throwSpeed(level, at, metres, tntKg, depth) * Blast.covered(1.0F, seen) * (0.8 + 0.4 * RANDOM.nextDouble()) / 20.0);
+		Vec3 dir = metres > 1.0E-3 ? line.scale(1.0 / metres) : new Vec3(0.0, 1.0, 0.0);
+		// A blast off the ground throws up as well as out.
+		dir = dir.add(RANDOM.nextGaussian() * 0.12, 0.25 + RANDOM.nextDouble() * 0.2, RANDOM.nextGaussian() * 0.12).normalize();
+		limb.vx = dir.x * speed;
+		limb.vy = dir.y * speed;
+		limb.vz = dir.z * speed;
+		limb.spinSpeed = (float) Math.min(1.2, (0.2 + RANDOM.nextDouble() * 0.35) * Math.sqrt(speed * 20.0 / 2.5));
+		Events.record(Events.Channel.PRESSURE, -1, Events.Effect.IMPULSE, Events.piece(limb.key),
+				String.format(java.util.Locale.ROOT, "%s torn off by %.0f kPa, thrown at %.1f m/s", part, kPa, speed * 20.0));
+		return limb;
 	}
 
 	/** A bird caught in a blast: a cloud of feathers blown out, half of them bloody, that snows down for seconds after. */
@@ -274,7 +333,10 @@ public final class Dismemberment {
 		}
 
 		if (anatomy) {
-			// The limbs that took enough to tear them off, worst first; at least the worst, since the body is torn.
+			// What each limb took, the near side more and the far side shielded by the body: one that took enough on its
+			// far side to shred it is blown apart into its bones and organs; one that took enough to tear it is torn off
+			// whole and thrown. The worst comes off at least, since the body is torn.
+			Viscera.Taken taken = Viscera.taken(entity, missingBefore, from, tntKg, seen);
 			List<BodyPart> torn = new ArrayList<>();
 			for (BodyPart part : remaining(entity)) {
 				if (limbs[part.ordinal()] >= Blast.TEAR_KPA) {
@@ -296,13 +358,16 @@ public final class Dismemberment {
 				}
 			}
 
+			float sear = burns.charOf(entity.getId());
 			for (BodyPart part : torn) {
-				Vec3 away = flat == null ? null : flat.yRot((float) (RANDOM.nextGaussian() * 0.35));
-				// Thrown by the push of the blast on it: the harder it was hit, the further.
-				float hit = (float) Math.log(Math.max(1.0F, limbs[part.ordinal()]) / Blast.TEAR_KPA);
-				GorePart limb = sever(blood, level, entity, part, away, entity::position, Float.NaN, 0.0F, 2.5 + 2.5 * Mth.clamp(hit, 0.0F, 1.5F));
-				Events.record(Events.Channel.PRESSURE, -1, Events.Effect.IMPULSE, limb != null ? Events.piece(limb.key) : Events.body(entity),
-						String.format(java.util.Locale.ROOT, "%s torn off by %.0f kPa", part, limbs[part.ordinal()]));
+				if (taken != null && taken.least()[part.ordinal()] >= Blast.SHRED_KPA) {
+					Viscera.blowPart(level, blood, giblets, entity, missingMask(entity.getId()), part, from, tntKg, seen, sear);
+					missing.put(entity.getId(), missing.get(entity.getId()) | part.bit());
+					Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(entity),
+							String.format(java.util.Locale.ROOT, "%s blown apart by %.0f kPa", part, taken.least()[part.ordinal()]));
+				} else {
+					tearOff(blood, level, entity, part, limbs[part.ordinal()], from, tntKg, seen);
+				}
 			}
 
 			// The belly wall facing the charge bursts: what took more than it could bear is blown out of it.
@@ -631,6 +696,7 @@ public final class Dismemberment {
 		part.eventSource = Events.source();
 		part.owner = entity.getType();
 		part.label = GorePart.named(part.owner, limbName(model, bodyPart));
+		part.kg = Viscera.kg(entity, bodyPart);
 		part.wounds = pieceWounds;
 		part.coat = wool.piece(entity, bodyPart);
 		// What it wore over it: a sheep's wool in the sheep's colour under any armour.

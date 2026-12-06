@@ -34,7 +34,7 @@ public final class Demos {
 	/** Fluid Gore's own demos. */
 	private static final List<Demo> OWN = List.of(
 			new Demo("heap", "4.2.0", "Pieces touch: a ewe's organs, taken out whole and dropped one over another, land on each other and lie in a heap instead of falling through each other; a ewe blown apart beside them comes down in pieces that land on each other and settle", false, Demos::heap),
-			new Demo("lava", "4.2.0", "A pool of lava, a shorn ewe and one in full wool killed over it, and a ewe's liver dropped in: lava is twice as dense as flesh and very thick, so they settle about half under where they fell and stay there, burning", true, Demos::lava),
+			new Demo("lava", "4.2.0", "A pool of lava, a shorn ewe and one in full wool killed over it, and a ewe's liver, lungs, heart and spleen dropped in at one spot: lava is twice as dense as flesh and very thick, so they settle about half under and stay there, burning, the organs side by side", true, Demos::lava),
 			new Demo("heat", "4.1.0", "Heat in real time: a shorn ewe's liver taken out and cut in three. One piece goes onto a lit campfire, one a metre beside it, one two metres off. For half a minute, at real time, the piece in the flames chars black and catches while its inside stays cold and wet, and the one a metre off warms; then the scene runs a hundred times faster, an hour in a minute: the piece in the flames is hot through and drying at its middle, and the others cook on their surfaces as far as the fire's radiant heat reaches them", false, Demos::heat),
 			new Demo("levels", "4.1.0", "One wound at each Gore Level: a shorn ewe is cut three times in the left flank, as deep as the rumen. The wound stays what it is while the Gore Level is turned down and up again; only how deep into it your screen draws changes. Your own level comes back when the demo ends. Look close at the cut", false, Demos::levels),
 			new Demo("spatter", "4.1.0", "Spatter and prints: a pig killed with a sword in front of a stone wall. The drops that flew straight at the wall leave round stains and the ones that came across it stains drawn out the way they flew; from the bigger ones blood runs on down the wall and stops in a bead, or reaches the floor and pools there. Then a pig standing in a pool is struck and bolts, leaving the prints of its cloven hooves, each fainter than the last. Walk through the pool to leave your own", true, Demos::spatter),
@@ -981,11 +981,13 @@ public final class Demos {
 		s.client(mc -> {
 			LivingEntity donor = st.find(mc.level, EntityTypes.SHEEP, -3.8, 0, 2.5);
 			if (donor != null) {
-				Viscera.lift(mc.level, GoreSystems.dismemberment().giblets(), donor, java.util.Set.of("liver"), new Vec3(0.0, 0.3, 0.0));
+				Viscera.lift(mc.level, GoreSystems.dismemberment().giblets(), donor, java.util.Set.of("liver", "lung", "heart", "spleen"),
+						new Vec3(0.0, 0.3, 0.0));
 			}
 		}).pause(20);
 		s.hold("minecraft:iron_sword").hit("fgd_lava_shorn", 100.0F).hit("fgd_lava_wool", 100.0F).pause(5);
-		s.client(mc -> spread("liver", st.at(0.1, 0.5, 4.6))).pause(60);
+		s.client(mc -> pile(st.at(0.1, 0.5, 4.6), "liver", "lung", "heart", "spleen")).pause(60);
+		s.say("A ewe's liver, lungs, heart and spleen dropped in at one spot part and float side by side").pause(60);
 		s.say("Lava is twice as dense as flesh, so they float; it is so thick they do not bob, but settle about half under where they fell")
 				.pause(160);
 		s.client(mc -> DemoPlayer.speed(100)).say("A hundred times faster: they char and burn where they float")
@@ -1091,7 +1093,7 @@ public final class Demos {
 		java.util.List<String> wanted = java.util.List.of(names);
 		java.util.List<GorePart> pieces = new java.util.ArrayList<>();
 		for (GorePart p : GoreSystems.dismemberment().parts().parts()) {
-			if (wanted.contains(p.organ) && p.owner == EntityTypes.SHEEP && !p.shattered && !p.held) {
+			if (p.organ != null && wanted.contains(p.organ) && p.owner == EntityTypes.SHEEP && !p.shattered && !p.held) {
 				pieces.add(p);
 			}
 		}

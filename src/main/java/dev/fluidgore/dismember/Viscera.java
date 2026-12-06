@@ -50,7 +50,7 @@ public final class Viscera {
 	/** Where the model's origin is, above the entity's feet, in blocks (see Dismemberment). */
 	private static final float MODEL_Y_OFFSET = 1.501F;
 	/** The fastest a piece is thrown, blocks a tick: faster ones are gone before they can be seen. */
-	private static final double FASTEST = 1.6;
+	static final double FASTEST = 1.6;
 	/** How much of the overpressure the body lets through to the far side of itself. */
 	private static final float SHIELDED = 0.4F;
 	private static final RandomSource RANDOM = Fate.stream("viscera");
@@ -70,9 +70,12 @@ public final class Viscera {
 	 *
 	 * @param part the limb or head it is in, or null for the trunk
 	 * @param side "left" or "right" for one of a pair (a lung, a limb's bones), empty for an organ there is one of
+	 * @param kg what it weighs by the animal's data sheet ({@link Anatomy#kg}; a young animal's, its share of the grown
+	 *     one's), or NaN where no sheet weighs it
 	 */
 	public record Organ(Anatomy.Kind kind, String name, String side, Vec3 at, float hx, float hy, float hz, @Nullable BodyPart part,
-			Anatomy.@Nullable Shape shape, float pitch, float yaw, Anatomy.@Nullable Shape modelShape, float[] box, Quaternionf rotation, float scale) {
+			Anatomy.@Nullable Shape shape, float pitch, float yaw, Anatomy.@Nullable Shape modelShape, float[] box, Quaternionf rotation, float scale,
+			float kg) {
 		/** Its smallest depth, in blocks (metres): how much of it the blast has to move. */
 		public float thickness() {
 			return 2.0F * Math.min(hx, Math.min(hy, hz));
@@ -169,6 +172,7 @@ public final class Viscera {
 		Quaternionf flip = new Quaternionf().rotationZ(Mth.PI);
 		Quaternionf rotation = new Quaternionf(facing).rotateZ(lie.roll()).mul(flip).mul(ModelParts.chainRotation(root, part))
 				.mul(new Quaternionf(flip).conjugate());
+		float grown = entity.isBaby() ? dev.fluidgore.physics.BodyMass.YOUNG : 1.0F;
 		for (int k = 0; k < pieces.length; k++) {
 			Piece piece = pieces[k];
 			if (shorn && piece.kind() == Anatomy.Kind.WOOL) {
@@ -204,7 +208,8 @@ public final class Viscera {
 			String side = bodyPart != null && bodyPart != BodyPart.HEAD ? left ? "left" : "right" : Anatomy.paired(table, piece.name()) ? piece.side() : "";
 			organs.add(new Organ(piece.kind(), piece.name(), side, at, (hi[0] - lo[0]) / 32.0F * scale, (hi[1] - lo[1]) / 32.0F * scale,
 					(hi[2] - lo[2]) / 32.0F * scale, bodyPart, shapes[k] != null ? shapes[k].mirrored(mirror) : null, pitch, yaw,
-					shapes[k] != null ? shapes[k].mirrored(fitMirror) : null, new float[] {lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]}, rotation, scale));
+					shapes[k] != null ? shapes[k].mirrored(fitMirror) : null, new float[] {lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]}, rotation, scale,
+					Anatomy.kg(table, k) * grown));
 		}
 	}
 
@@ -216,37 +221,128 @@ public final class Viscera {
 	 */
 	public static int blow(ClientLevel level, BloodWorld blood, Giblets giblets, LivingEntity entity, int missing, Vec3 from, double tntKg, float seen, float kPa,
 			float sear) {
+		return blow(level, blood, giblets, entity, missing, from, tntKg, seen, kPa, sear, organ -> true);
+	}
+
+	/**
+	 * As {@link #blow}, but only the bones and organs of {@code part} (the trunk's, for null): a limb the blast took
+	 * enough on to break up comes apart into them, the rest of the body staying as it is.
+	 */
+	public static int blowPart(ClientLevel level, BloodWorld blood, Giblets giblets, LivingEntity entity, int missing, @Nullable BodyPart part, Vec3 from,
+			double tntKg, float seen, float sear) {
+		return blow(level, blood, giblets, entity, missing, from, tntKg, seen, 0.0F, sear, organ -> organ.part() == part);
+	}
+
+	/**
+	 * What each part of {@code entity} took from a blast of {@code tntKg} at {@code from}, as {@link #blow} counts it on
+	 * each of its pieces (the near side more, the far side shielded by the body): the least and the most any piece of it
+	 * took, kPa, by {@link BodyPart#ordinal}, and the trunk's at {@code BodyPart.values().length}. Null for a body with
+	 * no anatomy. A part lost already, or with no pieces, has 0 for both.
+	 */
+	public static @Nullable Taken taken(LivingEntity entity, int missing, Vec3 from, double tntKg, float seen) {
+		List<Organ> organs = of(entity, missing);
+		if (organs.isEmpty()) {
+			return null;
+		}
+
+		int trunk = BodyPart.values().length;
+		float[] least = new float[trunk + 1];
+		float[] most = new float[trunk + 1];
+		java.util.Arrays.fill(least, Float.MAX_VALUE);
+		Shield shield = new Shield(entity, from);
+		for (Organ organ : organs) {
+			float own = shield.own(entity.level(), organ, from, tntKg, seen);
+			int k = organ.part() == null ? trunk : organ.part().ordinal();
+			least[k] = Math.min(least[k], own);
+			most[k] = Math.max(most[k], own);
+		}
+
+		for (int k = 0; k <= trunk; k++) {
+			if (least[k] == Float.MAX_VALUE) {
+				least[k] = 0.0F;
+			}
+		}
+
+		return new Taken(least, most);
+	}
+
+	/** What each part of a body took from a blast (see {@link #taken}). */
+	public record Taken(float[] least, float[] most) {
+		/** The least any piece of the trunk took. */
+		public float trunkLeast() {
+			return least[BodyPart.values().length];
+		}
+	}
+
+	/** How a body stands to a blast: the far side of it takes a fraction of what the near side does. */
+	private static final class Shield {
+		final Vec3 centre;
+		final Vec3 through;
+		final double half;
+		/** Its weight, for what its lungs can bear under water (see Underwater). */
+		final double kg;
+
+		Shield(LivingEntity entity, Vec3 from) {
+			centre = entity.getBoundingBox().getCenter();
+			Vec3 line = centre.subtract(from);
+			through = line.lengthSqr() > 1.0E-6 ? line.normalize() : new Vec3(0.0, 1.0, 0.0);
+			half = Math.max(0.2, entity.getBbWidth() * 0.5);
+			kg = dev.fluidgore.physics.BodyMass.kilograms(entity);
+		}
+
+		/** The share of the blast that reaches {@code organ}: all of it on the near side, {@link #SHIELDED} on the far. */
+		float share(Organ organ) {
+			float behind = (float) Mth.clamp(organ.at().subtract(centre).dot(through) / half, -1.0, 1.0);
+			return Mth.lerp((behind + 1.0F) * 0.5F, 1.0F, SHIELDED);
+		}
+
+		/** The overpressure on {@code organ} where it lies, kPa, with the cover and the body's own shielding. */
+		float own(net.minecraft.world.level.Level level, Organ organ, Vec3 from, double tntKg, float seen) {
+			return Blast.covered(Events.overpressure(level, organ.at(), organ.at().distanceTo(from), tntKg, 1.0E7, kg), seen) * share(organ);
+		}
+	}
+
+	private static int blow(ClientLevel level, BloodWorld blood, Giblets giblets, LivingEntity entity, int missing, Vec3 from, double tntKg, float seen, float kPa,
+			float sear, java.util.function.Predicate<Organ> which) {
 		List<Organ> organs = of(entity, missing);
 		if (organs.isEmpty()) {
 			return 0;
 		}
 
-		Vec3 centre = entity.getBoundingBox().getCenter();
-		Vec3 through = centre.subtract(from);
-		through = through.lengthSqr() > 1.0E-6 ? through.normalize() : new Vec3(0.0, 1.0, 0.0);
-		double half = Math.max(0.2, entity.getBbWidth() * 0.5);
-		// Its weight, for what its lungs can bear under water (see Underwater).
-		double kg = dev.fluidgore.physics.BodyMass.kilograms(entity);
+		Shield body = new Shield(entity, from);
 		int rgb = EntityFilter.bloodColor(entity);
 		int thrown = 0;
+		List<Torn> walls = new ArrayList<>();
 		for (Organ organ : organs) {
+			if (!which.test(organ)) {
+				continue;
+			}
+
 			Vec3 out = organ.at().subtract(from);
 			double metres = out.length();
 			// The body shields what is behind it: the far side takes a fraction of what the near side does.
-			float behind = (float) Mth.clamp(organ.at().subtract(centre).dot(through) / half, -1.0, 1.0);
-			float shield = Mth.lerp((behind + 1.0F) * 0.5F, 1.0F, SHIELDED);
-			float own = Blast.covered(Events.overpressure(level, organ.at(), metres, tntKg, 1.0E7, kg), seen) * shield;
+			float shield = body.share(organ);
+			float own = body.own(level, organ, from, tntKg, seen);
 			if (own < kPa) {
 				continue;
 			}
 
 			Vec3 dir = metres > 1.0E-3 ? out.scale(1.0 / metres) : new Vec3(RANDOM.nextGaussian(), 1.0, RANDOM.nextGaussian()).normalize();
-			double speed = Math.min(FASTEST, Events.throwSpeed(level, organ.at(), metres, tntKg, organ.thickness()) * shield * (0.8 + 0.4 * RANDOM.nextDouble()) / 20.0);
+			// As fast as the blast's push makes it, and as fast as a piece is thrown here (FASTEST).
+			double fast = Events.throwSpeed(level, organ.at(), metres, tntKg, organ.thickness()) * shield * (0.8 + 0.4 * RANDOM.nextDouble()) / 20.0;
+			double speed = Math.min(FASTEST, fast);
 			// A little scatter: the wave is turbulent and the body breaks up unevenly.
-			Vec3 vel = dir.add(RANDOM.nextGaussian() * 0.12, RANDOM.nextGaussian() * 0.08, RANDOM.nextGaussian() * 0.12).normalize().scale(speed);
+			Vec3 heading = dir.add(RANDOM.nextGaussian() * 0.12, RANDOM.nextGaussian() * 0.08, RANDOM.nextGaussian() * 0.12).normalize();
+			Vec3 vel = heading.scale(speed);
 			// How hard the blast's cloud takes it: a charge's fireball sears it, a vessel's gas chills it; pressure alone does
 			// neither. One draw of the dice either way, so the rest comes out the same whatever the source.
 			float roll = RANDOM.nextFloat();
+			if (wall(organ) && !whole(organ)) {
+				// The body wall does not come apart patch by patch: see tearWall.
+				walls.add(new Torn(organ, vel, heading.scale(fast), own, roll));
+				continue;
+			}
+
 			String what = String.format(java.util.Locale.ROOT, "%s%s thrown at %.1f m/s by %.0f kPa", organ.side().isEmpty() ? "" : organ.side() + " ", organ.name(),
 					speed * 20.0, own);
 			if (whole(organ)) {
@@ -275,7 +371,188 @@ public final class Viscera {
 			}
 		}
 
+		// Each part's wall tears about its own middle, the trunk's and each limb's and the head's: a slab does not reach
+		// from one to another, and a leg's muscles do not stretch the trunk's middle out to the hooves.
+		java.util.Map<BodyPart, List<Torn>> byPart = new java.util.LinkedHashMap<>();
+		for (Torn t : walls) {
+			byPart.computeIfAbsent(t.organ().part(), k -> new ArrayList<>()).add(t);
+		}
+
+		for (List<Torn> part : byPart.values()) {
+			thrown += tearWall(level, giblets, entity, part, rgb, sear);
+		}
+
 		return thrown;
+	}
+
+	/**
+	 * A patch of the body wall the blast tore loose: how it is thrown ({@code vel}), how fast the blast's push really
+	 * drives it ({@code real}, blocks a tick, before {@link #FASTEST}), what it took, and its dice for the blast's cloud.
+	 */
+	private record Torn(Organ organ, Vec3 vel, Vec3 real, float kPa, float roll) {
+	}
+
+	/**
+	 * The body wall of one part the blast tore loose ({@code walls}: hide, the fat under it, muscle, wool) comes apart into pieces as
+	 * big as the blast's pull on it lets them be (see {@link Fragmentation}): the faster the wall is pulled apart where a
+	 * piece of it is (its spread of speed over its spread of place round the body), the smaller the pieces it breaks into.
+	 * The speeds are those the blast's push gives the patches, not the slower ones a piece is thrown at here.
+	 * Near a charge it goes in scraps; the far side, pulled apart far more slowly, goes in slabs of hide, fat and muscle
+	 * together. Each piece takes in the patches of the wall within its reach of the first, nearest the charge, not yet
+	 * taken: it weighs what they weigh, takes their room, and flies with their momentum. Returns how many were thrown.
+	 */
+	private static int tearWall(ClientLevel level, Giblets giblets, LivingEntity entity, List<Torn> walls, int rgb, float sear) {
+		if (walls.isEmpty()) {
+			return 0;
+		}
+
+		// The wall's middle and its mean motion, by weight.
+		double mass = 0.0;
+		double cx = 0.0;
+		double cy = 0.0;
+		double cz = 0.0;
+		double ux = 0.0;
+		double uy = 0.0;
+		double uz = 0.0;
+		for (Torn t : walls) {
+			double m = weight(t.organ());
+			mass += m;
+			cx += m * t.organ().at().x;
+			cy += m * t.organ().at().y;
+			cz += m * t.organ().at().z;
+			ux += m * t.real().x;
+			uy += m * t.real().y;
+			uz += m * t.real().z;
+		}
+
+		Vec3 middle = new Vec3(cx / mass, cy / mass, cz / mass);
+		Vec3 mean = new Vec3(ux / mass, uy / mass, uz / mass);
+		List<Torn> order = new ArrayList<>(walls);
+		order.sort((a, b) -> Float.compare(b.kPa(), a.kPa()));
+		boolean[] taken = new boolean[order.size()];
+		int thrown = 0;
+		for (int k = 0; k < order.size(); k++) {
+			if (taken[k]) {
+				continue;
+			}
+
+			Torn seed = order.get(k);
+			// How fast the wall is being pulled apart here, per second: its speed off the mean over its distance off the middle.
+			double rate = seed.real().subtract(mean).length() * 20.0 / Math.max(0.05, seed.organ().at().distanceTo(middle));
+			double across = Fragmentation.size(Fragmentation.toughness(seed.organ().kind()), rate);
+			List<Torn> chunk = new ArrayList<>();
+			for (int j = k; j < order.size(); j++) {
+				if (!taken[j] && order.get(j).organ().at().distanceTo(seed.organ().at()) <= across * 0.5) {
+					taken[j] = true;
+					chunk.add(order.get(j));
+				}
+			}
+
+			Organ piece = chunk.size() == 1 ? seed.organ() : merged(chunk, seed, across);
+			Vec3 vel = chunk.size() == 1 ? seed.vel() : momentum(chunk);
+			int made = giblets.organ(level, piece, vel, entity, rgb, sear);
+			if (made < 0) {
+				break;
+			}
+
+			Events.record(Events.Channel.PRESSURE, -1, Events.Effect.IMPULSE, Events.piece(giblets.key(made)), String.format(java.util.Locale.ROOT,
+					"%s torn off the body wall (%d patches, %.2f m across, pulled apart at %.0f a second) at %.1f m/s by %.0f kPa", piece.name(), chunk.size(), across,
+					rate, vel.length() * 20.0, seed.kPa()));
+			giblets.cloud(made, seed.roll());
+			thrown++;
+		}
+
+		return thrown;
+	}
+
+	/** Lean meat: a muscle of the body wall, which a piece of it is named for. */
+	private static boolean muscle(Anatomy.Kind kind) {
+		return switch (kind) {
+			case MUSCLE, CHEST, BACK, FACE, MUTTON, PORK, BEEF -> true;
+			default -> false;
+		};
+	}
+
+	/** An organ's weight for sharing out a chunk's motion: its sheet's, else its box's room. */
+	private static double weight(Organ o) {
+		return Float.isFinite(o.kg()) && o.kg() > 0.0F ? o.kg() : 8.0 * o.hx() * o.hy() * o.hz() * 1000.0;
+	}
+
+	/** The velocity of a chunk of the wall: the momentum of its patches over their weight. */
+	private static Vec3 momentum(List<Torn> chunk) {
+		double m = 0.0;
+		Vec3 p = Vec3.ZERO;
+		for (Torn t : chunk) {
+			double w = weight(t.organ());
+			m += w;
+			p = p.add(t.vel().scale(w));
+		}
+
+		return p.scale(1.0 / m);
+	}
+
+	/**
+	 * One piece of the body wall made of the patches of {@code chunk}: where their weight is, as heavy as they are
+	 * together (none, if any of them is unweighed: then its box's room counts), and their room, as a box as long and wide
+	 * as they lie, but no more than {@code across} (the size the tear gave it), and as deep as their room fills it. It shows its outermost layer: the wool if any, else the hide, else
+	 * what most of it is. It is named for the heaviest muscle in it, as a butcher names a cut by its muscle with the skin
+	 * and fat on it, else for the heaviest of them.
+	 */
+	private static Organ merged(List<Torn> chunk, Torn seed, double across) {
+		double mass = 0.0;
+		double room = 0.0;
+		double x = 0.0;
+		double y = 0.0;
+		double z = 0.0;
+		boolean weighed = true;
+		double lowX = Double.MAX_VALUE;
+		double lowY = Double.MAX_VALUE;
+		double lowZ = Double.MAX_VALUE;
+		double highX = -Double.MAX_VALUE;
+		double highY = -Double.MAX_VALUE;
+		double highZ = -Double.MAX_VALUE;
+		Organ heaviest = seed.organ();
+		Organ cut = null;
+		boolean wool = false;
+		boolean hide = false;
+		for (Torn t : chunk) {
+			Organ o = t.organ();
+			double w = weight(o);
+			mass += w;
+			room += 8.0 * o.hx() * o.hy() * o.hz();
+			weighed &= Float.isFinite(o.kg()) && o.kg() > 0.0F;
+			x += w * o.at().x;
+			y += w * o.at().y;
+			z += w * o.at().z;
+			float reach = Math.max(o.hx(), Math.max(o.hy(), o.hz()));
+			lowX = Math.min(lowX, o.at().x - reach);
+			lowY = Math.min(lowY, o.at().y - reach);
+			lowZ = Math.min(lowZ, o.at().z - reach);
+			highX = Math.max(highX, o.at().x + reach);
+			highY = Math.max(highY, o.at().y + reach);
+			highZ = Math.max(highZ, o.at().z + reach);
+			if (weight(o) > weight(heaviest)) {
+				heaviest = o;
+			}
+
+			if (muscle(o.kind()) && (cut == null || weight(o) > weight(cut))) {
+				cut = o;
+			}
+
+			wool |= o.kind() == Anatomy.Kind.WOOL;
+			hide |= o.kind() == Anatomy.Kind.DERMIS;
+		}
+
+		// As long and wide as they lie, and as deep as their room fills that: a slab of the wall.
+		double[] span = {Math.min(across, highX - lowX), Math.min(across, highY - lowY), Math.min(across, highZ - lowZ)};
+		java.util.Arrays.sort(span);
+		double deep = Mth.clamp(room / Math.max(1.0E-6, span[1] * span[2]), 1.0 / 64.0, span[0]);
+		double scale = Math.cbrt(room / Math.max(1.0E-9, span[2] * span[1] * deep));
+		Anatomy.Kind kind = wool ? Anatomy.Kind.WOOL : hide ? Anatomy.Kind.DERMIS : heaviest.kind();
+		Vec3 at = new Vec3(x / mass, y / mass, z / mass);
+		return new Organ(kind, (cut != null ? cut : heaviest).name(), seed.organ().side(), at, (float) (span[2] * scale / 2.0), (float) (deep * scale / 2.0),
+				(float) (span[1] * scale / 2.0), seed.organ().part(), null, 0.0F, 0.0F, null, seed.organ().box(), seed.organ().rotation(), seed.organ().scale(),
+				weighed ? (float) mass : Float.NaN);
 	}
 
 	/**
@@ -348,6 +625,7 @@ public final class Viscera {
 		part.organ = organ.name();
 		part.side = organ.side();
 		part.tissue = organ.kind();
+		part.kg = organ.kg();
 		part.owner = entity.getType();
 		part.label = GorePart.organLabel(part.owner, part.organ, part.side, 0);
 		// Blood for a few landings, and a little to drip: finite, so no throw or cut makes more of it.
@@ -379,6 +657,21 @@ public final class Viscera {
 		part.light = net.minecraft.util.LightCoordsUtil.getLightCoords(level, net.minecraft.core.BlockPos.containing(organ.at()));
 		GoreSystems.dismemberment().parts().add(part);
 		return part;
+	}
+
+	/**
+	 * What {@code part} of {@code entity} weighs, kilograms: the pieces of its anatomy a data sheet weighs, together (a
+	 * sheep's leg from the elbow or the stifle down, its head). NaN if no sheet weighs any of them.
+	 */
+	public static float kg(LivingEntity entity, BodyPart part) {
+		float kg = Float.NaN;
+		for (Organ organ : of(entity, 0)) {
+			if (organ.part() == part && !Float.isNaN(organ.kg())) {
+				kg = (Float.isNaN(kg) ? 0.0F : kg) + organ.kg();
+			}
+		}
+
+		return kg;
 	}
 
 	/** Loose blood a whole organ holds, in landing splats, and blood it drips. */

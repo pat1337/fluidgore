@@ -497,6 +497,14 @@ public final class GoreRenderer {
 
 		poseStack.pushPose();
 		poseStack.translate(x - cam.x, y - cam.y, z - cam.z);
+		if (part.sag > 0.0F) {
+			// A soft organ lying still sags, lower and wider, its bottom where it lay.
+			float height = 1.0F - part.sag;
+			float width = 1.0F / (float) Math.sqrt(height);
+			poseStack.translate(0.0F, -part.halfHeight() * part.sag, 0.0F);
+			poseStack.scale(width, height, width);
+		}
+
 		if (part.squash < 1.0F) {
 			// Stomped flat: squashed vertically, spread out a little.
 			float spread = 1.0F + (1.0F - part.squash) * 0.4F;

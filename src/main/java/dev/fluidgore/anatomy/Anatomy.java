@@ -498,8 +498,48 @@ public final class Anatomy {
 
 	private static final Map<Piece[], Joined> OBJECTS = Collections.synchronizedMap(new IdentityHashMap<>());
 
-	/** A table's objects and, for each, the cubes it is made of (null for an object of one cube). */
-	private record Joined(Piece[] objects, @Nullable Shape[] shapes, java.util.Set<String> paired) {
+	/**
+	 * A table's objects and, for each, the cubes it is made of (null for an object of one cube) and what it weighs in the
+	 * grown animal, kilograms (NaN where no data sheet weighs it).
+	 */
+	private record Joined(Piece[] objects, @Nullable Shape[] shapes, java.util.Set<String> paired, float[] kg) {
+	}
+
+	/** What one cubic unit of a table's piece called {@code name} weighs, kilograms; NaN if it is not weighed. */
+	@FunctionalInterface
+	private interface CubeKg {
+		float of(String name);
+	}
+
+	/**
+	 * The tables a data sheet weighs, each with its weights: a sheep's are its sheet's ({@link SheepSheet#cubeKg}). A ram's
+	 * and a lamb's tables are weighed as the ewe's, piece for piece by the room each is drawn with (the sheet's animal is
+	 * the ewe); what only they have is not weighed. An animal with no sheet has no row here.
+	 */
+	private static final Map<Piece[], CubeKg> WEIGHED = new IdentityHashMap<>();
+
+	static {
+		for (Piece[] trunk : new Piece[][] {RUMINANT_TRUNK, RUMINANT_TRUNK_TURNED, RAM_TRUNK, RAM_TRUNK_TURNED, EWE_LAMB_TRUNK, EWE_LAMB_TRUNK_TURNED,
+				RAM_LAMB_TRUNK, RAM_LAMB_TRUNK_TURNED}) {
+			WEIGHED.put(trunk, name -> SheepSheet.cubeKg("trunk", name));
+		}
+
+		for (Piece[] head : new Piece[][] {SHEEP_HEAD, LAMB_HEAD}) {
+			WEIGHED.put(head, name -> SheepSheet.cubeKg("head", name));
+		}
+
+		for (Piece[] leg : new Piece[][] {SHEEP_RIGHT_FORELEG, SHEEP_LEFT_FORELEG, SHEEP_RIGHT_HINDLEG, SHEEP_LEFT_HINDLEG}) {
+			WEIGHED.put(leg, name -> SheepSheet.cubeKg("leg", name));
+		}
+	}
+
+	/**
+	 * What object {@code object} of {@link #objects}{@code (pieces)} weighs in the grown animal, kilograms: its share of
+	 * the part of the animal's data sheet it belongs to, by the room it is drawn with among that part's pieces. NaN for a
+	 * table no sheet weighs, and for a piece outside the live weight (wool, a cavity).
+	 */
+	public static float kg(Piece[] pieces, int object) {
+		return OBJECTS.computeIfAbsent(pieces, Anatomy::join).kg()[object];
 	}
 
 	/**
@@ -732,12 +772,15 @@ public final class Anatomy {
 
 		List<Piece> out = new ArrayList<>();
 		List<@Nullable Shape> shapes = new ArrayList<>();
+		CubeKg cubeKg = WEIGHED.get(pieces);
+		float[] kg = new float[joined.size()];
 		java.util.Set<String> left = new java.util.HashSet<>();
 		java.util.Set<String> right = new java.util.HashSet<>();
 		for (List<Integer> group : joined) {
 			float[] lo = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
 			float[] hi = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 			Map<Kind, Float> volume = new EnumMap<>(Kind.class);
+			float weight = cubeKg == null ? Float.NaN : 0.0F;
 			for (int index : group) {
 				Piece p = pieces[index];
 				for (int a = 0; a < 3; a++) {
@@ -745,8 +788,14 @@ public final class Anatomy {
 					hi[a] = Math.max(hi[a], p.max(a));
 				}
 
-				volume.merge(p.kind(), (p.x1() - p.x0()) * (p.y1() - p.y0()) * (p.z1() - p.z0()), Float::sum);
+				float room = (p.x1() - p.x0()) * (p.y1() - p.y0()) * (p.z1() - p.z0());
+				volume.merge(p.kind(), room, Float::sum);
+				if (cubeKg != null) {
+					weight += Math.abs(room) * cubeKg.of(p.name());
+				}
 			}
+
+			kg[out.size()] = weight;
 
 			Kind kind = volume.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
 			Piece first = pieces[group.get(0)];
@@ -790,7 +839,7 @@ public final class Anatomy {
 		}
 
 		left.retainAll(right);
-		return new Joined(out.toArray(Piece[]::new), shapes.toArray(Shape[]::new), java.util.Set.copyOf(left));
+		return new Joined(out.toArray(Piece[]::new), shapes.toArray(Shape[]::new), java.util.Set.copyOf(left), kg);
 	}
 
 	/**

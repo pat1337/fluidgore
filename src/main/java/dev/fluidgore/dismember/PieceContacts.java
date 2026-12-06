@@ -21,12 +21,15 @@ import org.joml.Vector3f;
  * floor to the others: what lands on it stops on it and is at rest there, and only a piece that meets it hard knocks
  * it on.
  *
- * <p>Soft tissue sags as it lies: a scrap or an organ lying still is squeezed by its own weight and what lies on it,
- * over the ground it covers, as far as its tissue gives under that stress ({@link Stiffness}), lower and wider, its
- * bottom where it lay. Weight passes down the heap a piece a tick.
+ * <p>Soft tissue sags as it lies: a scrap or a whole organ lying still is squeezed by its own weight and what lies on
+ * it, over the ground it covers, as far as its tissue gives under that stress ({@link Stiffness}), lower and wider, its
+ * bottom where it lay. Weight passes down the heap a piece a tick. A piece weighs what its animal's data sheet gives it
+ * ({@link GorePart#kilograms}, {@link Giblets#kilograms}), or its box full of its tissue where no sheet does; under water
+ * it bears down with that less the water it displaces.
  *
- * <p>In water and lava pieces still pass through each other: a scrap that sinks would otherwise lie on one that floats,
- * where it would tip off.
+ * <p>In water and lava nothing rides on a piece that is afloat or sinking: one that came down on it would tip off, so
+ * the two part sideways instead ({@link #aside}), and what sinks goes on down past what floats. Pieces that float
+ * spread out side by side on the surface. A piece lying still on the bottom is a floor there as on land.
  *
  * <p>Pieces are found by a grid of half-block cells, each pair once, in the cell where their overlap begins. Run after
  * the pieces have moved, once a tick: what it finds lying on another piece rests there on the pieces' next tick.
@@ -75,17 +78,22 @@ public final class PieceContacts {
 	private double[] ex = new double[0];
 	private double[] ey = new double[0];
 	private double[] ez = new double[0];
+	/** How far its box's middle is below the piece's own, blocks: a sagging organ's box is lower, its bottom where it lay. */
+	private double[] lower = new double[0];
 	/** One over its weight; 0 for a piece lying still or held, which only others move against. */
 	private float[] inv = new float[0];
 	private float[] bounce = new float[0];
 	/** How wet it is, 0..1: its water all through, standing for its surface's. */
 	private float[] wet = new float[0];
-	/** Its weight, kg; what lay on it last tick, and what is found lying on it this one. */
+	/** Its weight, kg, and what of it bears down (less under water); what lay on it last tick, and what is found lying on it this one. */
 	private float[] kg = new float[0];
+	private float[] heft = new float[0];
 	private float[] carried = new float[0];
 	private float[] carry = new float[0];
 	private Material[] made = new Material[0];
 	private boolean[] lying = new boolean[0];
+	/** In water or lava as it last moved. */
+	private boolean[] liquid = new boolean[0];
 	private GorePart[] part = new GorePart[0];
 	private int[] gib = new int[0];
 	/** The scraps found lying on a piece this tick, and those knocked on. */
@@ -94,6 +102,10 @@ public final class PieceContacts {
 	/** Lying still, moved this tick out of another it lay inside; and stuck to a wall, so it is not. */
 	private boolean[] shoved = new boolean[0];
 	private boolean[] stuck = new boolean[0];
+	/** How far it was pushed sideways this tick, all the pushes added up as they point, and their sizes added up. */
+	private double[] sideX = new double[0];
+	private double[] sideZ = new double[0];
+	private double[] sideAll = new double[0];
 	/** Lying on another piece this tick; and how far it is left above the nearest it lies over, if it lies on none. */
 	private boolean[] touching = new boolean[0];
 	private double[] drop = new double[0];
@@ -144,6 +156,17 @@ public final class PieceContacts {
 			}
 		}
 
+		// One pushed sideways from both sides, the pushes undoing each other, is wedged between its neighbours: it comes
+		// up out from between them instead, onto them.
+		for (int i = 0; i < n; i++) {
+			if (sideAll[i] > 1.0E-3 && !stuck[i] && Math.hypot(sideX[i], sideZ[i]) < 0.5 * sideAll[i]) {
+				y[i] += MOST;
+				vy[i] = Math.max(vy[i], 0.0);
+				shoved[i] = true;
+				wake(i);
+			}
+		}
+
 		// What lay on a piece that has sagged away under it comes down onto it, unless something else holds it up.
 		for (int i = 0; i < n; i++) {
 			if (drop[i] < Double.MAX_VALUE && !touching[i]) {
@@ -163,24 +186,48 @@ public final class PieceContacts {
 
 	/**
 	 * How deep the two loose pieces that overlap most go into each other, blocks, along the axis they overlap least (0 if
-	 * none do): for the game test. Uses the boxes of the last tick.
+	 * none do): for the game test. Uses the boxes of the last tick. Two pieces both still moving in water or lava are left
+	 * out: they part as they pass.
 	 */
 	public static double deepest(List<GorePart> parts, Giblets giblets) {
+		return deepest(parts, giblets, null);
+	}
+
+	/** As {@link #deepest(List, Giblets)}, and what the two pieces are and how they lie, in {@code what[0]}. */
+	public static double deepest(List<GorePart> parts, Giblets giblets, String @org.jspecify.annotations.Nullable [] what) {
 		PieceContacts c = new PieceContacts();
 		c.gather(parts, giblets, false);
 		double worst = 0.0;
 		for (int a = 0; a < c.n; a++) {
 			for (int b = a + 1; b < c.n; b++) {
+				if (c.liquid[a] && c.liquid[b] && !c.lying[a] && !c.lying[b]) {
+					// Two pieces still sinking or drifting in water or lava pass and part sideways (see step): neither lies
+					// in the other yet.
+					continue;
+				}
+
 				double px = c.ex[a] + c.ex[b] - Math.abs(c.x[b] - c.x[a]);
 				double py = c.ey[a] + c.ey[b] - Math.abs(c.y[b] - c.y[a]);
 				double pz = c.ez[a] + c.ez[b] - Math.abs(c.z[b] - c.z[a]);
-				if (px > 0.0 && py > 0.0 && pz > 0.0) {
-					worst = Math.max(worst, Math.min(px, Math.min(py, pz)));
+				if (px > 0.0 && py > 0.0 && pz > 0.0 && Math.min(px, Math.min(py, pz)) > worst) {
+					worst = Math.min(px, Math.min(py, pz));
+					if (what != null) {
+						what[0] = String.format(java.util.Locale.ROOT, "%s and %s, overlapping %.3f across, %.3f up, %.3f along", c.name(a), c.name(b), px, py, pz);
+					}
 				}
 			}
 		}
 
 		return worst;
+	}
+
+	/** Piece {@code i} for a test's report: what it is made of, its weight, where its box is and how it lies. */
+	private String name(int i) {
+		return String.format(java.util.Locale.ROOT, "%s %s %.3f kg at (%.2f, %.3f, %.2f) half (%.3f, %.3f, %.3f)%s%s%s%s", part[i] != null ? "part" : "scrap",
+				made[i].name(), kg[i], x[i], y[i], z[i], ex[i], ey[i], ez[i], lying[i] ? " lying" : " moving", stuck[i] ? " stuck" : "", liquid[i] ? " in liquid" : "",
+				part[i] != null && part[i].onPiece || part[i] == null && gibSupported[i] ? " on a piece" : "")
+				+ (part[i] == null ? "" : String.format(java.util.Locale.ROOT, " [v (%.3f, %.3f, %.3f) resting %s for %d, landed %s, sag %.3f, spin %.3f, age %d, prevY %.3f]",
+						part[i].vx, part[i].vy, part[i].vz, part[i].resting, part[i].restTicks, part[i].landed, part[i].sag, part[i].spinSpeed, part[i].age, part[i].prevY));
 	}
 
 	/** Pieces {@code a} and {@code b}, if they touch, in the cell where their overlap begins ({@code cell}). */
@@ -206,6 +253,12 @@ public final class PieceContacts {
 		double oy0 = Math.max(lowY[a], lowY[b]);
 		double oz = Math.max(lowZ[a], lowZ[b]);
 		if (key(Mth.floor(ox / CELL), Mth.floor(oy0 / CELL), Mth.floor(oz / CELL)) != cell) {
+			return;
+		}
+
+		if ((liquid[a] || liquid[b]) && !lying[y[a] <= y[b] ? a : b]) {
+			// In water or lava, and the lower of the two is not lying on the bottom: nothing rides on it.
+			aside(a, b, px, py, pz, dx, dz);
 			return;
 		}
 
@@ -291,6 +344,8 @@ public final class PieceContacts {
 			x[b] += nx * push * ib;
 			y[b] += ny * push * ib;
 			z[b] += nz * push * ib;
+			sideways(a, -nx * push * ia, -nz * push * ia);
+			sideways(b, nx * push * ib, nz * push * ib);
 		}
 
 		if (vn >= 0.0) {
@@ -327,6 +382,34 @@ public final class PieceContacts {
 	}
 
 	/**
+	 * Two pieces inside each other in water or lava, the lower afloat or sinking: they part sideways, along the level
+	 * axis they overlap least, each by the other's share of their weight, at most {@link #MOST} a tick, and the speed
+	 * they close at along it is taken out of them. Neither holds the other up or down.
+	 */
+	private void aside(int a, int b, double px, double py, double pz, double dx, double dz) {
+		float w = inv[a] + inv[b];
+		if (py <= 0.0 || w == 0.0F) {
+			return;
+		}
+
+		double nx = px <= pz ? dx >= 0.0 ? 1.0 : -1.0 : 0.0;
+		double nz = px <= pz ? 0.0 : dz >= 0.0 ? 1.0 : -1.0;
+		double push = Math.min(Math.min(px, pz), MOST) / w;
+		x[a] -= nx * push * inv[a];
+		z[a] -= nz * push * inv[a];
+		x[b] += nx * push * inv[b];
+		z[b] += nz * push * inv[b];
+		double vn = (vx[b] - vx[a]) * nx + (vz[b] - vz[a]) * nz;
+		if (vn < 0.0) {
+			double j = -vn / w;
+			vx[a] -= nx * j * inv[a];
+			vz[a] -= nz * j * inv[a];
+			vx[b] += nx * j * inv[b];
+			vz[b] += nz * j * inv[b];
+		}
+	}
+
+	/**
 	 * Two pieces inside each other come apart a little each tick: one over the other, the upper is lifted out onto it,
 	 * never the lower pushed down into what it lies on. Two lying still side by side (they came down together, or one
 	 * turned into the other as it settled) slide apart, each by the other's share of their weight. One stuck to a wall
@@ -353,6 +436,15 @@ public final class PieceContacts {
 		z[b] += nz * depth * shareB;
 		shoved[a] |= shareA > 0.0;
 		shoved[b] |= shareB > 0.0;
+		sideways(a, -nx * depth * shareA, -nz * depth * shareA);
+		sideways(b, nx * depth * shareB, nz * depth * shareB);
+	}
+
+	/** Notes that piece {@code i} was pushed ({@code dx}, {@code dz}) sideways this tick (see {@link #tick}). */
+	private void sideways(int i, double dx, double dz) {
+		sideX[i] += dx;
+		sideZ[i] += dz;
+		sideAll[i] += Math.abs(dx) + Math.abs(dz);
 	}
 
 	/** Lying still, {@code top} is a little above {@code under}, over it: it comes down onto it (see {@link #tick}). */
@@ -377,7 +469,7 @@ public final class PieceContacts {
 			gibSupported[top] = true;
 		}
 
-		carry[under] += kg[top] + carried[top];
+		carry[under] += heft[top] + carried[top];
 	}
 
 	private void wake(int i) {
@@ -412,14 +504,17 @@ public final class PieceContacts {
 			ex = new double[size];
 			ey = new double[size];
 			ez = new double[size];
+			lower = new double[size];
 			inv = new float[size];
 			bounce = new float[size];
 			wet = new float[size];
 			kg = new float[size];
+			heft = new float[size];
 			carried = new float[size];
 			carry = new float[size];
 			made = new Material[size];
 			lying = new boolean[size];
+			liquid = new boolean[size];
 			part = new GorePart[size];
 			gib = new int[size];
 			gibSupported = new boolean[size];
@@ -428,6 +523,9 @@ public final class PieceContacts {
 			stuck = new boolean[size];
 			touching = new boolean[size];
 			drop = new double[size];
+			sideX = new double[size];
+			sideZ = new double[size];
+			sideAll = new double[size];
 		}
 
 		n = 0;
@@ -436,20 +534,19 @@ public final class PieceContacts {
 				p.onPiece = false;
 			}
 
-			if (p.held || p.inLiquid) {
+			if (p.held) {
+				if (fresh) {
+					// Picked up, it is its own shape again.
+					p.sag = 0.0F;
+					p.carried = 0.0F;
+				}
+
 				continue;
 			}
 
 			int i = n++;
 			part[i] = p;
 			gib[i] = -1;
-			x[i] = p.x;
-			y[i] = p.y;
-			z[i] = p.z;
-			oy[i] = p.prevY;
-			vx[i] = p.vx;
-			vy[i] = p.vy;
-			vz[i] = p.vz;
 			ex[i] = ey[i] = ez[i] = 0.0;
 			for (int k = 0; k < 3; k++) {
 				axis.set(k == 0 ? p.halfExtents.x : 0.0F, k == 1 ? p.halfExtents.y : 0.0F, k == 2 ? p.halfExtents.z : 0.0F);
@@ -459,11 +556,26 @@ public final class PieceContacts {
 				ez[i] += Math.abs(axis.z);
 			}
 
+			// Sagging, lower and wider, its bottom where it lay.
+			double spread = 1.0 / Math.sqrt(1.0 - p.sag);
+			lower[i] = ey[i] * p.sag;
+			ey[i] *= 1.0 - p.sag;
+			ex[i] *= spread;
+			ez[i] *= spread;
+			x[i] = p.x;
+			y[i] = p.y - lower[i];
+			z[i] = p.z;
+			oy[i] = p.prevY - lower[i];
+			vx[i] = p.vx;
+			vy[i] = p.vy;
+			vz[i] = p.vz;
 			// One that came to rest only this tick, landing, can still be moved: it may have come down through another.
 			lying[i] = p.resting && p.y == p.prevY;
-			kg[i] = weight(p.material().density(), p.halfExtents.x, p.halfExtents.y, p.halfExtents.z);
+			liquid[i] = p.inLiquid;
+			kg[i] = p.kilograms();
+			heft[i] = kg[i] * (liquid[i] ? p.material().inWater() : 1.0F);
 			inv[i] = lying[i] ? 0.0F : 1.0F / kg[i];
-			carried[i] = 0.0F;
+			carried[i] = p.carried;
 			carry[i] = 0.0F;
 			made[i] = p.material();
 			bounce[i] = Thermal.restitution(p.material(), p.condition);
@@ -474,6 +586,7 @@ public final class PieceContacts {
 			stuck[i] = false;
 			touching[i] = false;
 			drop[i] = Double.MAX_VALUE;
+			sideX[i] = sideZ[i] = sideAll[i] = 0.0;
 		}
 
 		for (int k = 0; k < g.count(); k++) {
@@ -481,13 +594,14 @@ public final class PieceContacts {
 				g.onPiece[k] = false;
 			}
 
-			if (g.age[k] >= g.life[k] || g.inLiquid[k]) {
+			if (g.age[k] >= g.life[k]) {
 				continue;
 			}
 
 			int i = n++;
 			part[i] = null;
 			gib[i] = k;
+			lower[i] = 0.0;
 			x[i] = g.x[k];
 			y[i] = g.y[k];
 			z[i] = g.z[k];
@@ -504,7 +618,9 @@ public final class PieceContacts {
 			ez[i] = (Math.abs(Mth.sin(g.ry[k])) * g.hx[k] + Math.abs(Mth.cos(g.ry[k])) * tilt) * spread;
 			boolean still = g.resting[k] && g.y[k] == g.py[k] || g.stuck[k] > 0;
 			lying[i] = still;
-			kg[i] = weight(g.material(k).density(), g.hx[k], g.hy[k], g.hz[k]);
+			liquid[i] = g.inLiquid[k];
+			kg[i] = g.kilograms(k);
+			heft[i] = kg[i] * (liquid[i] ? g.material(k).inWater() : 1.0F);
 			inv[i] = still ? 0.0F : 1.0F / kg[i];
 			carried[i] = g.carried[k];
 			carry[i] = 0.0F;
@@ -517,6 +633,7 @@ public final class PieceContacts {
 			stuck[i] = g.stuck[k] > 0;
 			touching[i] = false;
 			drop[i] = Double.MAX_VALUE;
+			sideX[i] = sideZ[i] = sideAll[i] = 0.0;
 		}
 	}
 
@@ -527,7 +644,7 @@ public final class PieceContacts {
 			if (p != null) {
 				if (inv[i] > 0.0F || shoved[i]) {
 					p.x = x[i];
-					p.y = y[i];
+					p.y = y[i] + lower[i];
 					p.z = z[i];
 				}
 
@@ -535,6 +652,18 @@ public final class PieceContacts {
 					p.vx = vx[i];
 					p.vy = vy[i];
 					p.vz = vz[i];
+				}
+
+				// A whole organ of soft tissue sags as a scrap does (below); a limb, with its bones in it, keeps its shape.
+				p.carried = carry[i];
+				float to = 0.0F;
+				if ((p.resting || p.onPiece) && p.organ != null && Stiffness.soft(made[i])) {
+					to = Stiffness.strain(made[i], (heft[i] / 2.0 + carry[i]) * GRAVITY / (4.0 * ex[i] * ez[i]));
+				}
+
+				p.sag += (to - p.sag) * CREEP;
+				if (p.sag < 1.0E-5F) {
+					p.sag = 0.0F;
 				}
 
 				continue;
@@ -564,7 +693,7 @@ public final class PieceContacts {
 			g.carried[k] = carry[i];
 			float target = 0.0F;
 			if ((g.resting[k] || g.onPiece[k]) && g.stuck[k] == 0 && Stiffness.soft(made[i])) {
-				double stress = (kg[i] / 2.0 + carry[i]) * GRAVITY / (4.0 * ex[i] * ez[i]);
+				double stress = (heft[i] / 2.0 + carry[i]) * GRAVITY / (4.0 * ex[i] * ez[i]);
 				target = Stiffness.strain(made[i], stress);
 			}
 
@@ -578,11 +707,6 @@ public final class PieceContacts {
 				g.py[k] -= full * (now - was);
 			}
 		}
-	}
-
-	/** A piece's weight, kg: its box's volume (blocks are metres) times its tissue's density against water's. */
-	private static float weight(float density, float hx, float hy, float hz) {
-		return Math.max(1.0E-3F, density * 1000.0F * 8.0F * hx * hy * hz);
 	}
 
 	private static long key(int x, int y, int z) {

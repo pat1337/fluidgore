@@ -40,6 +40,9 @@ public final class PieceCodec {
 	private static final int IDENTITY = 0x4F52474E;
 	/** Marks what is inside a beast's head after its identity (see {@link #section}). */
 	private static final int SECTION = 0x48454144;
+	/** Marks the piece's weight after the heat through it: "WGHT". No piece of an animal weighs more than {@link #MOST_KG}. */
+	private static final int WEIGHT = 0x57474854;
+	private static final float MOST_KG = 2000.0F;
 	/** Longest organ name taken from a record. */
 	private static final int MAX_NAME = 48;
 
@@ -84,8 +87,14 @@ public final class PieceCodec {
 			}
 		}
 
-		// Last of all, the heat through it: a game from before the layers stops reading before them.
+		// Then the heat through it: a game from before the layers stops reading before them.
 		p.condition.writeLayers(buf);
+		// Last of all, what it weighs where a data sheet says: a game from before weights stops reading before it.
+		if (!Float.isNaN(p.kg)) {
+			buf.writeInt(WEIGHT);
+			buf.writeFloat(p.kg);
+		}
+
 		return ByteBufUtil.getBytes(buf);
 	}
 
@@ -132,6 +141,14 @@ public final class PieceCodec {
 				}
 
 				part.condition.readLayers(buf);
+				if (buf.readableBytes() >= 8 && buf.getInt(buf.readerIndex()) == WEIGHT) {
+					buf.readInt();
+					float kg = buf.readFloat();
+					// A weight that is not one leaves the piece weighed by its box.
+					if (Float.isFinite(kg) && kg > 0.0F && kg <= MOST_KG) {
+						part.kg = kg;
+					}
+				}
 			}
 
 			return part;

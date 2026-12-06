@@ -387,10 +387,15 @@ public final class DamageTracker {
 			Events.begin(blastEvent, blastSource, blastAt, blastCloud, blastWater);
 			try {
 				if (impact >= SHRED_IMPACT) {
-					// Right next to the charge: the body is torn to pieces and there is nothing left to die slowly.
-					dismemberment.vaporize(blood, level, victim, blastAt, tntKg, seen);
-					Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(victim), String.format(java.util.Locale.ROOT, "shredded, impact %.2f", impact));
-					gore = false;
+					// Right next to the charge: the body is torn to pieces and there is nothing left to die slowly, unless the far
+					// side of it held (then what is left is torn open, its limbs off, and thrown like a doll).
+					if (dismemberment.vaporize(blood, level, victim, blastAt, tntKg, seen)) {
+						Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(victim), String.format(java.util.Locale.ROOT, "shredded, impact %.2f", impact));
+						gore = false;
+					} else {
+						Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(victim), String.format(java.util.Locale.ROOT, "torn apart, impact %.2f", impact));
+						torn = true;
+					}
 				} else if (impact >= TEAR_IMPACT) {
 					// Close: limbs and head torn off and thrown, the belly opened. The rest is thrown like a doll.
 					dismemberment.tear(blood, level, victim, blastAt, (impact - TEAR_IMPACT) / (SHRED_IMPACT - TEAR_IMPACT), tntKg, seen);

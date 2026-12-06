@@ -8,13 +8,40 @@ All notable changes to Fluid Gore are listed here. The format follows
 
 ### Added
 - Lava holds what falls in it. It is twice as dense as flesh and very thick, so a body or a piece floats in it about
-  half under: it settles to that depth where it fell, too slowly to bob, and stays there burning, moving only where the
-  lava flows, on the server too. They used to sink to the bottom of the pool. Demo: `lava`.
+  half under: what falls onto it stops within a few centimetres and settles to that depth, too slowly to bob, and stays
+  there burning, moving only where the lava flows, on the server too. A ragdoll lies limp and level in it, each part
+  lifted as far as it lies under; where the lava is shallower than that, it lies on the bottom. They used to sink to
+  the bottom of the pool. Demo: `lava`.
+- A body steams and hisses while its hide boils dry in a fire, and in lava the steam comes off along the line where
+  the lava meets it. When its hide has charred through and split, the fat under it flares.
 - Loose pieces touch each other. They used to pass through one another; now organs, scraps and limbs push apart by
-  their weight, stop on each other or slide off, and the pieces of a body blown apart settle into a heap that holds
-  (out of water and lava).
+  their weight, stop on each other or slide off, and the pieces of a body blown apart settle into a heap that holds.
   Wet tissue slides on wet almost freely (0.026), dry grips (0.19), as pleura was measured to. A scrap of soft tissue
-  sags as it lies, under its own weight and what lies on it, by its tissue's measured softness.
+  or a whole organ sags as it lies, under its own weight and what lies on it, by its tissue's measured softness.
+- Pieces touch in water and lava too. Those that float part and lie side by side on the surface, what sinks goes down
+  past them, and on the bottom they heap as on land. Demo: `lava`.
+- A sheep's loose pieces weigh what its data sheet says. Each organ, bone and limb takes its share of the part of
+  the sheet it belongs to (a liver 0.495 kg, where its drawn box full of liver came to about 14 kg), a portion cut
+  from one its share by volume, and the pieces of a whole ewe add up to the 36.1 kg of her that the anatomy draws.
+
+### Changed
+- A blast grades each part of a body by what that part takes: the near side many times what the far side does, which
+  the body shields. A body whose far side held is torn open and thrown, not shredded: each limb is torn off whole, or
+  blown into its bones and organs if even its far side took enough.
+- What a blast throws goes at the speed its push gives the piece's weight: a haunch a few metres a second, a hoof many
+  times that. Air then slows each piece by its size and weight, at the drag of a tumbling fragment (0.82): a scrap
+  within metres, a limb hardly.
+- A blast tears the body wall into pieces as big as the speed of the tear lets them be, by the measured toughness of
+  skin (17 kJ/m2), fat (4.1) and muscle (0.84), each part of the body about its own middle: slabs of hide, fat and
+  muscle together on the far side, smaller pieces near the charge, where every patch of the wall used to fly off on its
+  own.
+- A loose piece that comes to rest tips over onto a broad side. It used to stop balanced on an edge or a corner.
+
+### Fixed
+- A body burning in a fire or lava looked unburnt for many minutes: its fleece stayed white and its skin pale, though
+  its fire had long burnt the fleece off and charred the hide. The drawn fleece and skin now follow the fire: in lava a
+  ewe's fleece is charred black within ten seconds and gone in about two minutes, and a shorn hide is black within a
+  minute.
 
 ## 4.1.0 - 2026-11-25
 

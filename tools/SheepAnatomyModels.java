@@ -305,11 +305,30 @@ public final class SheepAnatomyModels extends Quadruped {
 		sheet.used(named);
 		// What the grown ewe is drawn with: her trunk, her head and her four legs (the tables hold the right legs).
 		double px = FLEECE_CM * FLEECE_CM * FLEECE_CM / 1.25 * 0.75;
-		draw(sheet, "trunk", mixed, c -> (c[3] - c[0]) * (c[4] - c[1]) * (c[5] - c[2]) * px, drawn, pieces);
-		double leg = 2 * LEG_CM[0] * LEG_CM[1] * LEG_CM[2];
-		draw(sheet, "leg", fore, c -> (c[3] - c[0]) * (c[4] - c[1]) * (c[5] - c[2]) * leg, drawn, pieces);
-		draw(sheet, "leg", hind, c -> (c[3] - c[0]) * (c[4] - c[1]) * (c[5] - c[2]) * leg, drawn, pieces);
-		draw(sheet, "head", HEAD_EWE, SheepAnatomyModels::headCubeCm, drawn, pieces);
+		// Each name's room in its table: {cubic units of the table, litres of one side's}.
+		Map<String, double[]> room = new java.util.TreeMap<>();
+		draw(sheet, "trunk", mixed, c -> (c[3] - c[0]) * (c[4] - c[1]) * (c[5] - c[2]) * px, 1, drawn, pieces, room);
+		double leg = LEG_CM[0] * LEG_CM[1] * LEG_CM[2];
+		draw(sheet, "leg", fore, c -> (c[3] - c[0]) * (c[4] - c[1]) * (c[5] - c[2]) * leg, 2, drawn, pieces, room);
+		draw(sheet, "leg", hind, c -> (c[3] - c[0]) * (c[4] - c[1]) * (c[5] - c[2]) * leg, 2, drawn, pieces, room);
+		draw(sheet, "head", HEAD_EWE, SheepAnatomyModels::headCubeCm, 1, drawn, pieces, room);
+		// What a cubic unit of each named piece weighs: its part's kilograms a litre drawn, times the litres of a unit of
+		// its table (in the head, whose units are not all one size, the mean over the pieces of that name).
+		Map<String, Double> cubeKg = new java.util.TreeMap<>();
+		double drawnKg = 0.0;
+		Set<String> weighed = new java.util.TreeSet<>();
+		for (Map.Entry<String, double[]> e : room.entrySet()) {
+			int slash = e.getKey().indexOf('/');
+			Sheet.Part part = sheet.partOf(e.getKey().substring(0, slash), e.getKey().substring(slash + 1));
+			if (part.outside() || Double.isNaN(part.kg) || e.getValue()[0] <= 0.0) {
+				continue;
+			}
+
+			cubeKg.put(e.getKey(), part.kg / drawn.get(part.key) * e.getValue()[1] / e.getValue()[0]);
+			if (weighed.add(part.key)) {
+				drawnKg += part.kg;
+			}
+		}
 
 		Path java = Path.of("src/main/java/dev/fluidgore/anatomy/SheepTrunk.java");
 		Files.writeString(java, trunkText, StandardCharsets.UTF_8);
@@ -322,7 +341,7 @@ public final class SheepAnatomyModels extends Quadruped {
 		System.out.println("Wrote " + headJava.toAbsolutePath());
 		String tool = "tools/SheepAnatomyModels.java";
 		Path sheetJava = Path.of("src/main/java/dev/fluidgore/anatomy/SheepSheet.java");
-		Files.writeString(sheetJava, sheet.java(tool), StandardCharsets.UTF_8);
+		Files.writeString(sheetJava, sheet.java(tool, cubeKg, drawnKg), StandardCharsets.UTF_8);
 		System.out.println("Wrote " + sheetJava.toAbsolutePath());
 		Path page = Path.of("docs/sheets/sheep.md");
 		Files.createDirectories(page.getParent());
@@ -358,10 +377,12 @@ public final class SheepAnatomyModels extends Quadruped {
 
 	/**
 	 * Adds up what a table's lines are drawn with, part of the sheet by part: {@code cm3} gives a cube's cubic centimetres
-	 * at the table's own scale from its {x0, y0, z0, x1, y1, z1}; {@code drawn} takes the litres and {@code pieces} the names.
+	 * at the table's own scale from its {x0, y0, z0, x1, y1, z1}; {@code drawn} takes the litres ({@code sides} times
+	 * them: 2 for a table that stands for a right and a left), {@code pieces} the names and {@code room} each name's
+	 * cubic units and litres in this table.
 	 */
-	static void draw(Sheet sheet, String table, List<String> lines, java.util.function.ToDoubleFunction<double[]> cm3, Map<String, Double> drawn,
-			Map<String, Set<String>> pieces) {
+	static void draw(Sheet sheet, String table, List<String> lines, java.util.function.ToDoubleFunction<double[]> cm3, int sides, Map<String, Double> drawn,
+			Map<String, Set<String>> pieces, Map<String, double[]> room) {
 		for (String line : lines) {
 			java.util.regex.Matcher m = PIECE.matcher(line);
 			if (!m.lookingAt()) {
@@ -374,7 +395,11 @@ public final class SheepAnatomyModels extends Quadruped {
 			}
 
 			String part = sheet.partOf(table, m.group(7)).key;
-			drawn.merge(part, Math.abs(cm3.applyAsDouble(c)) / 1000.0, Double::sum);
+			double litres = Math.abs(cm3.applyAsDouble(c)) / 1000.0;
+			drawn.merge(part, litres * sides, Double::sum);
+			double[] r = room.computeIfAbsent(table + "/" + m.group(7), k -> new double[2]);
+			r[0] += Math.abs((c[3] - c[0]) * (c[4] - c[1]) * (c[5] - c[2]));
+			r[1] += litres;
 			pieces.computeIfAbsent(part, k -> new java.util.TreeSet<>()).add(m.group(7));
 		}
 	}

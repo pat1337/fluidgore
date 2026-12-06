@@ -85,8 +85,15 @@ public final class Cremation {
 	 * @param bone how burnt its bones are, 0..1 (see {@link BurntBone})
 	 * @param glow the embers in its cracks, 0..1
 	 * @param seed the body's own dice for where the char splits, from its UUID
+	 * @param fleece how much of its fleece has burnt away, 0..1 (0 for a body that had none, see {@link Carcass})
 	 */
-	public record Charred(float bare, float burn, float bone, float glow, long seed) {
+	public record Charred(float bare, float burn, float bone, float glow, long seed, float fleece) {
+		/**
+		 * The share of a fleece burnt away by which its outside is drawn charred black: set by hand. The outside of a
+		 * fleece in a fire chars while the skin under it may be untouched (Agriculture Victoria, see {@link Carcass}).
+		 */
+		private static final float FLEECE_BLACK = 0.1F;
+
 		/**
 		 * How far the heat has drawn the limbs in, 0..1. It is the muscle shortening as it cooks, so it comes once the fire
 		 * is through the hide, not while only the hair singes (see {@code Melt.flex}).
@@ -101,11 +108,19 @@ public final class Cremation {
 		}
 
 		/**
-		 * The wool has burnt off. Wool hardly burns: it chars black and smoulders where it lies on the hide (the burn
-		 * tint darkens it) and is gone only once the skin under it is burning.
+		 * The wool has burnt off: the whole depth of the fleece has burnt away from the outside in ({@link Carcass}), or
+		 * the body under it is burning away.
 		 */
 		public boolean shorn() {
-			return bare > 0.2F;
+			return fleece >= 1.0F || bare > 0.2F;
+		}
+
+		/**
+		 * How charred the fleece left on it looks, on the scale of {@link Burns#tint}: black on the outside once it burns,
+		 * 0 for a fleece the fire has not taken.
+		 */
+		public float woolChar() {
+			return fleece <= 0.0F ? 0.0F : 0.4F + 0.6F * Math.min(1.0F, fleece / FLEECE_BLACK);
 		}
 	}
 
@@ -114,6 +129,11 @@ public final class Cremation {
 	 * vanilla's eight seconds of a mob on fire, and two. Too short to split a hide: a carcass needs minutes in a fire.
 	 */
 	private static final float KINDLE = 10.0F;
+	/**
+	 * How fast a hide drying gives off the most steam, the share of its water a second: about how fast a shorn ewe's
+	 * dries in lava (see {@link Carcass}). Set by hand.
+	 */
+	private static final float STEAMS = 0.04F;
 	/** Ticks a body that went out smokes on. */
 	private static final int SMOULDER = 900;
 	/** Ticks the embers in a body take to go cold after the flames are gone. */
@@ -148,6 +168,12 @@ public final class Cremation {
 		final float size;
 		/** Its fleece, hide and fat, in the heat: what burns and how far (see {@link Carcass}). */
 		final Carcass carcass;
+		/**
+		 * What its fleece and the outside of its hide look like: {@link #carcass} itself, but for a body that burnt alive,
+		 * whose carcass takes its fleece and hide as burnt through when it dies, a carcass of its own that goes on from its
+		 * fresh fleece and skin in the same fire, so the picture goes on from where its living burn left it.
+		 */
+		Carcass shown;
 		final long seed;
 		final boolean wool;
 		float burn;
@@ -174,6 +200,7 @@ public final class Cremation {
 		int blows;
 		float flames;
 		float smoke;
+		float steam;
 		int crackle;
 
 		Fire(LivingEntity entity) {
@@ -182,6 +209,7 @@ public final class Cremation {
 			this.seed = entity.getUUID().getMostSignificantBits() ^ entity.getUUID().getLeastSignificantBits() ^ 0x5DEECE66DL;
 			this.wool = BodyMass.fleeced(entity);
 			this.carcass = new Carcass(kg, wool, Condition.AMBIENT);
+			this.shown = carcass;
 		}
 
 		float bare() {
@@ -236,6 +264,27 @@ public final class Cremation {
 		return Math.min(1.0F, fire.burn / Carcass.OWN_END);
 	}
 
+	/** How much of its fleece has burnt away in its own fire, 0..1 ({@link Carcass}): 0 for a body that had none. */
+	public float fleece(int entityId) {
+		Fire fire = fires.get(entityId);
+		return fire == null ? 0.0F : fire.shown.fleeceBurnt();
+	}
+
+	/**
+	 * How charred the outside of its skin is in its own fire, on {@code MeltRenderer}'s scale for skin (roasted brown at
+	 * 0.55, a black crust from 0.9): {@link Carcass#surface}, which is on {@link Burns#tint}'s (brown at 0.4, black at 1),
+	 * taken across.
+	 */
+	public float seared(int entityId) {
+		Fire fire = fires.get(entityId);
+		if (fire == null) {
+			return 0.0F;
+		}
+
+		float s = fire.shown.surface();
+		return s <= 0.4F ? s / 0.4F * 0.55F : 0.55F + (s - 0.4F) / 0.6F * 0.45F;
+	}
+
 	/** How burnt its bones are, 0..1 (see {@link BurntBone}). */
 	public float bone(int entityId) {
 		Fire fire = fires.get(entityId);
@@ -275,7 +324,12 @@ public final class Cremation {
 	/** Render state for the body, or null if it never burnt. */
 	public @Nullable Charred look(int entityId) {
 		Fire fire = fires.get(entityId);
-		return fire == null || fire.bare() <= 0.01F ? null : new Charred(fire.bare(), roast(fire), fire.bone, fire.glow, fire.seed);
+		if (fire == null) {
+			return null;
+		}
+
+		float fleece = fire.shown.fleeceBurnt();
+		return fire.bare() <= 0.01F && fleece <= 0.0F ? null : new Charred(fire.bare(), roast(fire), fire.bone, fire.glow, fire.seed, fleece);
 	}
 
 	/** Use key with a flint and steel or a fire charge on a body: sets it alight. Returns true if it did. */
@@ -372,6 +426,9 @@ public final class Cremation {
 				fire.carcass.burnt(fire.burn);
 				fire.bone = BurntBone.ownFire(melted);
 				fire.alive = melted > 0.0F;
+				if (fire.alive) {
+					fire.shown = new Carcass(fire.kg, fire.wool, Condition.AMBIENT);
+				}
 				fire.handed = melted;
 				fire.doused = melted > 0.0F && !around.flame();
 				fires.put(id, fire);
@@ -412,6 +469,7 @@ public final class Cremation {
 
 		boolean was = fire.lit;
 		boolean wasSplit = fire.carcass.split;
+		float wasWet = fire.shown.hideWater();
 		// A flame put to it burns on it for its own seconds, however fast the fire runs: the rest of the step without it.
 		float flamed = !fed && !drenched && !rain ? Math.min(fire.kindle, seconds) : 0.0F;
 		fire.kindle = drenched ? 0.0F : Math.max(0.0F, fire.kindle - seconds);
@@ -419,14 +477,25 @@ public final class Cremation {
 		boolean own = !drenched && !fire.doused && (lava || !rain);
 		if (flamed > 0.0F) {
 			fire.carcass.step(flamed(around), own, flamed);
+			if (fire.shown != fire.carcass) {
+				fire.shown.step(flamed(around), own, flamed);
+			}
 		}
 
 		if (seconds > flamed) {
 			fire.carcass.step(around, own, seconds - flamed);
+			if (fire.shown != fire.carcass) {
+				fire.shown.step(around, own, seconds - flamed);
+			}
 		}
 
 		fire.burn = Math.max(fire.burn, fire.carcass.burn());
-		if (fire.carcass.split && !wasSplit) {
+		// Its hide boiling dry: it hisses and steams (where it lies in lava, along the line the lava meets it), the more
+		// the faster it dries.
+		float dried = wasWet - fire.shown.hideWater();
+		float steaming = drenched || dried <= 0.0F ? 0.0F : Math.min(1.0F, dried / seconds / STEAMS);
+		boolean splits = fire.carcass.split && !wasSplit;
+		if (splits) {
 			// Caught: other players coming by later see it from here.
 			Evidence.touched(id);
 		}
@@ -435,7 +504,8 @@ public final class Cremation {
 			fire.out = 0;
 			float fat = Mth.sin(Mth.PI * fire.burn);
 			fire.glow += (0.55F + 0.45F * fat - fire.glow) * 0.05F;
-			GoreSystems.dismemberment().burns().restore(id, Math.min(1.0F, 0.05F + fire.burn * 5.0F));
+			// As dark as the outside of its hide has charred, and darker as the flesh burns away under it.
+			GoreSystems.dismemberment().burns().restore(id, Math.max(Math.min(1.0F, 0.05F + fire.burn * 5.0F), fire.shown.surface()));
 			if (fire.carcass.spent()) {
 				fire.burn = 1.0F;
 				fire.spent = true;
@@ -476,7 +546,77 @@ public final class Cremation {
 		}
 
 		if (camera != null && camera.distanceToSqr(centre) < RANGE_SQ) {
-			effects(level, fire, box, config, camera.distanceToSqr(centre) < SOUND_SQ);
+			boolean near = camera.distanceToSqr(centre) < SOUND_SQ;
+			if (splits && fire.lit) {
+				split(level, fire, box, near && config.goreSounds);
+			}
+
+			if (steaming > 0.0F) {
+				steam(level, fire, box, lava, config, near, steaming);
+			}
+
+			effects(level, fire, box, config, near);
+		}
+	}
+
+	/**
+	 * The hide has charred through and split: the fat under it runs out into the fire and flares (DeHaan and Nurbakhsh
+	 * 2001, see {@link Carcass}), with a gout of black smoke and spitting fat.
+	 */
+	private static void split(ClientLevel level, Fire fire, AABB box, boolean sounds) {
+		Vec3 c = box.getCenter();
+		int n = Math.round(12.0F * fire.size);
+		for (int i = 0; i < n; i++) {
+			Vec3 p = inside(box, 0.9F);
+			level.addParticle(i % 3 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.FLAME, p.x, p.y, p.z, FX.nextGaussian() * 0.02, 0.04 + FX.nextDouble() * 0.06,
+					FX.nextGaussian() * 0.02);
+			if (i % 4 == 0) {
+				level.addParticle(ParticleTypes.LAVA, p.x, p.y, p.z, 0.0, 0.0, 0.0);
+			}
+		}
+
+		if (sounds) {
+			level.playLocalSound(c.x, c.y, c.z, SoundEvents.FIRE_AMBIENT, SoundSource.NEUTRAL, Math.min(1.5F, 0.7F + 0.1F * fire.size), 0.7F, false);
+			level.playLocalSound(c.x, c.y, c.z, SoundEvents.LAVA_POP, SoundSource.NEUTRAL, 0.6F, 0.8F + FX.nextFloat() * 0.2F, false);
+		}
+	}
+
+	/**
+	 * Water boiling out of its hide: steam, and a hiss and sizzle, as a tree heats and dries where lava has engulfed it
+	 * before it flames (Biren et al. 2020, Front. Earth Sci. 8:233, p. 3: "heated and dried (hissing and sizzling...)").
+	 * In lava the steam comes off along the line where the lava meets the body; in a fire, off the body itself.
+	 */
+	private static void steam(ClientLevel level, Fire fire, AABB box, boolean lava, GoreConfig config, boolean near, float steaming) {
+		// About a puff a tick off a ewe at the most, more off a bigger body.
+		fire.steam += 0.25F * fire.size * config.goreLevel.particles * steaming;
+		while (fire.steam >= 1.0F) {
+			fire.steam -= 1.0F;
+			// A point round the body's edge, and the top of the lava there.
+			double x;
+			double z;
+			if (FX.nextBoolean()) {
+				x = FX.nextBoolean() ? box.minX : box.maxX;
+				z = box.minZ + FX.nextDouble() * box.getZsize();
+			} else {
+				x = box.minX + FX.nextDouble() * box.getXsize();
+				z = FX.nextBoolean() ? box.minZ : box.maxZ;
+			}
+
+			double y = lava ? dev.fluidgore.physics.Buoyancy.lavaSurface(level, x, box.minY - 0.5, box.maxY, z) : Double.NaN;
+			if (Double.isNaN(y)) {
+				Vec3 p = inside(box, 0.9F);
+				x = p.x;
+				z = p.z;
+				y = box.maxY - 0.1;
+			}
+
+			level.addParticle(ParticleTypes.WHITE_SMOKE, x, y + 0.05, z, FX.nextGaussian() * 0.004, 0.03 + FX.nextDouble() * 0.03, FX.nextGaussian() * 0.004);
+		}
+
+		if (near && config.goreSounds && FX.nextFloat() < 0.08F * steaming) {
+			Vec3 c = box.getCenter();
+			level.playLocalSound(c.x, box.minY, c.z, lava ? SoundEvents.LAVA_EXTINGUISH : SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 0.15F + 0.03F * fire.size,
+					1.4F + FX.nextFloat() * 0.4F, false);
 		}
 	}
 

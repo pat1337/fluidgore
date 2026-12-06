@@ -55,7 +55,6 @@ public final class Giblets {
 	private static final double GRAVITY = 0.06;
 	/** Vanilla's hold of water on a mob, per tick. */
 	private static final double WATER_DRAG = 0.8;
-	private static final double DRAG = 0.985;
 	/** Ticks between reaction steps of a piece that is hot or in heat, and of one that is cold. */
 	private static final int REACT_HOT = 2;
 	private static final int REACT_COLD = 10;
@@ -132,7 +131,7 @@ public final class Giblets {
 	final boolean[] resting = new boolean[CAPACITY];
 	/** Lying on another piece, as the last contacts found it (see {@link PieceContacts}): it may rest there. */
 	final boolean[] onPiece = new boolean[CAPACITY];
-	/** In water or lava as it last moved: there pieces still pass through each other (see {@link PieceContacts}). */
+	/** In water or lava as it last moved (see {@link PieceContacts}). */
 	final boolean[] inLiquid = new boolean[CAPACITY];
 	/**
 	 * How far it sags lying still, the share of its height it has lost under its own weight and what lies on it (see
@@ -140,6 +139,8 @@ public final class Giblets {
 	 */
 	public final float[] sag = new float[CAPACITY];
 	final float[] carried = new float[CAPACITY];
+	/** What a piece of anatomy weighs by its animal's data sheet, kilograms; NaN for a plain scrap and where no sheet does. */
+	private final float[] kg = new float[CAPACITY];
 	/** Ticks a wet piece stays stuck to the wall it slapped into before it peels off and drops; 0 if not stuck. */
 	final int[] stuck = new int[CAPACITY];
 	public final int[] age = new int[CAPACITY];
@@ -176,6 +177,11 @@ public final class Giblets {
 
 	public Material material(int i) {
 		return material[i];
+	}
+
+	/** What piece {@code i} weighs, kilograms: what its animal's data sheet gives it, or else its box full of its tissue. */
+	public float kilograms(int i) {
+		return Float.isNaN(kg[i]) ? material[i].boxKg(hx[i], hy[i], hz[i]) : Math.max(1.0E-3F, kg[i]);
 	}
 
 	/** What has happened to piece {@code i}: live, so a test or a demo may set it too. */
@@ -432,6 +438,7 @@ public final class Giblets {
 		if (i >= 0) {
 			// After the dice are drawn, so a shape changes nothing else that is thrown.
 			shape[i] = o.shape();
+			kg[i] = o.kg();
 			rx[i] = prx[i] = o.pitch();
 			ry[i] = pry[i] = o.yaw();
 			if (o.kind() == Anatomy.Kind.WOOL && body instanceof Sheep sheep) {
@@ -580,6 +587,7 @@ public final class Giblets {
 		vz[i] = vel.z;
 		sag[i] = 0.0F;
 		carried[i] = 0.0F;
+		kg[i] = Float.NaN;
 		onPiece[i] = false;
 		inLiquid[i] = false;
 		float size = (t.minPx + RANDOM.nextInt(t.maxPx - t.minPx + 1)) / 32.0F;
@@ -873,6 +881,8 @@ public final class Giblets {
 		shape[i] = shape[j] = null;
 		condition[i].fluid *= 0.5F;
 		condition[j].fluid = condition[i].fluid;
+		kg[i] *= 0.5F;
+		kg[j] = kg[i];
 		float[] h = {hx[i], hy[i], hz[i]};
 		int axis = h[0] >= h[1] && h[0] >= h[2] ? 0 : h[1] >= h[2] ? 1 : 2;
 		double shift = h[axis] * 0.5;
@@ -1080,6 +1090,7 @@ public final class Giblets {
 		hx[i] *= 0.7F;
 		hy[i] *= 0.7F;
 		hz[i] *= 0.7F;
+		kg[i] *= 0.7F * 0.7F * 0.7F;
 		if (c.integrity < 0.15F || size < 1.0F / 48.0F) {
 			age[i] = life[i];
 		}
@@ -1089,8 +1100,9 @@ public final class Giblets {
 		float under = Buoyancy.submerged(level, x[i], y[i] - bottom(i), y[i] + bottom(i), z[i]);
 		float molten = under > 0.0F ? 0.0F : Buoyancy.inLava(level, x[i], y[i] - bottom(i), y[i] + bottom(i), z[i]);
 		inLiquid[i] = under > 0.0F || molten > 0.0F;
-		if (onPiece[i] && !inLiquid[i] && vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i] < 0.0025) {
-			// Still, lying on another piece as the last contacts left it: it rests there, on the heap.
+		if (onPiece[i] && (!inLiquid[i] || under > 0.0F && material[i].density() > 1.0F) && vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i] < 0.0025) {
+			// Still, lying on another piece as the last contacts left it: it rests there, on the heap (under water too, if
+			// it sinks).
 			settleFlat(level, i, bottom(i));
 			return;
 		}
@@ -1114,9 +1126,13 @@ public final class Giblets {
 			sx[i] *= 0.85F;
 			sy[i] *= 0.85F;
 		} else {
-			vy[i] = (vy[i] - GRAVITY) * DRAG;
-			vx[i] *= DRAG;
-			vz[i] *= DRAG;
+			// Air holds it back by its size and weight (see Air): a scrap thrown hard slows within metres, a chunk hardly.
+			vy[i] -= GRAVITY;
+			double keep = dev.fluidgore.physics.Air.keep(dev.fluidgore.physics.Air.drag(hx[i], hy[i], hz[i], kilograms(i), material[i].density()),
+					Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i]));
+			vx[i] *= keep;
+			vy[i] *= keep;
+			vz[i] *= keep;
 		}
 
 		Tissue t = tissue[i];
@@ -1352,6 +1368,7 @@ public final class Giblets {
 		inLiquid[to] = inLiquid[from];
 		sag[to] = sag[from];
 		carried[to] = carried[from];
+		kg[to] = kg[from];
 		hx[to] = hx[from];
 		hy[to] = hy[from];
 		hz[to] = hz[from];

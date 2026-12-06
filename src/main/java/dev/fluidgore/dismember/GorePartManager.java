@@ -33,6 +33,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -42,10 +43,14 @@ import org.jspecify.annotations.Nullable;
  */
 public final class GorePartManager {
 	private static final double GRAVITY = 0.06;
-	private static final double AIR_DRAG = 0.98;
 	/** Vanilla's hold of water on a mob, per tick. */
 	private static final double WATER_DRAG = 0.8;
 	private static final double BOUNCE = 0.3;
+	/**
+	 * Slower than this on the ground or on another piece, blocks a tick, a piece is at rest, as a scrap is (see
+	 * {@code Giblets}): the pieces beside it in a heap nudge it faster than a stricter bound, and it would never lie still.
+	 */
+	private static final double STILL = 0.05;
 	private static final RandomSource RANDOM = Fate.stream("parts");
 	/** Speed (blocks/tick) above which hitting a surface splats blood and squelches. */
 	private static final double IMPACT_SPEED = 0.3;
@@ -235,8 +240,9 @@ public final class GorePartManager {
 		float under = Buoyancy.submerged(level, p.x, p.y - r, p.y + r, p.z);
 		float molten = under > 0.0F ? 0.0F : Buoyancy.inLava(level, p.x, p.y - r, p.y + r, p.z);
 		p.inLiquid = under > 0.0F || molten > 0.0F;
-		if (p.onPiece && !p.inLiquid && Math.abs(p.vx) < 0.01 && Math.abs(p.vz) < 0.01 && Math.abs(p.vy) < 0.01) {
-			// Still, lying on another piece as the last contacts left it: it rests there, on the heap.
+		if (p.onPiece && (!p.inLiquid || under > 0.0F && p.material().density() > 1.0F) && p.vx * p.vx + p.vy * p.vy + p.vz * p.vz < STILL * STILL) {
+			// Still, lying on another piece as the last contacts left it: it rests there, on the heap (under water too, if
+			// it sinks).
 			p.resting = true;
 			p.vx = p.vy = p.vz = 0.0;
 			p.spinSpeed = 0.0F;
@@ -260,10 +266,13 @@ public final class GorePartManager {
 			p.vz = current.z + (p.vz - current.z) * WATER_DRAG;
 			p.spinSpeed *= 0.85F;
 		} else {
+			// Air holds it back by its size and weight (see Air): a limb or an organ hardly slows.
 			p.vy -= GRAVITY;
-			p.vx *= AIR_DRAG;
-			p.vy *= AIR_DRAG;
-			p.vz *= AIR_DRAG;
+			double keep = dev.fluidgore.physics.Air.keep(dev.fluidgore.physics.Air.drag(p.halfExtents.x, p.halfExtents.y, p.halfExtents.z, p.kilograms(), p.material().density()),
+					Math.sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz));
+			p.vx *= keep;
+			p.vy *= keep;
+			p.vz *= keep;
 		}
 
 		AABB box = new AABB(p.x - r, p.y - r, p.z - r, p.x + r, p.y + r, p.z + r);
@@ -349,7 +358,7 @@ public final class GorePartManager {
 			p.bleedLeft -= 0.008F;
 		}
 
-		if (onGround && Math.abs(p.vx) < 0.01 && Math.abs(p.vz) < 0.01 && Math.abs(p.vy) < 0.01) {
+		if (onGround && p.vx * p.vx + p.vy * p.vy + p.vz * p.vz < STILL * STILL) {
 			p.resting = true;
 			p.vx = p.vy = p.vz = 0.0;
 			p.spinSpeed = 0.0F;
@@ -359,25 +368,19 @@ public final class GorePartManager {
 	}
 
 	/**
-	 * Once at rest, rotate the part so its thinnest axis points up (an arm lies on its side, a head sits upright),
-	 * keeping a random yaw. Without this a part could come to rest balanced on a corner or sunk into the floor.
+	 * Once at rest, the part tips over onto a face of its box (see {@link #tipped}): without this it could come to rest
+	 * balanced on a corner or an edge, or sunk into the floor. Half a head split down the middle falls open onto its
+	 * outer side, the cut face up.
 	 */
 	private void settle(Level level, BloodWorld blood, GorePart p) {
 		if (p.restTicks++ == 0) {
-			float yaw = random.nextFloat() * (float) (Math.PI * 2.0);
-			Quaternionf target = new Quaternionf().rotationY(yaw);
-			float hx = p.halfExtents.x;
-			float hy = p.halfExtents.y;
-			float hz = p.halfExtents.z;
-			if (hx < hy && hx <= hz) {
-				// Half a head falls open as it is split, onto its outer side, the cut face up.
-				boolean right = p.section != null && p.section.half() < 0;
-				target.rotateZ((float) (right ? -Math.PI / 2.0 : Math.PI / 2.0));
-			} else if (hz < hy && hz < hx) {
-				target.rotateX((float) (Math.PI / 2.0));
+			if (p.section != null && p.halfExtents.x < p.halfExtents.y && p.halfExtents.x <= p.halfExtents.z) {
+				float yaw = random.nextFloat() * (float) (Math.PI * 2.0);
+				boolean right = p.section.half() < 0;
+				p.restTarget = new Quaternionf().rotationY(yaw).rotateZ((float) (right ? -Math.PI / 2.0 : Math.PI / 2.0));
+			} else {
+				p.restTarget = tipped(p.rotation, p.halfExtents);
 			}
-
-			p.restTarget = target;
 		}
 
 		if (p.restTicks <= 12 && p.restTarget != null) {
@@ -398,6 +401,40 @@ public final class GorePartManager {
 			blood.landOnFloor(level, p.x, p.y - r, p.z, 0.02F, p.bloodRgb, blood.decalLifetime());
 			p.bleedLeft -= 0.02F;
 		}
+	}
+
+	/**
+	 * How a box of half-sizes {@code half}, turned by {@code turn} as it came to rest, lies once it has tipped over: onto
+	 * the face nearest the ground, keeping the way it faces. A box stood on a face narrower than it is tall falls over
+	 * the way it leans, onto the next face, as a bone stood on its end or a slab on its edge does at the least touch;
+	 * so a piece lies on one of its broad sides unless it landed squarely on a narrow one that holds it (a cube does).
+	 */
+	static Quaternionf tipped(Quaternionf turn, Vector3f half) {
+		float[] h = {half.x, half.y, half.z};
+		// The way down in the box's own frame.
+		Vector3f down = new Quaternionf(turn).conjugate().transform(new Vector3f(0.0F, -1.0F, 0.0F));
+		float[] d = {down.x, down.y, down.z};
+		int axis = Math.abs(d[0]) >= Math.abs(d[1]) && Math.abs(d[0]) >= Math.abs(d[2]) ? 0 : Math.abs(d[1]) >= Math.abs(d[2]) ? 1 : 2;
+		for (int fall = 0; fall < 2; fall++) {
+			// Taller than it is wide across some side: it goes over that side, the one it leans to most.
+			int over = -1;
+			for (int k = 0; k < 3; k++) {
+				if (k != axis && h[k] < h[axis] && (over < 0 || Math.abs(d[k]) > Math.abs(d[over]) || Math.abs(d[k]) == Math.abs(d[over]) && h[k] < h[over])) {
+					over = k;
+				}
+			}
+
+			if (over < 0) {
+				break;
+			}
+
+			axis = over;
+		}
+
+		Vector3f face = new Vector3f(axis == 0 ? 1.0F : 0.0F, axis == 1 ? 1.0F : 0.0F, axis == 2 ? 1.0F : 0.0F).mul(d[axis] < 0.0F ? -1.0F : 1.0F);
+		// The least turn that brings that face down.
+		Vector3f now = turn.transform(new Vector3f(face));
+		return new Quaternionf().rotationTo(now, new Vector3f(0.0F, -1.0F, 0.0F)).mul(turn);
 	}
 
 	public static void shatter(ClientLevel level, GorePart p) {

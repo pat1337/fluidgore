@@ -22,9 +22,13 @@ import org.jspecify.annotations.Nullable;
  * @param detail how finely what lies under the muscle is drawn (see {@link Anatomy.Detail}): {@code MIXED} but in the {@code resolution} demo
  * @param male a ram (from its UUID, see {@link Anatomy#male}): a sheep's trunk then holds his reproductive organs, not a ewe's
  * @param young a baby animal: a lamb is drawn with a lamb's anatomy
+ * @param wool how much of a body's fleece has burnt away, 0..1, in its own fire ({@link dev.fluidgore.material.Carcass}):
+ *     the fleece goes by this as well as by {@code bare}; 0 for a living burn
+ * @param seared how charred the outside of a body's skin is in its own fire ({@link dev.fluidgore.material.Carcass}), on
+ *     the skin's scale here: roasted brown at 0.55, a black crust from 0.9; 0 for a living burn
  */
 public record Melt(float bare, float burn, float bone, boolean lit, boolean dead, long seed, boolean rotten, Anatomy.@Nullable Beast beast, boolean fleece,
-		boolean vital, Anatomy.Detail detail, boolean male, boolean young) {
+		boolean vital, Anatomy.Detail detail, boolean male, boolean young, float wool, float seared) {
 	public static final RenderStateDataKey<Melt> KEY = RenderStateDataKey.create(() -> "fluidgore:melt");
 	/** How far the jaw of a burnt body hangs open, in radians. */
 	static final float JAW = 0.38F;

@@ -171,6 +171,13 @@ when a feature is turned off.
   along their longest side, a sheep's butcher's joints, and cutting organs along the line of sight.
 - `Viscera`: puts a body's anatomy into the world. It places every organ by the body's real pose chain, then throws
   whole organs as `GorePart`s (`OrganModel`, at most 56 cubes) and everything else as shaped giblets.
+  `Viscera.taken` reads what each part took from a blast (near side, and far side shielded by the body), and
+  `Dismemberment.vaporize` and `tear` go by it part by part: a trunk whose far side held stays a torn carcass, a limb
+  whose far side held is torn off whole (`tearOff`, thrown at `Blast`'s impulse over its weight), one that did not is
+  blown into its own pieces (`Viscera.blowPart`). `Viscera.tearWall` merges the patches of body wall into pieces sized
+  by `Fragmentation` (Grady's energy balance over measured tissue toughness) at the rate the wall is pulled apart there:
+  each part's wall (trunk, each limb, the head) about its own middle, from the speeds the blast gives the patches before
+  `Viscera.FASTEST` caps how fast a piece is thrown. A slab is named for the heaviest muscle in it.
   `Identify` names the piece you look at.
 - `PieceCodec`: serialises a piece's whole model tree, identity and condition for sync and evidence. `ModelParts`
   clones and measures model parts. `BodyPart` maps parts to names. `Feathers`: loose feathers. `ArmorPieces`: armour
@@ -249,7 +256,11 @@ when a feature is turned off.
   and insulates what is left; `Slab` carries the heat through the hide and the fat under it (`Slab.solve` takes any
   stack of layers); the hide charred through splits, and the body then burns on its own fat at a measured carcass's
   rate until half of it is gone, and on to the bone at a fire's heat over what a wood fire spends on a kilogram of
-  carcass while one goes on under it. `Exposure.kw` is the heat release of the fire a body lies in.
+  carcass while one goes on under it. `Exposure.kw` is the heat release of the fire a body lies in. The picture of a
+  burning body follows its carcass: `Carcass.surface` (the hide's outside) and `fleeceBurnt` go into `Melt.seared` and
+  `Melt.wool` for `MeltRenderer`, and into the `Burns` tint and `Cremation.Charred` for animals without an anatomy. A
+  body handed over from `Melting` keeps a second carcass for its picture (`Cremation.Fire.shown`), started fresh when it
+  dies, because its own carcass takes the hide as burnt through then.
   Everything except temperature and water is
   irreversible. A piece's condition is inherited when it is cut or severed, and synced with it.
 - `Events`: source attribution. Every blast, jet or fire has a stable id derived from what it physically is, never from
@@ -311,10 +322,20 @@ when a feature is turned off.
   is taken out with the softer piece's restitution (none below `SETTLE`), and friction (wet to dry by
   `Condition.moisture`) holds back sliding. A piece at rest is a floor (weight 0) unless met hard, and one that came to
   rest only this tick can still be moved; two at rest inside each other are eased apart (`shove`), the upper lifted,
-  never the lower pushed down. What lies on a piece is flagged `onPiece` and rests there once still. Pieces in water
-  or lava (`inLiquid`) are left out. Weight passes down the heap (`Giblets.carried`) and a scrap sags
-  (`Giblets.sag`, drawn by `GibletRenderer`, kept in `Giblets.bottom`) to what `material/Stiffness` gives its tissue
-  under that stress. `PieceContacts.deepest` is for the game test.
+  never the lower pushed down. What lies on a piece is flagged `onPiece` and rests there once still. In water or
+  lava (`inLiquid`), a pair whose lower piece is not lying still on the bottom only parts sideways (`aside`): nothing
+  rides on a piece afloat or sinking. Weight passes down the heap (`Giblets.carried`, `GorePart.carried`) and a scrap
+  or a whole organ sags (`Giblets.sag`, drawn by `GibletRenderer`, kept in `Giblets.bottom`; `GorePart.sag`, drawn by
+  `GoreRenderer`, its box lowered in `gather`) to what `material/Stiffness` gives its tissue under that stress. A
+  piece's weight is `GorePart.kilograms` or `Giblets.kilograms`: what its animal's sheet gives it, else its box full
+  of its tissue (`Material.boxKg`); under water it bears down with that less the water it displaces.
+  `PieceContacts.deepest` is for the game test.
+- Sheet weights: `tools/SheepAnatomyModels.java` writes `SheepSheet.cubeKg(table, name)`, the kilograms of one cubic
+  unit of each named piece of the trunk, leg and head tables (its part's weight shared by drawn room), and
+  `SheepSheet.DRAWN_KG`. `Anatomy.WEIGHED` names the tables a sheet weighs, `Anatomy.kg(table, object)` is an
+  object's weight, `Viscera.Organ.kg` carries it out of the body (a young animal's times `BodyMass.YOUNG`), and it
+  goes on to `GorePart.kg` (a severed limb's is `Viscera.kg(entity, part)`; a cut portion takes its share by volume;
+  `PieceCodec` sends it) and to `Giblets`. An animal with a sheet gets a row in `WEIGHED`, nothing else.
 - `physics/Buoyancy` (common): a body in water. How much of a span is under water, the current's pull, and the lift
   from how bloated it is (`RotClock.swell`, common, so the server can use it): below its weight fresh, above it
   bloated. Used by `Ragdoll.move`, by `Rig` per segment (with water drag, and a body asleep in water staying asleep
@@ -323,7 +344,13 @@ when a feature is turned off.
   (`inLava`, `LAVA` twice water's density) everything moves at Stokes' settling speed (`settling`, lava's viscosity)
   towards the depth where it floats, and with the lava's flow (`lavaCurrent`, the game's own push): the same in
   `Ragdoll`, `Rig` (asleep while its lift balances, `inLava` kept out of the server-following rules like `inWater`),
-  `KeptBodies` and the pieces.
+  `KeptBodies` and the pieces. A rig instead takes the lava's lift at six points of each segment from the lava's own
+  top there (`lavaSurface`), so a segment lying tilted is turned level and one over shallow lava lies on the bottom,
+  with Stokes' drag on its motion and its turning (`lavaDrag`, `lavaTurnDrag`); it looks only when the blocks it
+  gathers for its contacts hold lava (`Rig.lavaAround`).
+- `physics/Air` (plain numbers): air drag on a flying piece by its size, weight and a tumbling fragment's drag
+  coefficient, used by `GorePartManager` and `Giblets` in place of a fixed share kept each tick. A piece that comes to
+  rest tips over onto a broad face (`GorePartManager.tipped`).
 - `physics/Underwater` (common): a charge in water. Cole's shock wave, the surface cutoff, the gas bubble's radius and
   period, the lung-injury impulse, and the venting share. `Underwater.overpressure` gives the open-air overpressure that
   does the same, so the `Blast` bands (eardrums, lungs, torn, shredded) read it unchanged.

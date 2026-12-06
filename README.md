@@ -193,6 +193,14 @@ it. A cow and a block of TNT:
 - **About 5 m away:** it dies whole.
 - **8 to 12 m away:** it lives, with its ears bleeding.
 
+Each part of a body goes by what that part took: the near side takes many times what the far side does. If even the
+far side of the trunk took enough, the body is gone; if it held, the body is torn open and thrown, each limb torn off
+whole, or blown into its bones and organs if even its far side took enough. What is thrown goes at the speed the
+blast's push gives its weight, a haunch a few metres a second and a hoof many times that, and the air slows each piece
+by its size and weight: a scrap within metres, a limb hardly. The body wall comes apart in pieces as big as the speed
+of the tear lets them be, by how tough skin, fat and muscle are: slabs of hide, fat and muscle together on the far
+side, smaller pieces near the charge. A piece that comes to rest tips over onto a broad side.
+
 A body already lying dead takes the same wave. Close to the charge it is shredded or torn open, a little further off
 it is thrown limp, and a pressure vessel's fragments go into it where they strike.
 
@@ -218,7 +226,9 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
 - **Burning Bodies.** A dead body burns as a carcass does, in real time. A flint and steel or a fire charge only
   sears it: its hide has to char through in a fire before it splits, about a minute and a half for a shorn sheep in
   the flames of a fire block or a campfire. A fleece keeps the fire off the hide while it burns away, under two
-  minutes in those flames, so a sheep in full wool splits after about three. Then the fat
+  minutes in those flames, so a sheep in full wool splits after about three. In lava, at 1,120 °C, a shorn hide is
+  black within half a minute and splits in about one; a fleece is charred black within ten seconds and gone in under two
+  minutes. While the hide boils dry it steams and hisses. When it splits, the fat flares and
   runs out into the fire and the body burns on its own for hours under thick black smoke, until about half of it is
   gone: some seven hours for a sheep. A fire that goes on under it (a campfire, a fire on netherrack, lava) burns it
   on to the bone, a sheep in about four hours on a campfire. Burning Speed runs it faster. A heavier body burns
@@ -226,7 +236,9 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
   flesh they go black and dark grey, mottled; a fire that goes on under the bare bones turns them grey and then white,
   and a loose bone in a fire goes brown, black, grey and white as it heats.
 - **Lava.** Lava is twice as dense as flesh and very thick. A body or a piece that falls in floats about half under:
-  it settles to that depth where it fell, slowly, and stays there, going only where the lava flows, burning.
+  it stops within a few centimetres, settles to that depth slowly, and stays there, going only where the lava flows,
+  burning. A ragdoll lies limp and level in it, each part lifted as far as it lies under; where the lava is shallower
+  than that, it lies on the bottom. The steam off its hide comes up along the line where the lava meets it.
   Demo: `lava`.
 - **Burning People.** Players have an inside, built at the skin's own pixel size: a layer of fat, the muscles, a
   full skeleton and the organs where they lie. Catch fire and it burns down through them pixel by pixel. Clothes and
@@ -261,7 +273,10 @@ are left deaf for a while, with ringing ears. Blast gore covers players too when
   organ thrown onto another stops on it or slides off, and the pieces of a body blown apart come down into a heap and
   lie on it. Wet tissue slides on wet tissue almost freely; dried pieces grip. A scrap of soft tissue sags as it lies,
   lower and wider under its own weight and what lies on it, as far as its tissue gives: a scrap of fat or muscle
-  flattens, hide and bone do not. Whole organs and limbs keep their shape.
+  flattens, hide and bone do not. A whole organ sags the same way: a sheep's liver by about a hundredth of its height
+  lying alone, by about a sixth under five kilograms. Limbs keep their shape. A sheep's pieces weigh what its data sheet says:
+  its liver 0.495 kg, a hind leg from the stifle down 0.5 kg. In water and lava pieces touch too: those that float
+  part and lie side by side on the surface, what sinks goes down past them, and on the bottom they heap as on land.
 - **Pieces react to where they lie.** Heat goes into a loose piece in real time at the default Burning Speed, through
   what its tissue is made of (from the sheep's data sheet). A fire block is a fire of about 390 kW and a campfire about
   250 kW (Heskestad's flame height from their flames' height over a bed a metre square); in their flames, at 900 °C, a
@@ -628,14 +643,33 @@ generators.
   measured within hours or days of slaughter, nearly all pig, by compression (liver, kidney, muscle, fat),
   elastography (heart) and indentation (lung, skin): liver, kidney, heart, muscle, fat, deflated lung and skin; the
   spleen is taken as the liver, and the tissues no one has measured, with bone, horn and wool, do not sag. How fast a
-  scrap sags to its load, and that it is squeezed to no less than 40% of its height, are set by hand. A piece weighs
-  what its drawn box would full of its tissue: a scrap about what it is drawn as, but a whole organ's box takes in its
-  shape and the room round it, so a sheep's liver weighs about 14 kg in a heap, against the 0.495 kg of its sheet. In
-  a heap of more than 24 pieces to a half-block, the pieces past the 24th are not checked against the others and can
-  lie inside them. In water and lava pieces still pass through each other.
+  piece sags to its load, and that it is squeezed to no less than 40% of its height, are set by hand. A sheep's organ,
+  bone or limb weighs its share of the part of the data sheet it belongs to, by the room it is drawn with among that
+  part's pieces; the pieces of a whole ewe come to 36.1 kg of her 49.0, because the fat between the muscles, what is
+  in the gut, the blood let at slaughter and the muscles the anatomy does not name are in no piece. A piece is drawn
+  bigger than it weighs (a liver of 0.495 kg takes the room of 0.94 L), so it sags less than one its true size would.
+  A ram's and a lamb's pieces are weighed as the ewe's (the lamb's at 15%), and what only they have, wool, a scrap of
+  plain tissue and every other animal's piece weigh what their drawn box would full of their tissue: a scrap about
+  what it is drawn as, a whole organ or a limb many times too much. In a heap of more than 24 pieces to a half-block,
+  the pieces past the 24th are not checked against the others and can lie inside them. In water and lava nothing
+  rides on a piece that is afloat or sinking: the two part sideways, at up to a metre a second in lava as in water,
+  set by hand, and a piece that sinks can pass through one that floats on its way down.
 - Lava is a pahoehoe flow's bulk, 2000 kg/m3 with its bubbles, and as thick as smooth pahoehoe, the middle of 600 to
   1,500 Pa s; it has no crust and flows at the game's own speed for lava in the Overworld, the Nether's too. A body
-  floats in it as it would unburnt, however much of it has burnt away.
+  floats in it as it would unburnt, however much of it has burnt away. Its heat reaches a body as a fire's flames do,
+  over the whole of it: the melt touching the part under is not counted apart. The rind of chilled lava that forms
+  where it touches something cold (no more than 5 mm on a tree, Biren and others) is under a tenth of a pixel and not
+  drawn.
+- A body's fleece and hide burn as one layer over the whole body, so a fleeced sheep's face and legs, which have no
+  fleece, char as late as the hide under its fleece. The outside of a fleece is drawn charred black once a tenth of it
+  has burnt, set by hand.
+- A blast sizes the pieces of a body wall by the energy balance of a liquid torn apart (Kipp, Grady and Swegle), with
+  the toughness of pig skin, fat and muscle torn slowly (at up to 10 mm a second): no sheep figure was found, and none
+  at a blast's speed. A piece of the wall is sized by the tissue of the patch in it that took the most, not by all the
+  layers it holds. How fast the wall is pulled apart comes from the speeds the blast throws its patches at, so a sheep
+  on a block of TNT still loses the far side of its trunk in slabs up to about a metre across, where a pig on a charge
+  was left with nothing bigger than its head (Carmona). Air slows a piece as a tumbling steel
+  fragment's drag (0.82, McCleskey) on the room its weight takes.
 - Burnt bone takes the colour sheep bone had after two and a half hours at the hottest temperature it has reached, in
   the air or buried in sand; how long it was held there does not count. The bones under a body burning on its own fat
   reach 500 °C, from one burning carcass (a dog's, on a wood fire) reported second-hand, and the most sheltered lag

@@ -487,6 +487,12 @@ public abstract class ModelFeatureRendererMixin extends RenderTypeFeatureRendere
 				color = Burns.apply(color, soaked);
 			}
 
+			Cremation.Charred charred = submit.model() instanceof SheepFurModel ? state.getData(Cremation.KEY) : null;
+			if (charred != null && charred.woolChar() > 0.0F) {
+				// A fleece burning away from the outside: its outside is charred black, whatever the hide under it is.
+				color = Burns.apply(color, Burns.tint(charred.woolChar()));
+			}
+
 			Float pale = fluidgore$pale(submit);
 			if (pale != null) {
 				// Bled white: the flush goes out of the skin of the body itself.

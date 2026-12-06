@@ -16,8 +16,9 @@ import net.minecraft.world.phys.Vec3;
  * server (which moves a kept body) and the client (its ragdolls).
  *
  * <p>Lava is twice as dense as flesh, so a body or a piece floats in it, about half under, burning; but it is very
- * thick, so it does not bob: it settles to that depth at the slow speed a ball sinks through syrup ({@link #settling}),
- * and stays where it lies, moving only as the lava under it flows.
+ * thick, so it does not bob or splash: what falls onto it stops within a few centimetres and settles to that depth at
+ * the slow speed a ball sinks through syrup ({@link #settling}, {@link #lavaDrag}), and stays where it lies, moving only
+ * as the lava under it flows. Where the lava is shallower than that depth, it lies on the bottom.
  */
 public final class Buoyancy {
 	/** Weight of a fresh body against the water it displaces: just under 1, so it sinks. */
@@ -85,6 +86,43 @@ public final class Buoyancy {
 	 */
 	public static double settling(float density, float under, double across) {
 		return (density - under * LAVA) * WATER_DENSITY * GRAVITY * across * across / (18.0 * LAVA_VISCOSITY);
+	}
+
+	/**
+	 * The top of the lava in the column at {@code (x, z)}, the highest from {@code top} down to {@code bottom}, or NaN if
+	 * there is none in that span. A source stands 8/9 of its block, flowing lava less; lava with lava over it fills its
+	 * block.
+	 */
+	public static double lavaSurface(BlockGetter level, double x, double bottom, double top, double z) {
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(top), Mth.floor(z));
+		int lowest = Mth.floor(bottom);
+		for (; pos.getY() >= lowest; pos.setY(pos.getY() - 1)) {
+			FluidState fluid = level.getFluidState(pos);
+			if (fluid.is(FluidTags.LAVA)) {
+				return pos.getY() + fluid.getHeight(level, pos);
+			}
+		}
+
+		return Double.NaN;
+	}
+
+	/**
+	 * Stokes' drag on something {@code across} metres through (a sphere of its volume) weighing {@code kg}, all of it in
+	 * lava: how fast, per second, the lava takes up its motion through it, {@code 3 pi mu d / m}. Taken at
+	 * {@code gravity} (the game's, blocks a second squared) against the real 9.81 m/s2, so what the game's gravity pulls
+	 * through the lava goes at the speed the real one would ({@link #settling}).
+	 */
+	public static double lavaDrag(double across, double kg, double gravity) {
+		return 3.0 * Math.PI * LAVA_VISCOSITY * across / Math.max(1.0E-3, kg) * gravity / GRAVITY;
+	}
+
+	/**
+	 * Stokes' drag on the turning of something {@code across} metres through (a sphere of its volume), all of it in lava:
+	 * the torque for each radian a second it turns at, {@code pi mu d^3}, at the game's {@code gravity} as
+	 * {@link #lavaDrag} is.
+	 */
+	public static double lavaTurnDrag(double across, double gravity) {
+		return Math.PI * LAVA_VISCOSITY * across * across * across * gravity / GRAVITY;
 	}
 
 	/** The push of the lava at {@code (x, y, z)}, blocks per tick: its flow, nothing in still lava. */

@@ -431,12 +431,14 @@ public final class PressureVessel {
 			try {
 				boolean gore = config.blastGore && EntityFilter.affects(body);
 				if (gore && kPa >= SHRED_KPA) {
-					dismemberment.vaporize(blood, level, body, centre, tntKg, seen);
-					Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(body), String.format(java.util.Locale.ROOT, "dead body shredded at %.0f kPa", kPa));
-					continue;
-				}
+					if (dismemberment.vaporize(blood, level, body, centre, tntKg, seen)) {
+						Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(body), String.format(java.util.Locale.ROOT, "dead body shredded at %.0f kPa", kPa));
+						continue;
+					}
 
-				if (gore && kPa >= TEAR_KPA) {
+					// The far side of it held: what is left is a torn carcass, thrown like one.
+					Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(body), String.format(java.util.Locale.ROOT, "dead body torn apart at %.0f kPa", kPa));
+				} else if (gore && kPa >= TEAR_KPA) {
 					dismemberment.tear(blood, level, body, centre, (impact(kPa, 0.0F, 1.0F)), tntKg, seen);
 					Events.record(Events.Channel.PRESSURE, -1, Events.Effect.WOUND, Events.body(body), String.format(java.util.Locale.ROOT, "dead body torn at %.0f kPa", kPa));
 				}

@@ -492,7 +492,7 @@ public final class Sheet {
 	}
 
 	/** {@code anatomy/<Species>Sheet.java}: the numbers of the sheet the mod reads. */
-	String java(String tool) {
+	String java(String tool, Map<String, Double> cubeKg, double drawnKg) {
 		String[] live = body.get("live_kg");
 		String[] blood = body.get("blood_ml_per_kg");
 		StringBuilder made = new StringBuilder();
@@ -518,6 +518,19 @@ public final class Sheet {
 			if (!p.outside()) {
 				made.append("\t\t\tcase \"").append(p.key).append("\" -> ").append((float) p.kg).append("F;\n");
 			}
+		}
+
+		made.append("\t\t\tdefault -> Float.NaN;\n\t\t};\n\t}\n\n");
+		made.append("\t/**\n\t * What the parts the anatomy tables draw weigh together, kilograms: what the loose pieces of a whole grown animal add\n")
+				.append("\t * up to. The rest of the live weight is in no piece (see the sheet's page for which parts).\n\t */\n")
+				.append("\tpublic static final float DRAWN_KG = ").append((float) drawnKg).append("F;\n\n");
+		made.append("\t/**\n\t * What one cubic unit of a named piece of an anatomy table weighs, kilograms, the table's own units (\"trunk\", \"leg\"\n")
+				.append("\t * or \"head\", then the piece's name): the weight of the part of the sheet the piece belongs to, shared among all\n")
+				.append("\t * the pieces of that part by the room each is drawn with. So a piece weighs its share of what the part was\n")
+				.append("\t * weighed at, and the pieces of a part add up to it. NaN for a piece of a part outside the live weight.\n\t */\n")
+				.append("\tpublic static float cubeKg(String table, String name) {\n\t\treturn switch (table + \"/\" + name) {\n");
+		for (Map.Entry<String, Double> e : cubeKg.entrySet()) {
+			made.append("\t\t\tcase \"").append(e.getKey()).append("\" -> ").append((float) (double) e.getValue()).append("F;\n");
 		}
 
 		made.append("\t\t\tdefault -> Float.NaN;\n\t\t};\n\t}\n\n");

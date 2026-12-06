@@ -31,6 +31,9 @@ public final class BodyMass {
 			Map.entry("piglin", 80.0F), Map.entry("spider", 30.0F), Map.entry("cave_spider", 8.0F), Map.entry("squid", 20.0F)
 	);
 
+	/** What the young of a kind weigh, as a share of the grown animal: set by hand, for every kind. */
+	public static final float YOUNG = 0.15F;
+
 	private BodyMass() {
 	}
 
@@ -48,7 +51,7 @@ public final class BodyMass {
 			float width = entity.getBbWidth();
 			kg = Mth.clamp(width * width * entity.getBbHeight() * 350.0F, 0.05F, 2000.0F);
 		} else if (entity.isBaby()) {
-			kg *= 0.15F;
+			kg *= YOUNG;
 		}
 
 		return kg;

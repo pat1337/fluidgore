@@ -69,6 +69,8 @@ public final class Rig {
 	private static final float WATER_DRAG = 6.0F;
 	/** Net lift or weight, as a share of its own weight, that a body asleep in water stays asleep with. */
 	private static final float AFLOAT = 0.03F;
+	/** Points of each segment the lava lifts: three along its longest side by two across the next (see {@link #lavaPoint}). */
+	private static final int LAVA_POINTS = 6;
 	/** Share of a stiff leg's bend taken out per pass at full stiffness: enough to hold an upper leg up against its weight. */
 	private static final float STIFF_DRIVE = 0.2F;
 	/**
@@ -190,6 +192,23 @@ public final class Rig {
 	/** Some of it lay in lava this tick, and the share of each segment in it. */
 	public boolean inLava;
 	private final float[] molten;
+	/**
+	 * Where the lava takes hold of each segment: {@link #LAVA_POINTS} points spread over its two longest sides, in its
+	 * frame (x, y, z each), and the half-sizes of the piece of it each stands for. The lava lifts each by how much of its
+	 * piece is under the surface, so a segment that lies tilted in it is turned level by the lift on its lower end.
+	 */
+	private final float[][] lavaPoint;
+	private final Vector3f[] lavaHalf;
+	/** The top of the lava under each of a segment's lava points this tick, NaN where there is none within reach. */
+	private final double[] lavaTop;
+	/** Some point of the segment may meet lava this tick. */
+	private final boolean[] lavaNear;
+	/** How fast lava takes up each segment's motion through it, all of it in, per second (see {@link Buoyancy#lavaDrag}). */
+	private final float[] lavaDrag;
+	/** The same for its turning about each of its own axes. */
+	private final Vector3f[] lavaTurn;
+	/** Some lava lay in the blocks gathered round it this tick (see {@link #gatherBlocks}). */
+	private boolean lavaAround;
 	/** The flow of the lava it lies in, blocks per second. */
 	private double lavaX;
 	private double lavaZ;
@@ -300,6 +319,12 @@ public final class Rig {
 		thick = new float[n];
 		wet = new float[n];
 		molten = new float[n];
+		lavaPoint = new float[n][];
+		lavaHalf = new Vector3f[n];
+		lavaTop = new double[n * LAVA_POINTS];
+		lavaNear = new boolean[n];
+		lavaDrag = new float[n];
+		lavaTurn = new Vector3f[n];
 		samples = new float[n][];
 		bounce = new float[n];
 		hitSpeed = new float[n];
@@ -344,6 +369,12 @@ public final class Rig {
 			float c = 2.0F * h.z;
 			invInertia[i] = new Vector3f(12.0F / (mass * (b * b + c * c)), 12.0F / (mass * (a * a + c * c)), 12.0F / (mass * (a * a + b * b)));
 			samples[i] = samples(h);
+			lavaPoints(i, h);
+			// Lava drags on it as on a ball of its drawn volume.
+			double across = Math.cbrt(6.0 * a * b * c / Math.PI);
+			lavaDrag[i] = (float) Buoyancy.lavaDrag(across, mass, GRAVITY);
+			float turn = (float) Buoyancy.lavaTurnDrag(across, GRAVITY);
+			lavaTurn[i] = new Vector3f(invInertia[i]).mul(turn);
 			near.add(new ArrayList<>());
 			others.add(new ArrayList<>());
 		}
@@ -394,6 +425,37 @@ public final class Rig {
 
 		rig.beginTick();
 		return rig;
+	}
+
+	/**
+	 * Segment {@code i}'s lava points (see {@link #lavaPoint}): its box of half-sizes {@code h} cut in three along its
+	 * longest side and in two across the next, each piece's middle and half-sizes.
+	 */
+	private void lavaPoints(int i, Vector3f h) {
+		float[] size = {h.x, h.y, h.z};
+		int longest = size[0] >= size[1] && size[0] >= size[2] ? 0 : size[1] >= size[2] ? 1 : 2;
+		int next = longest == 0 ? (size[1] >= size[2] ? 1 : 2) : longest == 1 ? (size[0] >= size[2] ? 0 : 2) : (size[0] >= size[1] ? 0 : 1);
+		float[] points = new float[3 * LAVA_POINTS];
+		int p = 0;
+		for (int along = -1; along <= 1; along++) {
+			for (int across = -1; across <= 1; across += 2) {
+				points[3 * p + longest] = along * 2.0F * size[longest] / 3.0F;
+				points[3 * p + next] = across * size[next] / 2.0F;
+				p++;
+			}
+		}
+
+		float[] piece = size.clone();
+		piece[longest] /= 3.0F;
+		piece[next] /= 2.0F;
+		lavaPoint[i] = points;
+		lavaHalf[i] = new Vector3f(piece[0], piece[1], piece[2]);
+	}
+
+	/** Half the height of a box of half-sizes {@code h} turned by {@code turn}: its three half-sizes onto the vertical. */
+	private float upright(Quaternionf turn, Vector3f h) {
+		return Math.abs(turn.transform(r.set(h.x, 0.0F, 0.0F)).y) + Math.abs(turn.transform(r.set(0.0F, h.y, 0.0F)).y)
+				+ Math.abs(turn.transform(r.set(0.0F, 0.0F, h.z)).y);
 	}
 
 	/** Corners, edge middles and face middles of a box: where it can touch something. */
@@ -571,13 +633,9 @@ public final class Rig {
 
 			float under = wet[i];
 			vy[i] -= GRAVITY * H * (1.0F - lift * under);
-			if (molten[i] > 0.0F) {
-				// Lava holds it at the speed it settles through it, too thick for it to bob (see Buoyancy.settling): about
-				// half of it under, burning, and it goes where the lava flows.
-				vx[i] = lavaX;
-				vy[i] = -Buoyancy.settling(1.0F / lift, molten[i], thick[i]);
-				vz[i] = lavaZ;
-				w[i].mul(0.2F);
+			if (lavaNear[i]) {
+				// Lava lifts it where it lies in it and holds back its motion through it (see lavaStep).
+				lavaStep(i);
 			} else if (under > 0.0F) {
 				// Water holds it back, and carries it along with the current.
 				double keep = 1.0 / (1.0 + WATER_DRAG * H * under);
@@ -608,6 +666,61 @@ public final class Rig {
 			z[i] += vz[i] * H;
 			rotate(q[i], w[i], H);
 		}
+	}
+
+	/**
+	 * A substep of segment {@code i} in lava. Each of its lava points is lifted by the weight of the lava its piece of
+	 * the segment puts aside (twice the flesh's, see {@link Buoyancy#LAVA}), where that piece is: so the whole lifts as
+	 * much as lies under, and turns until it lies level, its lower end lifted harder. The lava holds back its motion
+	 * through it and its turning by Stokes' drag on as much of it as is in ({@link Buoyancy#lavaDrag}): what falls onto
+	 * lava stops within a few centimetres, and a dead body, as limp in it as on the ground, settles at the speed it would
+	 * sink through syrup to where about half of it is under, going where the lava flows.
+	 */
+	private void lavaStep(int i) {
+		float ext = upright(q[i], lavaHalf[i]);
+		float[] points = lavaPoint[i];
+		float share = 0.0F;
+		float torqueX = 0.0F;
+		float torqueZ = 0.0F;
+		for (int p = 0; p < LAVA_POINTS; p++) {
+			double top = lavaTop[i * LAVA_POINTS + p];
+			if (Double.isNaN(top)) {
+				continue;
+			}
+
+			q[i].transform(t.set(points[3 * p], points[3 * p + 1], points[3 * p + 2]));
+			float in = (float) Mth.clamp((top - (y[i] + t.y - ext)) / (2.0F * ext), 0.0, 1.0);
+			if (in <= 0.0F) {
+				continue;
+			}
+
+			share += in / LAVA_POINTS;
+			// Its lift as an acceleration of the whole segment, and the turn it gives about the middle (arm x up).
+			float up = GRAVITY * Buoyancy.LAVA * lift * in / LAVA_POINTS;
+			vy[i] += up * H;
+			torqueX -= up * t.z;
+			torqueZ += up * t.x;
+		}
+
+		if (share <= 0.0F) {
+			return;
+		}
+
+		// The turn of the lift, in the segment's own frame against its inertia there (its weight is in both).
+		Quaternionf back = turnNow.set(q[i]).conjugate();
+		float mass = 1.0F / invMass[i];
+		back.transform(t.set(torqueX * mass * H, 0.0F, torqueZ * mass * H)).mul(invInertia[i]);
+		back.transform(u.set(w[i])).add(t);
+		// Drag, taken implicitly so the thickest lava holds a light hoof as steadily as the trunk.
+		u.x /= 1.0F + lavaTurn[i].x * share * H;
+		u.y /= 1.0F + lavaTurn[i].y * share * H;
+		u.z /= 1.0F + lavaTurn[i].z * share * H;
+		q[i].transform(u);
+		w[i].set(u);
+		double keep = 1.0 / (1.0 + lavaDrag[i] * share * H);
+		vx[i] = lavaX + (vx[i] - lavaX) * keep;
+		vy[i] *= keep;
+		vz[i] = lavaZ + (vz[i] - lavaZ) * keep;
 	}
 
 	/** {@code q += h/2 * (w, 0) * q}, normalised. */
@@ -952,6 +1065,9 @@ public final class Rig {
 		}
 
 		List<AABB> boxes = new ArrayList<>();
+		// Lava anywhere it could reach this tick: only then is each segment's lava looked for (see findLava). A body
+		// spread too wide to gather looks for it anyway.
+		lavaAround = !(maxX - minX < 64.0 && maxY - minY < 64.0 && maxZ - minZ < 64.0);
 		if (maxX - minX < 64.0 && maxY - minY < 64.0 && maxZ - minZ < 64.0) {
 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 			for (int bx = Mth.floor(minX); bx <= Mth.floor(maxX); bx++) {
@@ -963,6 +1079,7 @@ public final class Rig {
 							continue;
 						}
 
+						lavaAround |= state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA);
 						// What is drawn: a fence's collision box stands half a block over its rails.
 						VoxelShape shape = dev.fluidgore.blood.SurfaceProbe.shape(level, pos, state);
 						if (!shape.isEmpty()) {
@@ -1000,7 +1117,8 @@ public final class Rig {
 					+ Math.abs(q[i].transform(r.set(0.0F, 0.0F, h.z)).y);
 			wet[i] = Buoyancy.submerged(level, x[i], y[i] - ext, y[i] + ext, z[i]);
 			inWater |= wet[i] > 0.0F;
-			molten[i] = wet[i] > 0.0F ? 0.0F : Buoyancy.inLava(level, x[i], y[i] - ext, y[i] + ext, z[i]);
+			lavaNear[i] = false;
+			molten[i] = wet[i] > 0.0F || !lavaAround ? 0.0F : findLava(level, i);
 			inLava |= molten[i] > 0.0F;
 		}
 
@@ -1021,6 +1139,33 @@ public final class Rig {
 			lavaX = flow.x / TICK;
 			lavaZ = flow.z / TICK;
 		}
+	}
+
+	/**
+	 * Finds the top of the lava under each of segment {@code i}'s lava points, as far down as it can fall this tick, and
+	 * returns how much of it is in lava now.
+	 */
+	private float findLava(BlockGetter level, int i) {
+		float ext = upright(q[i], lavaHalf[i]);
+		float[] points = lavaPoint[i];
+		double reach = Math.max(0.0, -vy[i]) * TICK + 0.05;
+		float share = 0.0F;
+		boolean near = false;
+		for (int p = 0; p < LAVA_POINTS; p++) {
+			q[i].transform(t.set(points[3 * p], points[3 * p + 1], points[3 * p + 2]));
+			double px = x[i] + t.x;
+			double py = y[i] + t.y;
+			double pz = z[i] + t.z;
+			double top = Buoyancy.lavaSurface(level, px, py - ext - reach, py + ext, pz);
+			lavaTop[i * LAVA_POINTS + p] = top;
+			if (!Double.isNaN(top)) {
+				near = true;
+				share += (float) Mth.clamp((top - (py - ext)) / (2.0F * ext), 0.0, 1.0) / LAVA_POINTS;
+			}
+		}
+
+		lavaNear[i] = near;
+		return share;
 	}
 
 	/** The lava's lift less its weight, as a share of its weight: above 0 it would rise, below it would sink further. */
@@ -2048,5 +2193,23 @@ public final class Rig {
 
 	public @Nullable Vec3 segment(int i) {
 		return i < 0 || i >= n ? null : new Vec3(x[i], y[i], z[i]);
+	}
+
+	/** Segment {@code i}'s kilograms. */
+	public float mass(int i) {
+		return 1.0F / invMass[i];
+	}
+
+	/** How much of segment {@code i} lay in lava as this tick began, 0..1. */
+	public float molten(int i) {
+		return molten[i];
+	}
+
+	/** Degrees segment {@code i}'s longest side stands off the level. */
+	public float tilt(int i) {
+		Vector3f h = half[i];
+		Vector3f along = h.x >= h.y && h.x >= h.z ? new Vector3f(1.0F, 0.0F, 0.0F) : h.y >= h.z ? new Vector3f(0.0F, 1.0F, 0.0F) : new Vector3f(0.0F, 0.0F, 1.0F);
+		q[i].transform(along);
+		return (float) Math.toDegrees(Math.asin(Math.min(1.0F, Math.abs(along.y))));
 	}
 }

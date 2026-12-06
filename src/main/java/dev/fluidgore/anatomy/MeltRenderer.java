@@ -527,8 +527,9 @@ public final class MeltRenderer {
 	private static void skinLook(float[] t, int k, float q, float r, Melt melt, boolean rim, long dice) {
 		boolean pig = beast == Anatomy.Beast.PIG;
 		float through = t[k * STRIDE + SKIN];
-		// The skin chars from where the fire gets through outwards: leathery brown well before a hole, black just before it.
-		float charred = Melt.ramp(r, through - 0.2F, through - 0.01F);
+		// The skin chars from where the fire gets through outwards: leathery brown well before a hole, black just before it;
+		// and all over as far as a body's own fire has charred its outside.
+		float charred = Math.max(Melt.ramp(r, through - 0.2F, through - 0.01F), melt.seared());
 		float blister = t[k * STRIDE + BLISTER];
 		float peel = t[k * STRIDE + PEEL];
 		useSkin = false;
@@ -787,7 +788,12 @@ public final class MeltRenderer {
 	 */
 	private static void clothes(ModelPart part, ModelPart.Cube cube, Region region, boolean left, int index, Melt melt, PoseStack.Pose pose, VertexConsumer skin,
 			VertexConsumer flesh, int light, int overlay, int color, Coat coat) {
-		float q = melt.bare();
+		// A body's own fire burns its fleece away from the outside long before its flesh goes: the whole of it on a plain
+		// stretch of the trunk by the time all of it has burnt there (see gone).
+		float q = coat == Coat.FLEECE ? Math.max(melt.bare(), melt.wool() * WOOL_GONE) : melt.bare();
+		// The outside of a fleece in a fire chars while the skin under it may be untouched (see Carcass): all of what is
+		// left of it, once a little of it has burnt.
+		float outside = coat == Coat.FLEECE ? Math.round(Melt.ramp(melt.wool(), 0.0F, WOOL_BLACK) * 6.0F) / 6.0F : 0.0F;
 		float[][] thresholds = thresholds(melt.seed(), cube, region, left, index);
 		float[] extent = extent(cube);
 		inset(extent, 0.0F, BOX[SKIN]);
@@ -823,7 +829,7 @@ public final class MeltRenderer {
 					boolean plain = false;
 					int tint = 0xFFFFFF;
 					if (i < nb && state[k] == 0) {
-						tint = singe(t, k, q, coat);
+						tint = lerp(singe(t, k, q, coat), CHARRED_WOOL, outside);
 						if (melt.lit() && rim(nb, nc, i, j, 0) || !merge) {
 							flush(skin, pose, part, a, b, c, sign, j, nb, nc, run, i, runTint, color, light, overlay);
 							run = -1;
@@ -1301,6 +1307,11 @@ public final class MeltRenderer {
 	}
 
 	/** When a cell of an outer layer is gone: hair and clothes in the first seconds, a fleece later, over a wider spread. */
+	/** Where the last of the fleece goes on a plain stretch of trunk, on {@link #gone}'s scale: its latest cell there. */
+	private static final float WOOL_GONE = 0.05F + 2.3F * 0.072F;
+	/** The share of a fleece burnt away by which all of the rest of it is drawn charred on the outside: set by hand. */
+	private static final float WOOL_BLACK = 0.1F;
+
 	private static float gone(float[] t, int k, Coat coat) {
 		return coat == Coat.FLEECE ? 0.05F + 2.3F * t[k * STRIDE + OUT] : t[k * STRIDE + OUT];
 	}

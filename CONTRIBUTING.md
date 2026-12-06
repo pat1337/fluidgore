@@ -143,16 +143,19 @@ the pieces) exactly as the sheep does.
   does a sheep's wound on a Gore Level below Full, which draws it shallower than it is.
 - The Gore Level only decides how much is drawn (the `goreLevels` game test holds it to that). What a blow does is the
   same at every level, but it is still tuned, not measured: how fast blows deepen a wound, and when a part comes off.
-- Blood is drawn from each body's real volume and is conserved on the ground. Weight is not: a loose piece weighs
-  what its drawn box would full of its tissue, and the pieces of a body do not add up to it.
-  The sheep's tables are drawn, not weighed, and `docs/sheets/sheep.md` gives the size of the difference part by part.
+- Blood is drawn from each body's real volume and is conserved on the ground. A sheep's loose pieces weigh their
+  share of its sheet (`SheepSheet.cubeKg`, `Anatomy.kg`), and a whole ewe's add up to the parts the anatomy draws
+  (`SheepSheet.DRAWN_KG`, 36.1 of her 49.0 kg; the `pieceHeap` game test holds them to it): the rest is in no piece.
+  Every other animal's piece, and a scrap of plain tissue, weighs what its drawn box would full of its tissue, and
+  those do not add up to the body. The sheep's tables are drawn bigger than they weigh, and `docs/sheets/sheep.md`
+  gives the size of the difference part by part.
 - The sheep's weight, its blood volume, what ten of its tissues are made of and the colour of its bone heated name
   their source, and so do the temperatures of the heat rule and the heat reaching and going through a loose piece.
   Every other animal's tissues are the sheep's. Set by hand still: how most tissues catch fire (all but fat and wool),
-  the colour of cooked meat, how pieces bounce, how fast a scrap sags and how far at most, how fast fat renders, water
-  soaks back in and loose blood sets, how dry a surface must be to catch, the density of bone and lung, and all of a
-  gut, cud, horn, gland and eye. How a body's own fire goes with its size, and how fast a fleece burns away, are not
-  measured.
+  the colour of cooked meat, how pieces bounce, how fast a piece sags and how far at most, how fast pieces part in
+  water and lava, how fast fat renders, water soaks back in and loose blood sets, how dry a surface must be to catch,
+  the density of bone and lung, and all of a gut, cud, horn, gland and eye. How a body's own fire goes with its size,
+  and how fast a fleece burns away, are not measured.
 
 ### What also holds
 - **Shown, not scored.** The core changes how things look and sound, never how the game plays (rule 2 below).

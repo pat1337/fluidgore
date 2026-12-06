@@ -250,6 +250,27 @@ public final class Carcass {
 		return charred(0, hideCells, Thermal.CHARS);
 	}
 
+	/**
+	 * How the outside of its hide looks, on the scale of {@code wound/Burns}' tint (0.4 roasted brown, 1 charred black):
+	 * seared as far as its surface has cooked, then charred as a loose piece's surface chars ({@link Thermal}), black
+	 * at the heat that pyrolyses it. Under a fleece it cannot be seen, but it is the hide's all the same.
+	 */
+	public float surface() {
+		float t = temp[0];
+		float chars = (t - Thermal.CHARS) / (Thermal.PYROLYSIS - Thermal.CHARS);
+		return chars > 0.0F ? 0.4F + 0.6F * Math.min(1.0F, chars) : 0.4F * Thermal.cooks(t);
+	}
+
+	/** The share of its water the hide still holds, 0..1: it hisses and steams while this falls. */
+	public float hideWater() {
+		float sum = 0.0F;
+		for (int i = 0; i < hideCells; i++) {
+			sum += water[i];
+		}
+
+		return sum / hideCells;
+	}
+
 	/** The share of the depth of layers {@code from} to {@code to} at {@code celsius} or hotter, from the outside in. */
 	private float charred(int from, int to, float celsius) {
 		double depth = 0.0;
