@@ -1,5 +1,6 @@
 package dev.fluidgore.wound;
 
+import dev.fluidgore.dismember.BodyPart;
 import dev.fluidgore.dismember.ModelParts;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +30,15 @@ final class Runs {
 	private static final float OUT = 0.3F;
 	/** How far along its face a covered wound's blood looks for clear skin to come out on, in model pixels. */
 	private static final float UNCOVER = 4.0F;
+	/**
+	 * How far a trickle from the body runs on down a leg it meets, in model pixels, and how wide it is there. A film of
+	 * blood down a flank gathers at the belly line and drips off it; only what runs off right above a leg goes on down
+	 * its outside, a thin line that runs out short of the knee. A stuck animal's pour is not held back.
+	 */
+	private static final float LEG_TRICKLE = 3.0F;
+	private static final float LEG_WIDTH = 0.8F;
+	/** A trickle with less left than this when it reaches a leg drips off the belly instead. */
+	private static final float LEG_LEFT = 2.0F;
 
 	private record Sample(int box, int axis, int sign, float b, float c) {
 	}
@@ -61,7 +71,7 @@ final class Runs {
 		float px = posed.state().scale / 16.0F;
 		if (set.morph[wound] != WoundSet.STICK) {
 			float width = Math.min(set.radius[wound] * 0.8F, 0.6F + 1.4F * severity);
-			stream(set, boxes, all, from, wound, 0.0F, width, (2.0F + 12.0F * severity) * (0.8F + 0.4F * random.nextFloat()), px, now, random);
+			stream(set, boxes, all, from, wound, 0.0F, width, (2.0F + 12.0F * severity) * (0.8F + 0.4F * random.nextFloat()), false, px, now, random);
 			return;
 		}
 
@@ -74,7 +84,7 @@ final class Runs {
 		int streams = 5;
 		for (int s = 0; s < streams; s++) {
 			float offset = (s / (streams - 1.0F) - 0.5F) * 0.85F * width;
-			stream(set, boxes, all, from, wound, offset, width / streams * 1.5F, (10.0F + 18.0F * severity) * (0.85F + 0.3F * random.nextFloat()), px, now,
+			stream(set, boxes, all, from, wound, offset, width / streams * 1.5F, (10.0F + 18.0F * severity) * (0.85F + 0.3F * random.nextFloat()), true, px, now,
 					random);
 		}
 	}
@@ -107,9 +117,12 @@ final class Runs {
 		return axis == (a + 1) % 3 ? set.u[wound] : set.v[wound];
 	}
 
-	/** One stream, {@code offset} pixels across the wound from its middle. */
-	private static void stream(WoundSet set, List<ModelHit.Box> boxes, Bounds[] all, int from, int wound, float offset, float width, float reach, float px, long now,
-			RandomSource random) {
+	/**
+	 * One stream, {@code offset} pixels across the wound from its middle. Unless it {@code pours}, a stream from the
+	 * body that reaches a leg goes only a little way down it ({@link #LEG_TRICKLE}).
+	 */
+	private static void stream(WoundSet set, List<ModelHit.Box> boxes, Bounds[] all, int from, int wound, float offset, float width, float reach, boolean pours,
+			float px, long now, RandomSource random) {
 		int a = set.axis[wound];
 		int b = (a + 1) % 3;
 		int c = (a + 2) % 3;
@@ -130,6 +143,7 @@ final class Runs {
 		Vector3f point = new Vector3f();
 		Vector3f p = new Vector3f();
 		float run = 0.0F;
+		int onLeg = -1;
 		for (int step = 0; step < MAX_STEPS && run < reach; step++) {
 			q.y -= STEP * px;
 			Sample sample = nearest(boxes, all, q, px, point, p);
@@ -138,12 +152,27 @@ final class Runs {
 			}
 
 			ModelHit.Box on = boxes.get(sample.box());
+			if (!pours && onLeg < 0 && box.bodyPart() == null && on.bodyPart() != null && on.bodyPart() != BodyPart.HEAD) {
+				// Off the body onto a leg: it drips from the belly line unless enough is left to go on down the leg.
+				if (reach - run < LEG_LEFT) {
+					break;
+				}
+
+				onLeg = samples.size();
+				reach = run + Math.min(reach - run, LEG_TRICKLE);
+			}
+
 			q.set(point).add(normal(on, sample.axis(), sample.sign()).mul(0.05F * px));
 			samples.add(sample);
 			run += STEP;
 		}
 
-		keep(set, boxes, samples, width, now, random);
+		if (onLeg < 0) {
+			keep(set, boxes, samples, width, now, random);
+		} else {
+			keep(set, boxes, samples.subList(0, onLeg), width, now, random);
+			keep(set, boxes, samples.subList(onLeg, samples.size()), Math.min(width, LEG_WIDTH), now, random);
+		}
 	}
 
 	/**
@@ -276,6 +305,10 @@ final class Runs {
 
 	/** Groups the samples into one run per face crossed, {@code width} wide. */
 	private static void keep(WoundSet set, List<ModelHit.Box> boxes, List<Sample> samples, float width, long now, RandomSource random) {
+		if (samples.isEmpty()) {
+			return;
+		}
+
 		int start = 0;
 		for (int i = 1; i <= samples.size(); i++) {
 			Sample first = samples.get(start);

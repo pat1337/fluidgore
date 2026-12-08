@@ -183,10 +183,11 @@ public final class CoatRenderer {
 			return;
 		}
 
-		// Tile position of a height: its bottom row on the ground, its line at the blood's height (stretched past 16).
+		// Tile position of a height: its top row TIDE_EDGE above the blood, so its ragged line is at the blood's height
+		// and the solid rows below it reach down to the ground (one texel a pixel; stretched past 16).
 		float span = Math.max(16.0F, reach);
-		float t0 = 1.0F - (ground - top) / span;
-		float t1 = 1.0F - (ground - bottom) / span;
+		float t0 = (reach - (ground - top)) / span;
+		float t1 = (reach - (ground - bottom)) / span;
 		int variant = (seed & 3) + (yOnB ? 4 : 0);
 		float tu = variant * TILE_U;
 		float tv = TIDE_ROW * WoundRenderer.TILE_V;

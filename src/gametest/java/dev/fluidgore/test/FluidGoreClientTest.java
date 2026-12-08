@@ -299,6 +299,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			case "bodiesInWater" -> bodiesInWater(context, server);
 			case "meatsAndWool" -> meatsAndWool(context, server);
 			case "stuckPig" -> stuckPig(context, server);
+			case "flankRuns" -> flankRuns(context, server);
 			case "windows" -> windows(context, server);
 			case "goreLevels" -> goreLevels(context, server);
 			case "pallor" -> pallor(context, server);
@@ -2183,6 +2184,97 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		// Until the server has let go of her: the next ewe has her UUID.
 		context.waitTicks(60);
 		return new LevelRun(wounds, drawn, drops, bledFirst, bledAlive, missing, death, bledDead);
+	}
+
+	/**
+	 * Blood from a flank wound on a cow, a sheep and a donkey standing: it runs down the side and drips from the belly
+	 * line, and at most a short thin line goes on down a leg below it. The legs are not painted to the hooves.
+	 */
+	private static void flankRuns(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamerule send_command_feedback false");
+		server.runCommand("gamerule show_death_messages false");
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("time set noon");
+		server.runCommand("weather clear");
+		server.runCommand("fill 610 -61 -5 634 -61 7 minecraft:smooth_stone");
+		server.runCommand("fill 610 -60 -5 634 -55 7 minecraft:air");
+		server.runCommand("tp @a 614.5 -60 0.5 -90 10");
+		context.waitTicks(20);
+		context.runOnClient(mc -> {
+			GoreSystems.blood().clear();
+			GoreSystems.dismemberment().clear();
+			GoreSystems.suffering().clear();
+		});
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:iron_axe");
+		String[] kinds = {"cow", "sheep", "donkey"};
+		for (int k = 0; k < kinds.length; k++) {
+			double x = 617.5 + 6 * k;
+			server.runCommand("summon minecraft:" + kinds[k] + " " + x + " -60 0.5 {NoAI:1b,Silent:1b,Health:100f,attributes:[{id:\"minecraft:max_health\",base:100}],Tags:[\"fg_flank" + k + "\"],UUID:[I;31," + k + ",31,31],Rotation:[0f,0f]}");
+		}
+
+		context.waitTicks(20);
+		for (int k = 0; k < kinds.length; k++) {
+			String tag = "fg_flank" + k;
+			final int k2 = k;
+			double x = 617.5 + 6 * k;
+			server.runCommand("tp @a " + (x - 2.2) + " -60 0.5 -90 10");
+			context.waitTicks(5);
+			for (int hit = 0; hit < 3; hit++) {
+				double along = (hit - 1) * 0.25;
+				context.runOnClient(mc -> {
+					for (Entity e : mc.level.entitiesForRendering()) {
+						if (e instanceof net.minecraft.world.entity.LivingEntity living && e.getUUID().equals(new java.util.UUID((31L << 32) | k2, (31L << 32) | 31L))) {
+							aimTrunk(mc, living, along, 0.0);
+						}
+					}
+				});
+				server.runCommand("execute as @p run damage @e[tag=" + tag + ",limit=1] 9 minecraft:player_attack by @s");
+				context.waitTicks(12);
+			}
+		}
+
+		context.waitTicks(40);
+		for (int k = 0; k < kinds.length; k++) {
+			String tag = "fg_flank" + k;
+			final int k2 = k;
+			String found = context.computeOnClient(mc -> {
+				for (Entity e : mc.level.entitiesForRendering()) {
+					if (!e.getUUID().equals(new java.util.UUID((31L << 32) | k2, (31L << 32) | 31L))) {
+						continue;
+					}
+
+					var set = GoreSystems.dismemberment().wounds().get(e.getId());
+					if (set == null) {
+						return "no wounds";
+					}
+
+					int trunk = 0;
+					int legs = 0;
+					float longest = 0.0F;
+					for (int i = 0; i < set.runCount(); i++) {
+						var run = set.run(i);
+						if (run.bodyPart() == null) {
+							trunk++;
+						} else if (run.bodyPart() != BodyPart.HEAD) {
+							legs++;
+							longest = Math.max(longest, run.alongC() ? run.c1() - run.c0() : run.b1() - run.b0());
+						}
+					}
+
+					return String.format(java.util.Locale.ROOT, "runs=%d trunk=%d legs=%d longestLeg=%.2f", set.runCount(), trunk, legs, longest);
+				}
+
+				return "not found";
+			});
+			System.out.println("[FluidGoreTest] flank runs " + kinds[k] + ": " + found);
+			check(found.contains("trunk=") && !found.contains("trunk=0"), "flank runs: no blood ran down the " + kinds[k] + "'s flank: " + found);
+			float longest = Float.parseFloat(found.substring(found.indexOf("longestLeg=") + 11));
+			check(longest <= 4.0F, "flank runs: blood from the " + kinds[k] + "'s flank ran " + longest + " px down a leg: " + found);
+		}
+
+		server.runCommand("tp @a 623.5 -59 -5 0 25");
+		context.waitTicks(5);
+		context.takeScreenshot("flank_runs_01");
 	}
 
 	private static void stuckPig(ClientGameTestContext context, TestServerContext server) {
