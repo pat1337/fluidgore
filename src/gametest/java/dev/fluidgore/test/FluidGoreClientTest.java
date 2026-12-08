@@ -2490,7 +2490,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		System.out.println("[FluidGoreTest] part play: punched=" + punched + " grabbed=" + grabbed + " thrown=" + thrown);
 
-		// The killing blow throws the body the way it was struck, and the body can then be slashed.
+		// The killing blow moves the body the way it was struck, by the blow's momentum over its weight, and the body can then be slashed.
 		server.runCommand("tp @a 8.5 -60 0.5 0 0");
 		server.runCommand("summon minecraft:cow 8.5 -60 4.5 {NoAI:1b,Rotation:[0f,0f]}");
 		context.waitTicks(10);
@@ -2511,7 +2511,9 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			return corpse == null ? -99.0 : corpse.body.z(1.0F) - 4.5;
 		});
 		System.out.println("[FluidGoreTest] cow thrown along the blow: " + travelled + " blocks");
-		check(travelled > 0.6 && travelled < 7.0, "killing blow did not throw the body away from the attacker, moved " + travelled);
+		// A blow gives a body only its momentum over the body's weight (Blow): a cow hardly moves, and never towards the
+		// attacker.
+		check(travelled > -0.2 && travelled < 1.0, "killing blow moved the cow " + travelled + " blocks, not a step away from the attacker");
 		context.takeScreenshot("cow_07_launched");
 
 		boolean cut = context.computeOnClient(mc -> {

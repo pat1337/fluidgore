@@ -103,8 +103,9 @@ how far into it your screen draws.
   No two deaths play out the same way.
 - **Chickens die like chickens.** They flap themselves across the ground, shedding bloody feathers. A wrung neck
   flops, and a headless bird flaps longest.
-- **Bodies stay and settle.** A body is thrown along the killing blow. It slides down stairs and off ledges, and it
-  can still be struck, shoved and cut where it lies. Bodies that fall together come to rest side by side, against each
+- **Bodies stay and settle.** A body is moved along the killing blow by the blow's momentum over its weight: a sheep
+  or a cow drops about where it stood, a chicken is knocked away, and a blast throws any of them. It slides down
+  stairs and off ledges, and it can still be struck, shoved and cut where it lies. Bodies that fall together come to rest side by side, against each
   other rather than through each other. Walking through a pile of bodies slows you down. One death in
   twenty ends with the body bursting apart (Death Pop).
 - **Ragdoll Physics (experimental, off by default).** Dead bodies go limp, with the head, trunk and legs jointed
@@ -469,7 +470,7 @@ and parts. Demo: `levels`.
 | Grief | 600 s | How long a mother grieves for her young (and a young animal for its mother), at Medium suffering. 0 turns it off. |
 | Death Throes | Off | Off: the vanilla death, made gory. On: the death throes described above. |
 | Chicken Deaths | On | Chickens flap themselves to death on the ground. |
-| Death Launch | 100% | How hard the killing blow throws a body. 0 turns it off. |
+| Death Launch | 100% | How far the killing blow moves a body: at 100% by the blow's momentum over the body's weight. 0 turns it off. |
 | Red Death | On | Dying bodies stay red until they are gone, like the vanilla death. |
 | Death Pop / Death Pop Chance | On / 5% | Some bodies burst into head, limbs and scraps when they finally go. |
 

@@ -286,7 +286,10 @@ public final class GoreConfig {
 	public boolean bloodyClothes = true;
 	/** Severed parts can be punched, kicked, picked up, thrown and stomped. */
 	public boolean playWithParts = true;
-	/** How hard the killing blow throws a body in the direction it was struck, in percent. 0 turns it off. */
+	/**
+	 * How far the killing blow moves a body in the direction it was struck, in percent: at 100 a blow gives it the blow's
+	 * momentum over its weight ({@code physics/Blow}), and a blast throws it. 0 turns it off.
+	 */
 	public int deathLaunchPercent = 100;
 	/**
 	 * Wet blood on a smooth floor is slippery underfoot, in percent: 100 makes a film of fresh blood on glass, ice,

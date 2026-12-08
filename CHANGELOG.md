@@ -25,6 +25,10 @@ All notable changes to Fluid Gore are listed here. The format follows
   from one its share by volume, and the pieces of a whole ewe add up to the 36.1 kg of her that the anatomy draws.
 
 ### Changed
+- A killing blow from a sword, axe or other hand weapon moves a body by the blow's momentum over the body's weight,
+  along the blow and not upward. A ewe killed with an axe now drops about where she stood; she used to be thrown about
+  ten blocks, because the game's own knockback and a fixed throw were both added to her. A chicken is still knocked
+  away. Blasts throw bodies as before.
 - A blast grades each part of a body by what that part takes: the near side many times what the far side does, which
   the body shields. A body whose far side held is torn open and thrown, not shredded: each limb is torn off whole, or
   blown into its bones and organs if even its far side took enough.

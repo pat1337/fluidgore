@@ -7,7 +7,9 @@ import dev.fluidgore.config.GoreConfig;
 import dev.fluidgore.net.BodyRot;
 import dev.fluidgore.net.GoreAction;
 import dev.fluidgore.net.PieceState;
+import dev.fluidgore.physics.Blow;
 import dev.fluidgore.physics.BodyFootprint;
+import dev.fluidgore.physics.BodyMass;
 import dev.fluidgore.physics.BodySlide;
 import dev.fluidgore.physics.Buoyancy;
 import dev.fluidgore.rot.RotClock;
@@ -167,6 +169,10 @@ public final class KeptBodies {
 		body.deathTime = Math.min(body.deathTime + 1, DEATH_CLOCK_MAX);
 		LinkedHashSet<LivingEntity> bodies = BODIES.computeIfAbsent(level, l -> new LinkedHashSet<>());
 		if (bodies.add(body)) {
+			// The game's knockback at death is a fixed speed whatever the weight: a kept body moves by the blow's momentum
+			// over its weight instead (Blow), as every client's ragdoll does.
+			Vec3 v = body.getDeltaMovement();
+			body.setDeltaMovement(Blow.motion(v, BodyMass.kilograms(body), config.deathLaunchPercent, v.y));
 			if (!body.hasAttached(DIED)) {
 				body.setAttached(DIED, new Died(level.getGameTime() - body.deathTime, level.getOverworldClockTime() - body.deathTime));
 			}

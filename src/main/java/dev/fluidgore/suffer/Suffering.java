@@ -8,7 +8,9 @@ import dev.fluidgore.blood.BloodTextures;
 import dev.fluidgore.blood.BloodWorld;
 import dev.fluidgore.blood.SurfaceProbe;
 import dev.fluidgore.config.GoreConfig;
+import dev.fluidgore.physics.Blow;
 import dev.fluidgore.physics.BodyFootprint;
+import dev.fluidgore.physics.BodyMass;
 import dev.fluidgore.physics.BodySlide;
 import dev.fluidgore.dismember.BodyPart;
 import dev.fluidgore.dismember.Dismemberment;
@@ -341,14 +343,19 @@ public final class Suffering {
 		boolean gore = GoreConfig.get().goreLevel.enabled() && !EntityFilter.isBloodless(entity);
 		deaths.begin(corpse, EntityFilter.bloodColor(entity), gore);
 
-		// The killing blow throws the body the way it was struck, harder the bigger the share of its health.
+		// The killing blow moves the body the way it was struck. A blast throws it up and out, over walls and out of
+		// pits. A blow gives it only the blow's momentum over its weight (Blow), in place of the game's knockback, which
+		// sent a ewe ten blocks.
 		int launch = GoreConfig.get().deathLaunchPercent;
-		if (launch > 0 && strike != null) {
-			float share = Math.min(1.0F, blowShare);
-			// A blast throws a body far harder than any blow: up and out, over walls and out of pits.
-			// A blow throws a small body no further than a cow's (a punched chicken does not sail off across the field).
-			double speed = blast > 0.0F ? 0.15 + 0.85 * blast : (0.1 + 0.3 * share) / Math.max(1.0F, corpse.body.heft);
-			corpse.body.launch(strike, speed * launch / 100.0);
+		if (strike != null && blast > 0.0F) {
+			if (launch > 0) {
+				corpse.body.launch(strike, (0.15 + 0.85 * blast) * launch / 100.0);
+			}
+		} else if (strike != null) {
+			Vec3 v = Blow.motion(strike, BodyMass.kilograms(entity), launch, corpse.body.vy);
+			corpse.body.vx = v.x;
+			corpse.body.vy = v.y;
+			corpse.body.vz = v.z;
 		}
 
 		float cry = Deaths.cry(kind);
