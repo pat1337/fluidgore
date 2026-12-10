@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "minecraft:explosion",
+      "required": false
+    },
+    {
+      "id": "minecraft:player_explosion",
+      "required": false
+    },
+    {
+      "id": "minecraft:fireworks",
+      "required": false
+    },
+    {
+      "id": "minecraft:bad_respawn_point",
+      "required": false
+    },
+    {
+      "id": "minecraft:sonic_boom",
+      "required": false
+    },
+    {
+      "id": "minecraft:wither_skull",
+      "required": false
+    }
+  ]
+}

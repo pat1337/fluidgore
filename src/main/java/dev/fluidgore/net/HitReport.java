@@ -14,10 +14,14 @@ import org.jspecify.annotations.Nullable;
  * real weapon, where the blow came from and which way it went (a player's true view, not the rounded one sent to
  * everyone; an arrow's flight), and the dice for it, so every screen rolls the same whatever its settings.
  *
+ * <p>The channel is {@code hit_v2} since the cause byte was added: a client and a server of different versions do
+ * not share it, so the client keeps guessing from health drops instead of misreading the packet.
+ *
  * @param victim      the body hit
  * @param attacker    who caused it, or -1
  * @param flags       {@link #MELEE}, {@link #EXPLOSION}, {@link #FIRE}, {@link #FALL}, {@link #LETHAL}
  * @param weapon      ordinal of the {@code Weapon} it was, or -1 to leave it to the client (blasts, no attacker)
+ * @param cause       ordinal of the {@code Cause} it was: which of the six physics systems the damage type belongs to
  * @param damage      health it took off (absorption hearts and armour already counted)
  * @param healthAfter the body's health after it
  * @param seed        the hit's dice, see {@code Fate}
@@ -25,9 +29,9 @@ import org.jspecify.annotations.Nullable;
  * @param rayFrom     a point the blow passed through on its way in, or null if the server does not know
  * @param rayDir      the way it was going, unit length, or null
  */
-public record HitReport(int victim, int attacker, byte flags, byte weapon, float damage, float healthAfter, long seed, @Nullable Vec3 sourceAt,
+public record HitReport(int victim, int attacker, byte flags, byte weapon, byte cause, float damage, float healthAfter, long seed, @Nullable Vec3 sourceAt,
 		@Nullable Vec3 rayFrom, @Nullable Vec3 rayDir) implements CustomPacketPayload {
-	public static final Type<HitReport> TYPE = new Type<>(Identifier.fromNamespaceAndPath(FluidGore.MOD_ID, "hit"));
+	public static final Type<HitReport> TYPE = new Type<>(Identifier.fromNamespaceAndPath(FluidGore.MOD_ID, "hit_v2"));
 	public static final byte MELEE = 1;
 	public static final byte EXPLOSION = 2;
 	public static final byte FIRE = 4;
@@ -42,6 +46,7 @@ public record HitReport(int victim, int attacker, byte flags, byte weapon, float
 		buf.writeInt(r.attacker);
 		buf.writeByte(wire);
 		buf.writeByte(r.weapon);
+		buf.writeByte(r.cause);
 		buf.writeFloat(r.damage);
 		buf.writeFloat(r.healthAfter);
 		buf.writeLong(r.seed);
@@ -60,6 +65,7 @@ public record HitReport(int victim, int attacker, byte flags, byte weapon, float
 		int attacker = buf.readInt();
 		byte wire = buf.readByte();
 		byte weapon = buf.readByte();
+		byte cause = buf.readByte();
 		float damage = buf.readFloat();
 		float healthAfter = buf.readFloat();
 		long seed = buf.readLong();
@@ -71,7 +77,7 @@ public record HitReport(int victim, int attacker, byte flags, byte weapon, float
 			rayDir = new Vec3(buf.readFloat(), buf.readFloat(), buf.readFloat());
 		}
 
-		return new HitReport(victim, attacker, (byte) (wire & 31), weapon, damage, healthAfter, seed, sourceAt, rayFrom, rayDir);
+		return new HitReport(victim, attacker, (byte) (wire & 31), weapon, cause, damage, healthAfter, seed, sourceAt, rayFrom, rayDir);
 	});
 
 	private static void writeVec(ByteBuf buf, Vec3 v) {

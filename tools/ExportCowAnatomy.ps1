@@ -72,6 +72,11 @@ $($compact -join "`n")
     }
 }
 "@
-$target = Join-Path $root 'src/main/java/dev/fluidgore/anatomy/CowTrunk.java'
-[IO.File]::WriteAllText($target, $source.Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+# The table goes into the mod as packed data, not as Java to compile (tools/AnatomyPack.java).
+$generated = Join-Path ([IO.Path]::GetTempPath()) 'CowTrunk.java'
+[IO.File]::WriteAllText($generated, $source.Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+$target = Join-Path $root 'src/main/resources/assets/fluidgore/anatomy/cow_trunk.bin'
+& java (Join-Path $root 'tools/AnatomyPack.java') $generated $target
+if ($LASTEXITCODE -ne 0) { throw "AnatomyPack failed" }
+Remove-Item $generated
 Write-Output "Cow trunk exported: $($fine.Count) body cubes, $($compact.Count) compact cubes"

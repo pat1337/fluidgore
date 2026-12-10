@@ -1,7 +1,9 @@
 package dev.fluidgore.server;
 
 import dev.fluidgore.net.HitReport;
+import dev.fluidgore.trigger.Cause;
 import dev.fluidgore.trigger.Fate;
+import dev.fluidgore.trigger.Overhead;
 import dev.fluidgore.wound.Weapon;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -53,7 +55,12 @@ public final class HitReports {
 
 		Vec3 rayFrom = null;
 		Vec3 rayDir = null;
-		if (!explosion && direct instanceof Projectile projectile && projectile.getDeltaMovement().lengthSqr() > 1.0E-6) {
+		Vec3 above = Overhead.from(source, body);
+		if (above != null) {
+			// Something fell on it: straight down onto the spot it landed.
+			rayFrom = above;
+			rayDir = Overhead.DOWN;
+		} else if (!explosion && direct instanceof Projectile projectile && projectile.getDeltaMovement().lengthSqr() > 1.0E-6) {
 			// Where the projectile flew in: it is still at the start of the step that hit.
 			rayFrom = projectile.getBoundingBox().getCenter();
 			rayDir = projectile.getDeltaMovement().normalize();
@@ -64,6 +71,7 @@ public final class HitReports {
 		}
 
 		HitReport report = new HitReport(body.getId(), cause != null ? cause.getId() : -1, flags, weapon(source, cause, melee, explosion),
+				(byte) Cause.of(source).ordinal(),
 				Math.max(0.0F, before - after), after, Fate.seed(body, after, cause), source.getSourcePosition(), rayFrom, rayDir);
 		for (ServerPlayer player : PlayerLookup.tracking(body)) {
 			send(player, report);
@@ -84,6 +92,11 @@ public final class HitReports {
 	private static byte weapon(DamageSource source, @Nullable Entity cause, boolean melee, boolean explosion) {
 		if (explosion) {
 			return -1;
+		}
+
+		if (source.is(Overhead.TAG)) {
+			// A falling block is its own attacker: without this it would be taken for a stab.
+			return (byte) Overhead.weapon(Cause.of(source)).ordinal();
 		}
 
 		if (source.getDirectEntity() instanceof Projectile) {

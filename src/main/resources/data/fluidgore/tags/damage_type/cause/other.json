@@ -1,0 +1,41 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "minecraft:magic",
+      "required": false
+    },
+    {
+      "id": "minecraft:indirect_magic",
+      "required": false
+    },
+    {
+      "id": "minecraft:dragon_breath",
+      "required": false
+    },
+    {
+      "id": "minecraft:wither",
+      "required": false
+    },
+    {
+      "id": "minecraft:starve",
+      "required": false
+    },
+    {
+      "id": "minecraft:generic",
+      "required": false
+    },
+    {
+      "id": "minecraft:generic_kill",
+      "required": false
+    },
+    {
+      "id": "minecraft:out_of_world",
+      "required": false
+    },
+    {
+      "id": "minecraft:outside_border",
+      "required": false
+    }
+  ]
+}

@@ -82,11 +82,11 @@ Generators (plain single-file Java programs, run with the JDK):
 ```
 java tools/GenerateTextures.java src/main/resources/assets/fluidgore              # every PNG
 java tools/VerifyTextures.java check src/main/resources/assets/fluidgore tools/texture-manifest.txt
-java tools/SheepAnatomyModels.java art/sheep_anatomy                               # sheep art + anatomy/SheepTrunk, SheepHead, SheepLegs,
+java tools/SheepAnatomyModels.java art/sheep_anatomy                               # sheep art + sheep_trunk.bin, sheep_head.bin, SheepLegs,
                                                                                    # SheepSheet and docs/sheets/sheep.md, from sheets/sheep.sheet
 java tools/Sheet.java sheets/sheep.sheet                                           # check the sheep's data sheet alone
 java tools/CowAnatomyModels.java art/cow_anatomy                                   # cow art and piece tables, then:
-powershell -File tools/ExportCowAnatomy.ps1                                        # anatomy/CowTrunk.java from them
+powershell -File tools/ExportCowAnatomy.ps1                                        # cow_trunk.bin from them
 ```
 The anatomy tools write Blockbench models to `art/` (open them in Blockbench to review the art) and the generated
 Java tables the mod uses. Both anatomy tools pull in `tools/AnatomyKit.java` and `tools/Quadruped.java` (the
@@ -203,8 +203,8 @@ the pieces) exactly as the sheep does.
    never `kill @e` without `tag=fluidgore_demo`, and never `item replace` (use `Script.hold`). A demo that changes
    terrain sets `destructive = true`. The `demos` game test plays every demo.
 9. **Generated files are never edited by hand.** This covers every PNG in `assets/fluidgore/textures`,
-   `anatomy/SheepTrunk.java`, `anatomy/SheepHead.java`, `anatomy/SheepLegs.java`, `anatomy/SheepSheet.java` and
-   `anatomy/CowTrunk.java`, `docs/sheets/sheep.md`, and the READMEs in `art/`. Change the generator and re-run
+   `assets/fluidgore/anatomy/sheep_trunk.bin`, `sheep_head.bin` and `cow_trunk.bin` (packed by `tools/AnatomyPack.java`),
+   `anatomy/SheepLegs.java`, `anatomy/SheepSheet.java`, `docs/sheets/sheep.md`, and the READMEs in `art/`. Change the generator and re-run
    it. After a texture generator change, run `VerifyTextures check`: existing PNGs and anatomy tiles must not change
    unless that is the point (then re-record the manifest with `write`).
 

@@ -7,6 +7,15 @@ All notable changes to Fluid Gore are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- A new particle solver, `physics/solver/`, not used by the game yet: one set of rules for giblets, drops, feathers
+  and loose organs in place of each one's own loop and gravity, with particles touching each other, links and tethers
+  for guts, buoyancy, no tunnelling, sleep and determinism. `tools/SolverCheck.java` tests it without the game.
+- Every hit is sorted into one of six kinds by its damage type: impact, cut, heat, current, breath or blast (and
+  other, for magic, the void and `/kill`). The lists are damage-type tags under `fluidgore:cause/`, so another mod can
+  put its own damage types into them with no code. A blunt blow counts as impact, an edged one as a cut.
+- An anvil, a falling block or a stalactite comes down straight onto the spot it landed on: the back, the rump or the
+  head, wherever it struck. An anvil or sand bruises, breaks bone and can cave a skull in; a stalactite pierces. Which
+  damage types fall is the tag `fluidgore:from_above`.
 - Lava holds what falls in it. It is twice as dense as flesh and very thick, so a body or a piece floats in it about
   half under: what falls onto it stops within a few centimetres and settles to that depth, too slowly to bob, and stays
   there burning, moving only where the lava flows, on the server too. A ragdoll lies limp and level in it, each part
@@ -25,6 +34,14 @@ All notable changes to Fluid Gore are listed here. The format follows
   from one its share by volume, and the pieces of a whole ewe add up to the 36.1 kg of her that the anatomy draws.
 
 ### Changed
+- The generated anatomy (the sheep's trunk and head, the cow's trunk: about 22,000 lines of Java) is now packed data in
+  `assets/fluidgore/anatomy/`, read by `AnatomyData`, bit for bit the same cubes. The generators pack it with
+  `tools/AnatomyPack.java`. The trunk cut to whole, half and quarter pixels is only built when the detail comparison
+  asks for it.
+- Drowning, suffocating in a block, freezing, lightning and magic no longer make a body bleed as if it had been struck.
+  Only impacts, cuts and blasts open it.
+- The server's hit report moved to the `fluidgore:hit_v2` channel and now carries the kind of hit. A client and a
+  server on different versions no longer share it, so the client falls back to reading health drops.
 - A killing blow from a sword, axe or other hand weapon moves a body by the blow's momentum over the body's weight,
   along the blow and not upward. A ewe killed with an axe now drops about where she stood; she used to be thrown about
   ten blocks, because the game's own knockback and a fixed throw were both added to her. A chicken is still knocked
@@ -42,6 +59,7 @@ All notable changes to Fluid Gore are listed here. The format follows
 - A loose piece that comes to rest tips over onto a broad side. It used to stop balanced on an edge or a corner.
 
 ### Fixed
+- A falling anvil or block no longer leaves a stab wound at a guessed spot. It was taken for its own attacker.
 - A body burning in a fire or lava looked unburnt for many minutes: its fleece stayed white and its skin pale, though
   its fire had long burnt the fleece off and charred the hide. The drawn fleece and skin now follow the fire: in lava a
   ewe's fleece is charred black within ten seconds and gone in about two minutes, and a shorn hide is black within a

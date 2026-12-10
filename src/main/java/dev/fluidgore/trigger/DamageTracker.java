@@ -57,11 +57,12 @@ public final class DamageTracker {
 	 * @param weapon    the weapon the server says it was (a {@link Weapon} ordinal), or -1 to work it out here
 	 * @param rayFrom   a point the blow passed through, from the server (with {@code rayDir}), or null
 	 * @param told      the server reported this hit: {@code seed} is its dice
+	 * @param cause     which of the six physics systems the damage type belongs to (see {@link Cause})
 	 */
-	private record PendingHit(int attackerId, boolean melee, boolean explosion, boolean fire, boolean fall, @Nullable Vec3 sourceAt, int tick,
+	private record PendingHit(int attackerId, boolean melee, boolean explosion, boolean fire, boolean fall, Cause cause, @Nullable Vec3 sourceAt, int tick,
 			int weapon, @Nullable Vec3 rayFrom, @Nullable Vec3 rayDir, boolean told, long seed) {
-		PendingHit(int attackerId, boolean melee, boolean explosion, boolean fire, boolean fall, @Nullable Vec3 sourceAt, int tick) {
-			this(attackerId, melee, explosion, fire, fall, sourceAt, tick, -1, null, null, false, 0L);
+		PendingHit(int attackerId, boolean melee, boolean explosion, boolean fire, boolean fall, Cause cause, @Nullable Vec3 sourceAt, int tick) {
+			this(attackerId, melee, explosion, fire, fall, cause, sourceAt, tick, -1, null, null, false, 0L);
 		}
 	}
 
@@ -140,15 +141,18 @@ public final class DamageTracker {
 
 		Entity attacker = source.getEntity();
 		boolean melee = attacker != null && source.getDirectEntity() == attacker;
+		Cause cause = Cause.of(source);
+		// Something that fell on it (an anvil, a stalactite): straight down onto the spot it landed, not a guess.
+		Vec3 above = Overhead.from(source, victim);
 		pending.put(victim.getId(), new PendingHit(attacker == null ? -1 : attacker.getId(), melee, source.is(DamageTypeTags.IS_EXPLOSION), source.is(DamageTypeTags.IS_FIRE),
-				source.is(DamageTypeTags.IS_FALL),
-				source.getSourcePosition(), tick));
+				source.is(DamageTypeTags.IS_FALL), cause, source.getSourcePosition(), tick, above != null ? Overhead.weapon(cause).ordinal() : -1,
+				above, above != null ? Overhead.DOWN : null, false, 0L));
 	}
 
 	/** Called on the client thread when the server reports a hit it dealt (only a server running Fluid Gore does). */
 	public void onReport(HitReport report) {
 		PendingHit hit = new PendingHit(report.attacker(), report.is(HitReport.MELEE), report.is(HitReport.EXPLOSION), report.is(HitReport.FIRE),
-				report.is(HitReport.FALL), report.sourceAt(), tick, report.weapon(), report.rayFrom(), report.rayDir(), true, report.seed());
+				report.is(HitReport.FALL), Cause.byOrdinal(report.cause()), report.sourceAt(), tick, report.weapon(), report.rayFrom(), report.rayDir(), true, report.seed());
 		Report earlier = reports.get(report.victim());
 		// Two hits before the first was played (lava and a sword in one tick): one hit of both together, told as the last.
 		float damage = report.damage() + (earlier != null ? earlier.damage() : 0.0F);
@@ -413,6 +417,9 @@ public final class DamageTracker {
 				? Weapon.values()[hit.weapon()] : weapon(attacker, meleeAttacker, blastAt);
 		// One player's blade on another: deeper cuts, harder bleeding, and a kill takes more than one limb.
 		boolean pvp = config.brutalPvp && victim instanceof Player && meleeAttacker instanceof Player && weapon != null && weapon.cuts();
+		// Which physics system this hit is, now the weapon is known (a blunt blow is force, not an edge). Null when no
+		// damage event or report came with the health drop: nothing is known of what did it.
+		Cause cause = hit != null ? hit.cause().with(weapon) : null;
 		Deaths.Zone zone = Deaths.Zone.UNKNOWN;
 		// Everything the blast does to this body (its wound, chips, a smashed bone) is the blast event's.
 		if (blastAt != null) {
@@ -421,9 +428,9 @@ public final class DamageTracker {
 
 		try {
 			if (gore) {
-				// No attacker and no blast: a fall, fire, drowning. Bruising and a little bleeding.
-				// Fire sears the flesh shut instead: it chars (see Burns) but does not bleed.
-				if (hit == null || !hit.fire()) {
+				// Force, an edge or a blast opens the body. Heat sears it shut (it chars, see Burns), current burns it,
+				// and drowning, suffocation and magic leave no wound to bleed from. Unknown causes bleed as a blow would.
+				if (cause == null || cause.bleeds()) {
 					// What is in a walking corpse is old and thick: it oozes rather than sprays.
 					float flow = (EntityFilter.isRotten(victim) ? 0.55F : 1.0F) * (pvp ? PVP_BLEED : 1.0F);
 					BloodEmitter.bleed(blood, level, victim, damage, lethal, away, (weapon != null ? weapon.bleed : 0.25F) * flow);

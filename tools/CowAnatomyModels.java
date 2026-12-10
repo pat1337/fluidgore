@@ -387,7 +387,7 @@ public final class CowAnatomyModels extends Quadruped {
 	 * muscle (as the mod's {@code Region.BEAST_TRUNK} and the leg regions lay them), cut into voxels of 16 /
 	 * {@code res} of a pixel and drawn with the mod's own anatomy.png, so Blockbench shows what the game draws. At
 	 * {@link #MOD_RES} it also writes every cube's canonical coordinates into the piece table: this tool never writes
-	 * into {@code src/}; {@code tools/ExportCowAnatomy.ps1} generates the mod's {@code CowTrunk} from the piece tables.
+	 * into {@code src/}; {@code tools/ExportCowAnatomy.ps1} packs the mod's {@code cow_trunk.bin} from the piece tables.
 	 */
 	static void mob(Path out, int res) throws IOException {
 		Files.createDirectories(out.resolve("previews"));
@@ -2323,12 +2323,12 @@ public final class CowAnatomyModels extends Quadruped {
 				res.equals("32x")
 						? """
 						The mod uses this table: `tools/ExportCowAnatomy.ps1` turns this folder's `piece_table.json` into the cow's
-						  trunk (`src/main/java/dev/fluidgore/anatomy/CowTrunk.java`, `pieces()`). The head and limbs still use the
-						  shared ungulate tables. Run this tool first, then that script; never edit `CowTrunk.java` by hand."""
+						  trunk (`src/main/resources/assets/fluidgore/anatomy/cow_trunk.bin`, its `pieces` table). The head and limbs still use the
+						  shared ungulate tables. Run this tool first, then that script; never edit `cow_trunk.bin` by hand."""
 						: """
 						The mod uses this table for loose organs: `tools/ExportCowAnatomy.ps1` reads this folder's `piece_table.json`
-						  into `CowTrunk.compact()`: the coarser shape a loose organ takes when its 32x shape has too many cubes
-						  to carry and sync. Run this tool first, then that script; never edit `CowTrunk.java` by hand.""");
+						  into `cow_trunk.bin`'s `compact` table: the coarser shape a loose organ takes when its 32x shape has too many cubes
+						  to carry and sync. Run this tool first, then that script; never edit `cow_trunk.bin` by hand.""");
 	}
 
 	static String readme(List<String> rows, List<String> stateRows) {

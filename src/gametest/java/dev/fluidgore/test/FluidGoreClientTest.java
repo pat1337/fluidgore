@@ -6,6 +6,8 @@ import dev.fluidgore.config.GoreConfig;
 import dev.fluidgore.config.GoreLevel;
 import dev.fluidgore.dismember.BodyPart;
 import dev.fluidgore.dismember.ModelParts;
+import dev.fluidgore.trigger.Cause;
+import dev.fluidgore.trigger.Overhead;
 import dev.fluidgore.ui.GoreSettingsScreen;
 import dev.fluidgore.wound.ModelHit;
 import net.minecraft.world.phys.Vec3;
@@ -163,6 +165,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			hackModel(context, singleplayer.getServer());
 			sharedFate(context, singleplayer.getServer());
 			hitReports(context, singleplayer.getServer());
+			fallingObjects(context, singleplayer.getServer());
 			bloodyTools(context, singleplayer.getServer());
 			rot(context, singleplayer.getServer());
 
@@ -276,6 +279,7 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 			case "deaths" -> deaths(context, server);
 			case "hackModel" -> hackModel(context, server);
 			case "hitReports" -> hitReports(context, server);
+			case "fallingObjects" -> fallingObjects(context, server);
 			case "bloodyTools" -> bloodyTools(context, server);
 			case "sharedFate" -> sharedFate(context, server);
 			case "weapons" -> weapons(context, server);
@@ -2907,6 +2911,84 @@ public class FluidGoreClientTest implements FabricClientGameTest {
 		// Gone before a later test turns on kept bodies: a cow killed then would stay, lying, and be taken for its own.
 		server.runCommand("kill @e[type=!minecraft:player]");
 		context.waitTicks(30);
+	}
+
+	/**
+	 * The six causes and things that fall: each vanilla damage type is sorted into the right kind, and an anvil dropped
+	 * on a sheep wounds it from above (its back or head, never a leg), where it used to be guessed as a stab.
+	 */
+	private static void fallingObjects(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("kill @e[type=!minecraft:player]");
+		context.waitTicks(20);
+		server.runCommand("tp @a 120.5 -60 0.5 0 15");
+		server.runCommand("summon minecraft:sheep 120.5 -60 5.5 {NoAI:1b,Rotation:[90f,0f],UUID:[I;7,7,7,7]}");
+		context.waitTicks(15);
+		int sheepId = context.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) {
+				if (e instanceof net.minecraft.world.entity.animal.sheep.Sheep) {
+					return e.getId();
+				}
+			}
+
+			return -1;
+		});
+		check(sheepId >= 0, "falling-objects sheep not found");
+		context.runOnClient(mc -> {
+			var body = mc.level.getEntity(sheepId);
+			var sources = mc.level.damageSources();
+			java.util.Map<String, net.minecraft.world.damagesource.DamageSource> cases = new java.util.LinkedHashMap<>();
+			cases.put("anvil", sources.anvil(body));
+			cases.put("fall", sources.fall());
+			cases.put("cactus", sources.cactus());
+			cases.put("lava", sources.lava());
+			cases.put("lightning", sources.lightningBolt());
+			cases.put("drown", sources.drown());
+			cases.put("in wall", sources.inWall());
+			cases.put("explosion", sources.explosion(null, null));
+			cases.put("magic", sources.magic());
+			Cause[] want = {Cause.IMPACT, Cause.IMPACT, Cause.CUT, Cause.HEAT, Cause.CURRENT, Cause.BREATH, Cause.BREATH, Cause.BLAST, Cause.OTHER};
+			int i = 0;
+			for (var entry : cases.entrySet()) {
+				Cause got = Cause.of(entry.getValue());
+				check(got == want[i], entry.getKey() + " was sorted as " + got + ", not " + want[i]);
+				i++;
+			}
+
+			check(Overhead.from(sources.anvil(body), (net.minecraft.world.entity.LivingEntity) body) != null, "an anvil is not from above");
+			check(Overhead.from(sources.cactus(), (net.minecraft.world.entity.LivingEntity) body) == null, "a cactus is from above");
+		});
+		// Three blocks up: enough to wound a sheep, not to kill it.
+		server.runCommand("setblock 120 -56 5 minecraft:anvil");
+		context.waitTicks(25);
+		String outcome = context.computeOnClient(mc -> {
+			var set = GoreSystems.dismemberment().wounds().get(sheepId);
+			StringBuilder s = new StringBuilder(set == null ? "no wounds" : set.count() + " wounds, torso=" + set.torsoSeverity());
+			for (BodyPart part : BodyPart.values()) {
+				s.append(' ').append(part).append('=').append(set == null ? 0.0F : set.severity(part));
+			}
+
+			return s.toString();
+		});
+		System.out.println("[FluidGoreTest] falling objects: anvil on a sheep: " + outcome);
+		check(context.computeOnClient(mc -> {
+			var set = GoreSystems.dismemberment().wounds().get(sheepId);
+			if (set == null || set.torsoSeverity() <= 0.0F && set.severity(BodyPart.HEAD) <= 0.0F) {
+				return false;
+			}
+
+			for (BodyPart leg : new BodyPart[]{BodyPart.RIGHT_ARM, BodyPart.LEFT_ARM, BodyPart.RIGHT_LEG, BodyPart.LEFT_LEG}) {
+				if (set.severity(leg) > 0.0F) {
+					return false;
+				}
+			}
+
+			return true;
+		}), "the anvil did not wound the sheep's back or head alone: " + outcome);
+		context.takeScreenshot("anvil_sheep");
+		server.runCommand("setblock 120 -60 5 minecraft:air");
+		server.runCommand("kill @e[type=!minecraft:player]");
+		context.waitTicks(30);
+		System.out.println("[FluidGoreTest] falling objects passed");
 	}
 
 	/**

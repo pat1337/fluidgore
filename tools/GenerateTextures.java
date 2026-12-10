@@ -1863,7 +1863,7 @@ private static BufferedImage bucketBlood(int stage) {
 			return r << 16 | g << 8 | b;
 		});
 		cookedCopy(image, 42, 48);
-		// The sheep's generated anatomy (SheepTrunk), from their own seed so the tiles above stay as they were.
+		// The sheep's generated anatomy (sheep_trunk.bin), from their own seed so the tiles above stay as they were.
 		Random organs = new Random(34000);
 		// Gallbladder: dark olive green bile through a thin glossy wall, a bluish sheen on top.
 		paint(image, 49, (x, y) -> {

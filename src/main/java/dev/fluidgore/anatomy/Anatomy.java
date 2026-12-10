@@ -458,31 +458,26 @@ public final class Anatomy {
 	private static final Piece[] RIGHT_LEG = leg();
 	private static final Piece[] LEFT_LEG = mirror(RIGHT_LEG);
 	private static final Piece[] RUMINANT_HEAD = ruminantHead();
-	private static final Piece[] SHEEP_HEAD = SheepHead.pieces();
+	private static final Piece[] SHEEP_HEAD = AnatomyData.load("sheep_head", "pieces");
 	/** A lamb's head: milk teeth, and its thymus up the throat. */
-	private static final Piece[] LAMB_HEAD = SheepHead.lamb();
+	private static final Piece[] LAMB_HEAD = AnatomyData.load("sheep_head", "lamb");
 	private static final Piece[] PIG_HEAD = pigHead();
-	private static final Piece[] RUMINANT_TRUNK = SheepTrunk.pieces();
-	private static final Piece[] COW_TRUNK = CowTrunk.pieces();
-	private static final Piece[] COW_COMPACT = CowTrunk.compact();
+	private static final Piece[] RUMINANT_TRUNK = AnatomyData.load("sheep_trunk", "pieces");
+	private static final Piece[] COW_TRUNK = AnatomyData.load("cow_trunk", "pieces");
+	private static final Piece[] COW_COMPACT = AnatomyData.load("cow_trunk", "compact");
 	private static final Piece[] COW_TRUNK_TURNED = turn(COW_TRUNK);
 	private static final Piece[] COW_COMPACT_TURNED = turn(COW_COMPACT);
 	private static final Piece[] PIG_TRUNK = pigTrunk();
 	private static final Piece[] RUMINANT_TRUNK_TURNED = turn(RUMINANT_TRUNK);
 	/** A ram's trunk: the ewe's with his own reproductive organs (see {@link #male}). */
-	private static final Piece[] RAM_TRUNK = SheepTrunk.ram();
+	private static final Piece[] RAM_TRUNK = AnatomyData.load("sheep_trunk", "ram");
 	private static final Piece[] RAM_TRUNK_TURNED = turn(RAM_TRUNK);
 	/** A lamb's trunk (the vanilla baby sheep), ewe and ram: a small rumen, a big abomasum and thymus, an immature tract. */
-	private static final Piece[] EWE_LAMB_TRUNK = SheepTrunk.eweLamb();
+	private static final Piece[] EWE_LAMB_TRUNK = AnatomyData.load("sheep_trunk", "eweLamb");
 	private static final Piece[] EWE_LAMB_TRUNK_TURNED = turn(EWE_LAMB_TRUNK);
-	private static final Piece[] RAM_LAMB_TRUNK = SheepTrunk.ramLamb();
+	private static final Piece[] RAM_LAMB_TRUNK = AnatomyData.load("sheep_trunk", "ramLamb");
 	private static final Piece[] RAM_LAMB_TRUNK_TURNED = turn(RAM_LAMB_TRUNK);
 	private static final Piece[] PIG_TRUNK_TURNED = turn(PIG_TRUNK);
-	private static final Piece[] RUMINANT_COARSE = SheepTrunk.coarse();
-	private static final Piece[] RUMINANT_FINE = SheepTrunk.fine();
-	private static final Piece[] RUMINANT_HALF = SheepTrunk.standard();
-	private static final Piece[][] RUMINANT_DETAIL = {RUMINANT_COARSE, RUMINANT_HALF, RUMINANT_FINE, RUMINANT_TRUNK};
-	private static final Piece[][] RUMINANT_DETAIL_TURNED = {turn(RUMINANT_COARSE), turn(RUMINANT_HALF), turn(RUMINANT_FINE), RUMINANT_TRUNK_TURNED};
 	private static final Piece[] RIGHT_FORELEG = beastLeg(true);
 	private static final Piece[] LEFT_FORELEG = mirror(RIGHT_FORELEG);
 	private static final Piece[] RIGHT_HINDLEG = beastLeg(false);
@@ -494,6 +489,19 @@ public final class Anatomy {
 	private static final Piece[] SHEEP_LEFT_HINDLEG = mirror(SHEEP_RIGHT_HINDLEG);
 
 	private Anatomy() {
+	}
+
+	/**
+	 * The ruminant trunk cut evenly to whole, half and quarter pixels, for comparing detail. Only that setting uses them,
+	 * so they are built (and turned) the first time it asks, not when the game starts: the quarter-pixel one alone is
+	 * thousands of cubes.
+	 */
+	private static final class DetailTables {
+		private static final Piece[] COARSE = AnatomyData.load("sheep_trunk", "coarse");
+		private static final Piece[] HALF = AnatomyData.load("sheep_trunk", "standard");
+		private static final Piece[] FINE = AnatomyData.load("sheep_trunk", "fine");
+		private static final Piece[][] AS_IS = {COARSE, HALF, FINE, RUMINANT_TRUNK};
+		private static final Piece[][] TURNED = {turn(COARSE), turn(HALF), turn(FINE), RUMINANT_TRUNK_TURNED};
 	}
 
 	private static final Map<Piece[], Joined> OBJECTS = Collections.synchronizedMap(new IdentityHashMap<>());
@@ -1006,7 +1014,7 @@ public final class Anatomy {
 			return male ? turned ? RAM_TRUNK_TURNED : RAM_TRUNK : pieces(region, left, beast, turned);
 		}
 
-		return (turned ? RUMINANT_DETAIL_TURNED : RUMINANT_DETAIL)[detail.ordinal()];
+		return (turned ? DetailTables.TURNED : DetailTables.AS_IS)[detail.ordinal()];
 	}
 
 	/**
@@ -1021,7 +1029,7 @@ public final class Anatomy {
 	}
 
 	/**
-	 * A cow's head (a sheep's is generated, {@link SheepHead}). The long face of a grazer: the braincase small and far back, the bones of the nose long;
+	 * A cow's head (a sheep's is generated, {@code sheep_head.bin}). The long face of a grazer: the braincase small and far back, the bones of the nose long;
 	 * the eyes in their bony rims on the sides of the head, to watch all round while it grazes; the cheek teeth in long
 	 * rows; no upper front teeth, only the hard dental pad the lower ones bite against; the deep jaw hinged far back.
 	 */
@@ -1110,7 +1118,7 @@ public final class Anatomy {
 	}
 
 	/**
-	 * A pig's trunk as it stands (a ruminant's is {@link SheepTrunk}, generated from a veterinary model). The spine along the top, the spines of the withers standing up over the shoulders
+	 * A pig's trunk as it stands (a ruminant's is {@code sheep_trunk.bin}, generated from a veterinary model). The spine along the top, the spines of the withers standing up over the shoulders
 	 * and the wide wings of the loin vertebrae; the ribcage over the front half, four hoops of rib down to the
 	 * breastbone along the brisket, the last floating; the shoulder blades flat on the sides of the chest; the pelvis at
 	 * the rump, its sockets for the thigh bones and the pin bones behind. In the chest the lungs round the heart, which

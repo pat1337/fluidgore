@@ -330,15 +330,12 @@ public final class SheepAnatomyModels extends Quadruped {
 			}
 		}
 
-		Path java = Path.of("src/main/java/dev/fluidgore/anatomy/SheepTrunk.java");
-		Files.writeString(java, trunkText, StandardCharsets.UTF_8);
-		System.out.println("Wrote " + java.toAbsolutePath());
+		// The tables go into the mod as packed data (AnatomyPack), not as 20,000 lines of Java to compile.
+		AnatomyPack.write(trunkText, Path.of("src/main/resources/assets/fluidgore/anatomy/sheep_trunk.bin"));
 		Path legs = Path.of("src/main/java/dev/fluidgore/anatomy/SheepLegs.java");
 		Files.writeString(legs, legsText, StandardCharsets.UTF_8);
 		System.out.println("Wrote " + legs.toAbsolutePath());
-		Path headJava = Path.of("src/main/java/dev/fluidgore/anatomy/SheepHead.java");
-		Files.writeString(headJava, headText, StandardCharsets.UTF_8);
-		System.out.println("Wrote " + headJava.toAbsolutePath());
+		AnatomyPack.write(headText, Path.of("src/main/resources/assets/fluidgore/anatomy/sheep_head.bin"));
 		String tool = "tools/SheepAnatomyModels.java";
 		Path sheetJava = Path.of("src/main/java/dev/fluidgore/anatomy/SheepSheet.java");
 		Files.writeString(sheetJava, sheet.java(tool, cubeKg, drawnKg), StandardCharsets.UTF_8);
@@ -945,7 +942,7 @@ public final class SheepAnatomyModels extends Quadruped {
 	/** A canonical pixel of the leg tables in the ewe's centimetres (across, down, along), set by {@link #legTable}. */
 	static double[] LEG_CM;
 
-	/** {@code anatomy/SheepHead.java}: the mixed head, half pixels with {@link #HEAD_HERO} at quarter pixels. */
+	/** The sheep head table, packed into {@code anatomy/sheep_head.bin}: the mixed head, half pixels with {@link #HEAD_HERO} at quarter pixels. */
 	static String headJava() {
 		SMALL_BOXES = n -> PATCHES.contains(n) || n.equals("wool");
 		Map<Integer, String[][]> keys = new LinkedHashMap<>();
@@ -1153,7 +1150,7 @@ public final class SheepAnatomyModels extends Quadruped {
 	}
 	static final int CHUNK = 900;
 
-	/** {@code anatomy/SheepTrunk.java}: one method per grain ({@link #MOD_GRAINS}), and {@code pieces()}, the mixed table the mod draws. */
+	/** The sheep trunk tables, packed into {@code anatomy/sheep_trunk.bin}: one table per grain ({@link #MOD_GRAINS}), and {@code pieces()}, the mixed table the mod draws. */
 	static String trunkJava(Map<Integer, List<String>> tables, List<String> mixed, List<String> ram, List<String> eweLamb, List<String> ramLamb) {
 		Map<String, List<String>> named = new LinkedHashMap<>();
 		tables.forEach((res, lines) -> named.put(res == MOD_RES ? "standard" : res < MOD_RES ? "coarse" : "fine", lines));
@@ -3237,8 +3234,8 @@ public final class SheepAnatomyModels extends Quadruped {
 				- Every cube is named by its tissue; groups are organs and their parts, as in the full-size files.
 				- At this grain the thinnest vessels and ducts may be left out, and %5$s.
 				""".formatted(res, res.replace("x", ""), res.equals(MOD_RES + "x")
-						? "The mod's ruminant trunk (`src/main/java/dev/fluidgore/anatomy/SheepTrunk.java`) is generated from `sheep_trunk_" + res + "`."
-						: "The mod carries it too (`SheepTrunk." + (res.equals("16x") ? "coarse" : "fine") + "()`), to compare detail with the " + MOD_RES + "x grain in the `resolution` demo.", String.join("\n", rows),
+						? "The mod's ruminant trunk (`src/main/resources/assets/fluidgore/anatomy/sheep_trunk.bin`) is generated from `sheep_trunk_" + res + "`."
+						: "The mod carries it too (`sheep_trunk.bin`'s `" + (res.equals("16x") ? "coarse" : "fine") + "` table), to compare detail with the " + MOD_RES + "x grain in the `resolution` demo.", String.join("\n", rows),
 				res.equals("16x") ? "only every fourth rib is kept, so a gap shows between them" : res.equals("32x") ? "only every second rib is kept, so a gap shows between them" : "every rib is kept");
 	}
 

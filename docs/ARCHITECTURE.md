@@ -199,7 +199,9 @@ when a feature is turned off.
   `tools/Sheet.java` reads and checks it (sources, sums, a part for every named piece of the tables, a tissue's four
   coming to about 100 g; a number may be the arithmetic that works it out from the numbers read), and the sheep tool
   writes [sheets/sheep.md](sheets/sheep.md) from it, the parts' kilograms beside the litres they are drawn with.
-- `SheepTrunk`, `SheepHead`, `SheepLegs` and `CowTrunk` are **generated** tables (see `tools/`). A sheep's trunk table holds
+- The sheep's trunk and head and the cow's trunk are **generated** tables, packed as data into
+  `assets/fluidgore/anatomy/*.bin` and read by `AnatomyData` (each table only when first used); `SheepLegs` is
+  generated Java (see `tools/`). A sheep's trunk table holds
   the whole ewe under her skin (skin, fat, named muscles, organs, bones) at one scale, framed in the fleece rather than
   the body cube: the vanilla fleece stands 1.75 px off the body cube on every side, and at 4.74 cm a pixel the ewe's
   45 cm of height fits that exactly, so she keeps her proportions and her back, belly, brisket and rump reach past the
@@ -207,7 +209,7 @@ when a feature is turned off.
   (`MeltRenderer.inside`) clips every piece to the body cube's faces, so a shorn sheep shows nothing floating. The skin,
   fat and muscles carry owners that tear them into patches and chunks in a blast (`Viscera.wall`: they fly as giblets,
   never as carried pieces), and the burning shell draws the skin and fat itself, reading the fat's presence under each
-  cell from the table (`Probe.underSkin`, from the real skin inward), and clips the lean to below it. `SheepHead` is
+  cell from the table (`Probe.underSkin`, from the real skin inward), and clips the lean to below it. The sheep's head table is
   the head skin to skin in the vanilla head box at the head's own scale (about 2.2 cm a pixel across, against the
   trunk's 4.74; the muzzle squashed harder along than the braincase so the eyes and the jaw's hinge fall where the mod
   burns and swings them): the skull with its skin, the fat of the cheeks and throat, the muscles of chewing and the
@@ -354,6 +356,16 @@ when a feature is turned off.
 - `physics/Underwater` (common): a charge in water. Cole's shock wave, the surface cutoff, the gas bubble's radius and
   period, the lung-injury impulse, and the venting share. `Underwater.overpressure` gives the open-air overpressure that
   does the same, so the `Blast` bands (eardrums, lungs, torn, shredded) read it unchanged.
+- `physics/solver/` (plain Java, no Minecraft types; **not used by the game yet**): one particle solver meant to take
+  over the separate loops of `Giblets`, `DropletSystem`, `Feathers` and the loose pieces, each of which has its own
+  gravity (0.045 to 0.08 blocks per tick per tick) and its own rules. `Particles` is XPBD in small steps in the ragdoll's
+  units (blocks, seconds, gravity 32, 8 substeps): spheres with a `Material` (density, bounce, friction, air drag, a
+  liquid's stick), blocks through `Terrain` (solid cells, liquid and its height), touching each other through a
+  spatial hash with cells of two diameters (8 cells searched, not 27), mass scaling so a heap stacks, links with
+  compliance and long-range tethers to a pinned particle (a gut still in the body hangs at its length), buoyancy and
+  drag by the share under a liquid, no tunnelling (a centre that crosses into a block goes back to the face it
+  crossed), sleep, blasts, and bit-for-bit determinism. `tools/SolverCheck.java` checks it with plain `javac`, no game.
+  It moves over one system at a time, each with its game tests run.
 
 ## Rot (`rot/`)
 - `Decay`: with Bodies Rot on, every dead body gets a `RotClock`, at every Gore Level (`Decay.active`); the rot's
@@ -471,5 +483,10 @@ state (`GoreSystems`, `BloodSupply`, the wound sets, the corpses and pieces) and
 `tools/Lens.java` turns the pictures and facts into marked pictures, crops, contact sheets and run-to-run differences.
 `Live` (only with `-Plive`) runs no tests: it opens a world and answers commands from `tools/Live.java` over a local
 socket, one per connection, using the same context, so its screenshots get facts too.
+`tools/SolverCheck.java` checks the particle solver (`physics/solver/`) with no game: free fall, landing and sleeping,
+no tunnelling at the fastest speed, bounce by material, a heap of 400 settling, floating and sinking in water and
+lava, a pinned gut holding its length, a blast and the heap settling again, determinism, and the time a tick takes
+for 5000 particles. Build and run it with plain `javac` and `java` (see the tool's header).
+
 `tools/Gate.java` runs the full suite again and again for the jar gate. It knows a run reached the end from the line
 `[FluidGoreTest] dedicated server passed`, which the test prints after the dedicated server's part.
