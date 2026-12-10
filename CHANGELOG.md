@@ -7,6 +7,10 @@ All notable changes to Fluid Gore are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- A sheep urinates as its sex does. Every sheep is a ram or a ewe (the same one its body opens as). A ram's stream
+  starts under his belly, a little forward of the middle, and falls down and forward; it is thinner and runs longer,
+  and he passes about a third more. A ewe squats, so hers starts low behind the hind legs and falls steeply down and
+  back in a shorter, heavier gush. Lambs squat either way; other animals are unchanged.
 - `/gore pressurize [radius] [psi]` (cheats or operator): every sheep within the radius (8 blocks if not given) fills
   with gas and bursts from the inside at the pressure given (60 psi if not given), each a moment apart. Over three to
   five seconds the trunk swells, the left flank most, the legs are pushed out stiff and it quivers and creaks; the

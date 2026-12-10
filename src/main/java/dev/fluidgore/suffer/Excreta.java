@@ -122,11 +122,65 @@ public final class Excreta {
 		return new Vec3(Mth.sin(yaw), 0.0, -Mth.cos(yaw));
 	}
 
+	/**
+	 * Whether {@code entity} is a sheep that passes urine as a ram does, from under the belly. Every sheep has a sex,
+	 * fixed by its UUID (see {@link dev.fluidgore.anatomy.Anatomy#male}), the same one its trunk opens as; a lamb
+	 * squats whichever it is, and other animals keep the plain stream from under the tail.
+	 */
+	private static boolean ram(LivingEntity entity) {
+		return entity.getType() == EntityTypes.SHEEP && !entity.isBaby() && dev.fluidgore.anatomy.Anatomy.male(entity.getUUID());
+	}
+
+	private static boolean ewe(LivingEntity entity) {
+		return entity.getType() == EntityTypes.SHEEP && !ram(entity);
+	}
+
+	/** Where a stream of urine leaves the body. */
+	private static Vec3 vent(LivingEntity entity) {
+		if (!ram(entity)) {
+			if (ewe(entity) && entity.isAlive()) {
+				// A ewe squats: her rear drops, so the stream starts low behind the hind legs.
+				float yaw = entity.yBodyRot * Mth.DEG_TO_RAD;
+				Vec3 back = new Vec3(Mth.sin(yaw), 0.0, -Mth.cos(yaw));
+				return entity.position().add(back.scale(entity.getBbWidth() * 0.45)).add(0.0, entity.getBbHeight() * 0.33, 0.0);
+			}
+
+			return rear(entity);
+		}
+
+		float yaw = entity.yBodyRot * Mth.DEG_TO_RAD;
+		Vec3 ahead = new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
+		if (entity.isDeadOrDying()) {
+			// Lying on his side: the middle of the belly, low.
+			return entity.position().add(ahead.scale(entity.getBbWidth() * 0.1)).add(0.0, entity.getBbHeight() * 0.18, 0.0);
+		}
+
+		// A ram stands: under the belly, a little forward of its middle, at the belly line.
+		return entity.position().add(ahead.scale(entity.getBbWidth() * 0.12)).add(0.0, entity.getBbHeight() * 0.42, 0.0);
+	}
+
+	/**
+	 * Which way a stream leaves the body, flat: a ram's down and forward under his belly, a ewe's (and every other
+	 * animal's) down and back.
+	 */
+	private static Vec3 aim(LivingEntity entity) {
+		return ram(entity) ? behind(entity).scale(-1.0) : behind(entity);
+	}
+
 	/** Lets {@code litres} of urine run out of {@code entity} over {@code ticks}, a stream of drops to the ground. */
 	public static void urinate(LivingEntity entity, float litres, int ticks) {
 		litres *= pee();
 		if (!on() || !(litres > 0.0F)) {
 			return;
+		}
+
+		if (ram(entity)) {
+			// A ram is heavier than a ewe, about 1.3 times, and holds more; his narrow outlet lets it out slower and longer.
+			litres *= 1.3F;
+			ticks = Math.round(ticks * 1.6F);
+		} else if (ewe(entity) && entity.isAlive()) {
+			// A squatting ewe lets it out fast, a short, heavy gush.
+			ticks = Math.round(ticks * 0.7F);
 		}
 
 		STREAMS.add(new Stream(entity.getId(), litres / Math.max(1, ticks), Math.max(1, ticks), new int[] {Math.max(1, ticks)}));
@@ -356,22 +410,29 @@ public final class Excreta {
 	 * wavers. If there is no room for more drops in flight, the rest is poured straight down.
 	 */
 	private static void stream(ClientLevel level, LivingEntity body, Stream s) {
-		Vec3 at = rear(body);
-		Vec3 back = behind(body);
+		Vec3 at = vent(body);
+		Vec3 back = aim(body);
+		boolean ram = ram(body);
+		boolean squat = !ram && ewe(body) && body.isAlive();
 		float done = 1.0F - s.left()[0] / (float) s.total();
 		// Weak, strong, weak again.
 		float force = 0.35F + 0.65F * Mth.sin(Mth.PI * Mth.clamp(done * 1.1F, 0.0F, 1.0F));
-		double speed = (body.isDeadOrDying() ? 0.015 : 0.06) * force;
+		// A ram's thin stream carries only a little way forward; a squatting ewe's is short and steep, the rest come out
+		// from under the tail.
+		double speed = (body.isDeadOrDying() ? 0.015 : ram ? 0.035 : squat ? 0.04 : 0.06) * force;
+		// Down: a ram's, and a squatting ewe's most of all, fall more steeply than they fly.
+		double down = ram ? 0.03 : squat ? 0.045 : 0.02;
 		// The stream sways slowly from side to side.
 		float sway = Mth.sin((tick + s.entityId() * 7) * 0.31F) * 0.012F;
 		double sideX = -back.z;
 		double sideZ = back.x;
 		float units = s.perTick() / dev.fluidgore.blood.BloodSupply.LITRES_PER_UNIT;
-		int drops = 3;
+		// A heavier flow as more drops, a thin one as fewer.
+		int drops = ram ? 2 : squat ? 4 : 3;
 		for (int k = 0; k < drops; k++) {
 			double vx = back.x * speed + sideX * sway + RANDOM.nextGaussian() * 0.006;
 			double vz = back.z * speed + sideZ * sway + RANDOM.nextGaussian() * 0.006;
-			double vy = -0.02 - RANDOM.nextDouble() * 0.02 * force;
+			double vy = -down - RANDOM.nextDouble() * 0.02 * force;
 			if (!GoreSystems.blood().droplets().loose(at.x, at.y, at.z, vx, vy, vz, units / drops, URINE, 0.02F + RANDOM.nextFloat() * 0.012F)) {
 				Vec3 ground = ground(level, at.add(back.scale(speed * 6.0)), body);
 				if (ground != null) {
