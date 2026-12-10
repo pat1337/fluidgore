@@ -307,6 +307,7 @@ public final class DecalManager {
 	}
 
 	private Decal add(Decal decal) {
+		decal.waste = world.waste;
 		decals.add(decal);
 		world.enforceCap();
 		return decal;
@@ -319,7 +320,13 @@ public final class DecalManager {
 			Decal d = decals.get(i);
 			d.age++;
 			if (d.carried > 0.0F) {
-				creep(level, d);
+				// What it lays down further on, and drips at the foot, is what it is.
+				world.waste = d.waste;
+				try {
+					creep(level, d);
+				} finally {
+					world.waste = 0.0F;
+				}
 			}
 
 			// Spread the expensive checks: every decal is re-validated once per second, at a different tick each.

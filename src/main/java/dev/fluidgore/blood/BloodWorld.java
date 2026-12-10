@@ -22,6 +22,11 @@ public final class BloodWorld {
 	/** The most blood, pool units, that goes into one run down a wall: enough for three blocks of it. */
 	private static final float MOST_RUN = 0.0075F;
 
+	/**
+	 * Share of urine or dung in what is being laid down at this moment (see {@link BloodCell#waste}): set by whoever is
+	 * laying it, around the call, and back to 0 after. Marks and pools made meanwhile take it.
+	 */
+	public float waste;
 	private final DecalManager decals = new DecalManager(this);
 	private final BloodFluidSim fluid = new BloodFluidSim(this);
 	private final DropletSystem droplets = new DropletSystem(this);
@@ -132,7 +137,8 @@ public final class BloodWorld {
 		float width = Mth.clamp((0.04F + (float) Math.min(0.2, Math.sqrt(volume) * 0.7)) * lognormal(0.35F), 0.04F, 0.36F);
 		int shade = vary(rgb, 0.18F);
 		double plane = xNormal ? block.getX() + (face == Direction.EAST ? 1.0 : 0.0) : block.getZ() + (face == Direction.SOUTH ? 1.0 : 0.0);
-		if (decals.covered(face, plane, a, at.y)) {
+		boolean wetAlready = decals.covered(face, plane, a, at.y);
+		if (wetAlready) {
 			// On a stain already: it adds nothing to see there, but it may still run.
 		} else if (sine < SLANT && across > 1.0E-4 && GoreConfig.get().directionalSpatter) {
 			float half = Math.min(0.5F, width / (float) Math.max(0.33, sine) * 0.5F);
@@ -146,9 +152,15 @@ public final class BloodWorld {
 		float held = Math.min(volume, width * width * 0.006F);
 		float over = volume - held;
 		// Of the rest, most falls down the wall at once. Some of it creeps: more often, and further, the more there was.
-		if (over > 0.0005F && random.nextFloat() < Mth.clamp(over * 60.0F, 0.12F, 0.7F)) {
-			float runs = Math.min(over * 0.35F, MOST_RUN) * (0.4F + random.nextFloat() * 0.6F);
-			if (decals.run(level, block, face, a, at.y - width * 0.25, runs, rgb, lifetime) != null) {
+		// Urine is as thin as water and never clots, so it runs far more often, and carries more, than blood does.
+		float thin = 1.0F + waste * 1.5F;
+		// A stream playing on one spot does not lay a new run with every drop: it feeds the ones there, and now and then
+		// a new trickle breaks off a little to one side.
+		float odds = Mth.clamp(over * 60.0F * thin, 0.12F * thin, 0.7F + 0.25F * waste) * (wetAlready ? 0.2F : 1.0F);
+		if (over > 0.0005F && random.nextFloat() < odds) {
+			float runs = Math.min(over * 0.35F * thin, MOST_RUN * (1.0F + waste)) * (0.4F + random.nextFloat() * 0.6F);
+			double from = a + (random.nextFloat() - 0.5F) * (0.06F + 0.14F * waste);
+			if (decals.run(level, block, face, from, at.y - width * 0.25, runs, rgb, lifetime) != null) {
 				held += runs;
 			}
 		}

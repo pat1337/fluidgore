@@ -61,6 +61,11 @@ public final class BloodCell {
 	public int age;
 	/** How pasty the liquid here is of itself, 0 (blood, urine) to 1 (dung, which hardly runs at all); mixed by volume. */
 	public float stiff;
+	/**
+	 * Share of the liquid here that is urine or dung rather than blood, 0 to 1, mixed by volume. Waste does not clot: it
+	 * stays a shiny wet film until it dries, and dries paler, not to rust.
+	 */
+	public float waste;
 	public int lifetime;
 	public int light;
 	/** Litres of liquid in the cell, kept in step with {@link #mm}. */

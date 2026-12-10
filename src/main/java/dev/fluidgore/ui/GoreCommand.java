@@ -36,6 +36,24 @@ public final class GoreCommand {
 
 	public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
 		dispatcher.register(ClientCommands.literal("gore")
+				.then(ClientCommands.literal("pressurize")
+						.executes(ctx -> pressurize(ctx.getSource(), 8.0F, 60.0F))
+						.then(ClientCommands.argument("radius", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(1.0F, 48.0F))
+								.executes(ctx -> pressurize(ctx.getSource(), com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "radius"), 60.0F))
+								.then(ClientCommands.argument("psi", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(2.0F, 3000.0F))
+										.executes(ctx -> pressurize(ctx.getSource(), com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "radius"),
+												com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "psi"))))))
+				.then(ClientCommands.literal("shock")
+						.executes(ctx -> shock(ctx.getSource(), 24.0F, 30.0F, 1))
+						.then(ClientCommands.argument("radius", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(1.0F, 64.0F))
+								.executes(ctx -> shock(ctx.getSource(), com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "radius"), 30.0F, 1))
+								.then(ClientCommands.argument("megavolts", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(1.0F, 1000.0F))
+										.executes(ctx -> shock(ctx.getSource(), com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "radius"),
+												com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "megavolts"), 1))
+										.then(ClientCommands.argument("strikes", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 50))
+												.executes(ctx -> shock(ctx.getSource(), com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "radius"),
+														com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "megavolts"),
+														com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "strikes")))))))
 				.then(ClientCommands.literal("demo")
 						.executes(ctx -> list(ctx.getSource()))
 						.then(ClientCommands.literal("stop").executes(ctx -> {
@@ -109,6 +127,56 @@ public final class GoreCommand {
 
 		DemoPlayer.start(mc, demo);
 		return 1;
+	}
+
+	/**
+	 * {@code /gore pressurize [radius] [psi]}: every sheep within {@code radius} blocks swells with gas and bursts from
+	 * the inside when it reaches {@code psi} (see {@code Pressure}), each a moment apart. The kill goes to the server as a
+	 * command, so it needs cheats or operator rights.
+	 */
+	private static int pressurize(FabricClientCommandSource source, float radius, float psi) {
+		if (!checkAllowed(source)) {
+			return 0;
+		}
+
+		if (!GoreConfig.get().goreLevel.enabled()) {
+			source.sendError(Component.literal("Gore Level is Off. Turn it on in the Fluid Gore settings first."));
+			return 0;
+		}
+
+		var player = source.getPlayer();
+		var box = player.getBoundingBox().inflate(radius);
+		int n = 0;
+		for (var sheep : player.level().getEntitiesOfClass(net.minecraft.world.entity.animal.sheep.Sheep.class, box,
+				s -> s.isAlive() && s.distanceToSqr(player) <= radius * radius && !dev.fluidgore.suffer.Pressure.filling(s.getId()))) {
+			dev.fluidgore.suffer.Pressure.fill(sheep, psi, n * 4);
+			n++;
+		}
+
+		source.sendFeedback(Component.literal(n == 0 ? "No sheep within " + radius + " blocks."
+				: n + (n == 1 ? " sheep is" : " sheep are") + " filling with gas, to burst at " + psi + " psi.").withStyle(ChatFormatting.GOLD));
+		return n;
+	}
+
+	/**
+	 * {@code /gore shock [radius] [megavolts] [strikes]}: lightning into the flock round you (see {@code Shock}), one
+	 * bolt or a storm of them. Who dies goes by the step voltage each animal stood in; the kills go to the server as
+	 * commands, so it needs cheats or operator rights.
+	 */
+	private static int shock(FabricClientCommandSource source, float radius, float megavolts, int strikes) {
+		if (!checkAllowed(source)) {
+			return 0;
+		}
+
+		if (!GoreConfig.get().goreLevel.enabled()) {
+			source.sendError(Component.literal("Gore Level is Off. Turn it on in the Fluid Gore settings first."));
+			return 0;
+		}
+
+		int n = dev.fluidgore.suffer.Shock.storm((net.minecraft.client.multiplayer.ClientLevel) source.getPlayer().level(), source.getPlayer().position(), radius, megavolts, strikes);
+		source.sendFeedback(Component.literal(n + (n == 1 ? " bolt" : " bolts") + " of " + megavolts + " MV (" + Math.round(megavolts) + " kA) coming down within "
+				+ radius + " blocks.").withStyle(ChatFormatting.GOLD));
+		return n;
 	}
 
 	private static boolean checkAllowed(FabricClientCommandSource source) {

@@ -38,7 +38,7 @@ public final class Excreta {
 	/** How pasty soft dung is on the ground: next to no run at all. */
 	public static final float DUNG_STIFF = 0.85F;
 	/** A thin, loose dung, as a terrified or dying animal passes it. */
-	private static final float LOOSE_STIFF = 0.55F;
+	public static final float LOOSE_STIFF = 0.55F;
 
 	/** Out of sight of every player further than this, blocks, nothing is passed (no one would see it). */
 	private static final double RANGE = 48.0;
@@ -55,8 +55,14 @@ public final class Excreta {
 	private static int tick;
 
 	/** A stream of urine running out of a body: so many litres a tick for so many ticks. */
-	private record Stream(int entityId, float perTick, int[] left) {
+	private record Stream(int entityId, float perTick, int total, int[] left) {
 	}
+
+	/** Pellets still to come out of a body, one or a few at a time: how many are left, and the tick the next comes. */
+	private record Dropping(int entityId, int[] left, int[] next) {
+	}
+
+	private static final List<Dropping> DROPPING = new ArrayList<>();
 
 	/** Something a body will pass a moment from now: dying, it lets go once it lies slack. */
 	private record Pending(int entityId, int at, float urine, int pellets, float paste) {
@@ -72,7 +78,7 @@ public final class Excreta {
 	}
 
 	/** True if {@code type}'s dung comes as hard pellets (sheep, goats) rather than soft pats. */
-	private static boolean pellets(EntityType<?> type) {
+	public static boolean pellets(EntityType<?> type) {
 		return type == EntityTypes.SHEEP || type == EntityTypes.GOAT || type == EntityTypes.LLAMA || type == EntityTypes.TRADER_LLAMA
 				|| type == EntityTypes.CAMEL || type == EntityTypes.RABBIT;
 	}
@@ -123,7 +129,7 @@ public final class Excreta {
 			return;
 		}
 
-		STREAMS.add(new Stream(entity.getId(), litres / Math.max(1, ticks), new int[] {Math.max(1, ticks)}));
+		STREAMS.add(new Stream(entity.getId(), litres / Math.max(1, ticks), Math.max(1, ticks), new int[] {Math.max(1, ticks)}));
 	}
 
 	/**
@@ -140,7 +146,12 @@ public final class Excreta {
 		Vec3 at = rear(entity);
 		Vec3 out = behind(entity).add(0.0, -0.6, 0.0);
 		if (pellets > 0) {
-			GoreSystems.dismemberment().giblets().leak(level, entity, at, out, Tissue.DUNG, pellets);
+			if (pellets(entity.getType()) && entity.isAlive()) {
+				// A sheep's pellets come out one after another, now and then two or three together, over a few seconds.
+				DROPPING.add(new Dropping(entity.getId(), new int[] {pellets}, new int[] {tick}));
+			} else {
+				GoreSystems.dismemberment().giblets().leak(level, entity, at, out, Tissue.DUNG, pellets);
+			}
 		}
 
 		if (paste > 0.0F) {
@@ -238,6 +249,7 @@ public final class Excreta {
 		if (!on()) {
 			STREAMS.clear();
 			PENDING.clear();
+			DROPPING.clear();
 			return;
 		}
 
@@ -249,19 +261,29 @@ public final class Excreta {
 				continue;
 			}
 
-			Vec3 at = rear(body);
-			Vec3 back = behind(body);
-			double speed = body.isDeadOrDying() ? 0.01 : 0.04;
-			// A few drops to see it fall; the urine itself goes onto the floor where the stream lands.
-			if ((tick & 1) == 0) {
-				GoreSystems.blood().droplets().loose(at.x, at.y, at.z, back.x * speed + RANDOM.nextGaussian() * 0.005, -0.02,
-						back.z * speed + RANDOM.nextGaussian() * 0.005, 1.0E-5F, URINE, 0.025F);
+			stream(level, body, s);
+		}
+
+		for (int i = DROPPING.size() - 1; i >= 0; i--) {
+			Dropping d = DROPPING.get(i);
+			Entity e = level.getEntity(d.entityId());
+			if (!(e instanceof LivingEntity body) || body.isRemoved() || d.left()[0] <= 0) {
+				DROPPING.remove(i);
+				continue;
 			}
 
-			Vec3 ground = ground(level, at.add(back.scale(speed * 6.0)), body);
-			if (ground != null) {
-				GoreSystems.blood().fluid().pour(level, ground.x, ground.y, ground.z, s.perTick(), URINE, GoreSystems.blood().decalLifetime(), 0.0F);
+			if (tick < d.next()[0]) {
+				continue;
 			}
+
+			// Mostly one at a time; now and then a little run of two or three.
+			int n = Math.min(d.left()[0], RANDOM.nextFloat() < 0.2F ? 2 + RANDOM.nextInt(2) : 1);
+			d.left()[0] -= n;
+			d.next()[0] = tick + 2 + RANDOM.nextInt(6);
+			Vec3 back = behind(body);
+			// Out from under the tail and down, a little back, never twice the same way.
+			Vec3 out = back.scale(0.25 + RANDOM.nextDouble() * 0.35).add(RANDOM.nextGaussian() * 0.15, -0.9, RANDOM.nextGaussian() * 0.15);
+			GoreSystems.dismemberment().giblets().leak(level, body, rear(body).add(0.0, -0.05, 0.0), out, Tissue.DUNG, n);
 		}
 
 		for (int i = PENDING.size() - 1; i >= 0; i--) {
@@ -327,10 +349,46 @@ public final class Excreta {
 		}
 	}
 
+	/**
+	 * One tick of a stream of urine. It comes out as drops that carry all of it, flying out from under the tail and
+	 * falling: where they land (the floor, a wall behind the animal, its own legs' feet) is where the urine goes, splashed
+	 * and pooled by the blood's own physics. A stream starts and ends weak and runs hardest in the middle, and it
+	 * wavers. If there is no room for more drops in flight, the rest is poured straight down.
+	 */
+	private static void stream(ClientLevel level, LivingEntity body, Stream s) {
+		Vec3 at = rear(body);
+		Vec3 back = behind(body);
+		float done = 1.0F - s.left()[0] / (float) s.total();
+		// Weak, strong, weak again.
+		float force = 0.35F + 0.65F * Mth.sin(Mth.PI * Mth.clamp(done * 1.1F, 0.0F, 1.0F));
+		double speed = (body.isDeadOrDying() ? 0.015 : 0.06) * force;
+		// The stream sways slowly from side to side.
+		float sway = Mth.sin((tick + s.entityId() * 7) * 0.31F) * 0.012F;
+		double sideX = -back.z;
+		double sideZ = back.x;
+		float units = s.perTick() / dev.fluidgore.blood.BloodSupply.LITRES_PER_UNIT;
+		int drops = 3;
+		for (int k = 0; k < drops; k++) {
+			double vx = back.x * speed + sideX * sway + RANDOM.nextGaussian() * 0.006;
+			double vz = back.z * speed + sideZ * sway + RANDOM.nextGaussian() * 0.006;
+			double vy = -0.02 - RANDOM.nextDouble() * 0.02 * force;
+			if (!GoreSystems.blood().droplets().loose(at.x, at.y, at.z, vx, vy, vz, units / drops, URINE, 0.02F + RANDOM.nextFloat() * 0.012F)) {
+				Vec3 ground = ground(level, at.add(back.scale(speed * 6.0)), body);
+				if (ground != null) {
+					GoreSystems.blood().fluid().pour(level, ground.x, ground.y, ground.z, s.perTick() * (drops - k) / drops, URINE,
+							GoreSystems.blood().decalLifetime(), 0.0F);
+				}
+
+				return;
+			}
+		}
+	}
+
 	/** Drops everything in hand: the level is gone. */
 	public static void clear() {
 		STREAMS.clear();
 		PENDING.clear();
+		DROPPING.clear();
 		FED.clear();
 	}
 

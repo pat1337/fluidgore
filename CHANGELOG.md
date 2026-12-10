@@ -7,6 +7,28 @@ All notable changes to Fluid Gore are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `/gore pressurize [radius] [psi]` (cheats or operator): every sheep within the radius (8 blocks if not given) fills
+  with gas and bursts from the inside at the pressure given (60 psi if not given), each a moment apart. Over three to
+  five seconds the trunk swells, the left flank most, the legs are pushed out stiff and it quivers and creaks; the
+  pressure forces out urine and dung. Then the left flank tears and the gas comes out through it. What it throws is
+  the expansion energy of the gas it held, through the same blast physics as an explosion: at low pressure the flank
+  rips open and limbs come off, at high pressure the body comes apart into its organs and bones.
+- Urine and dung dry differently from blood. Fresh, they are darker and glossy; urine stays wet and shiny until it
+  dries, since it does not clot. Dried, urine is a pale straw tide mark and dung a light grey-brown crust, where
+  blood goes to rust.
+- A wet mark on a wall or floor shines, most of all when you look across it, and loses the shine as it dries.
+- Urine comes out as a real stream of drops that carry all of it: it starts weak, runs hardest in the middle, tails
+  off and sways, and it goes wherever the drops land. Against a wall it splashes and runs down in trickles that break
+  off to the side, more often and further than blood, and pools at the foot. A puddle of it is clear enough to see the
+  floor through.
+- A sheep's pellets drop one after another over a few seconds, now and then two or three together, each turning its
+  own way. A pellet bounces a little, off true, then rolls until the floor stops it, sooner on grass or sand than on
+  stone. A clump hops and tumbles to a stop; a soft clot slaps down and slumps flat. A pellet leaves next to no
+  mark where it lands.
+- Dung comes in shapes: a sheep's (or a goat's, a llama's, a camel's or a rabbit's) as rounded pellets with one end
+  pointed, as clumps of three to eight pellets stuck together, or as soft clots; other animals' as low, spreading
+  clots. Each piece is shaped and shaded on its own. Fresh dung is dark and wet, and over a few minutes it dries
+  paler and matte.
 - A new particle solver, `physics/solver/`, not used by the game yet: one set of rules for giblets, drops, feathers
   and loose organs in place of each one's own loop and gravity, with particles touching each other, links and tethers
   for guts, buoyancy, no tunnelling, sleep and determinism. `tools/SolverCheck.java` tests it without the game.

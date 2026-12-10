@@ -29,6 +29,8 @@ public final class DropletSystem {
 		public int light;
 		int age;
 		boolean slid;
+		/** Share of it that is urine or dung (see {@link BloodCell#waste}). */
+		public float waste;
 
 		Droplet(double x, double y, double z, double vx, double vy, double vz, float volume, int rgb, float size) {
 			this.x = this.prevX = x;
@@ -75,25 +77,41 @@ public final class DropletSystem {
 	}
 
 	/** A drop of some other liquid out of a body (urine), drawn from no one's blood. */
-	public void loose(double x, double y, double z, double vx, double vy, double vz, float volume, int rgb, float size) {
-		if (hasRoom() && volume > 0.0F) {
-			droplets.add(new Droplet(x, y, z, vx, vy, vz, volume, rgb, size));
+	public boolean loose(double x, double y, double z, double vx, double vy, double vz, float volume, int rgb, float size) {
+		if (!hasRoom() || !(volume > 0.0F)) {
+			return false;
 		}
+
+		Droplet d = new Droplet(x, y, z, vx, vy, vz, volume, rgb, size);
+		d.waste = 1.0F;
+		droplets.add(d);
+		return true;
 	}
 
 	/** Blood already out of a body running on (off a rail it landed on): drawn from no one. */
-	void runoff(double x, double y, double z, double vx, double vz, float volume, int rgb) {
+	Droplet runoff(double x, double y, double z, double vx, double vz, float volume, int rgb) {
+		// Of whatever is being laid down now (see BloodWorld#waste); the caller may say otherwise.
+		Droplet d = new Droplet(x, y, z, vx, 0.0, vz, volume, rgb, 0.035F);
+		d.waste = world.waste;
 		if (hasRoom() && volume > 0.0F) {
-			droplets.add(new Droplet(x, y, z, vx, 0.0, vz, volume, rgb, 0.035F));
+			droplets.add(d);
 		}
+
+		return d;
 	}
 
 	void tick(Level level) {
 		int write = 0;
 		for (int i = 0; i < droplets.size(); i++) {
 			Droplet d = droplets.get(i);
-			if (step(level, d)) {
-				droplets.set(write++, d);
+			// Whatever it lays down where it lands is what it is.
+			world.waste = d.waste;
+			try {
+				if (step(level, d)) {
+					droplets.set(write++, d);
+				}
+			} finally {
+				world.waste = 0.0F;
 			}
 		}
 

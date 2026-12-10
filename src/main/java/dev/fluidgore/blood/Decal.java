@@ -44,6 +44,8 @@ public final class Decal {
 	 * stopped, and for every mark that is not a run.
 	 */
 	public float carried;
+	/** Share of the mark that is urine or dung rather than blood (see {@link BloodCell#waste}). */
+	public float waste;
 	/** The mark cut into pixels (see {@link MarkPixels}) at {@link #pixelsFor} to a block; null until asked for. */
 	float[] pixels;
 	int pixelsFor;

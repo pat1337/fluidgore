@@ -105,6 +105,7 @@ public abstract class LivingEntityRendererMixin {
 		// Rot discolours it on top of that.
 		Rot rot = Decay.shown() ? GoreSystems.decay().of(entity.getId()) : null;
 		state.setData(Rot.KEY, rot);
+		state.setData(dev.fluidgore.suffer.Pressure.KEY, dev.fluidgore.suffer.Pressure.of(entity.getId(), partialTicks));
 		if (rot != null) {
 			tint = tint == null ? rot.tint() : Integer.valueOf(Burns.apply(0xFF000000 | tint, rot.tint()) & 0xFFFFFF);
 		}

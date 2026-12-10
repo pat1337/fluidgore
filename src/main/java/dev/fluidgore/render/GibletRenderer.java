@@ -106,6 +106,12 @@ final class GibletRenderer {
 		float rz = (float) (z - cam.z);
 		int color = 0xFF000000 | g.color[i];
 		int light = g.light[i];
+		float[] lumps = g.lumps[i];
+		if (lumps != null) {
+			lumps(g, i, lumps, sx, sy, sz, rx, ry, rz, light, pose, buffer);
+			return;
+		}
+
 		Anatomy.Shape shape = g.shape[i];
 		if (shape != null && distanceSq < SHAPE_DISTANCE_SQ && shapeBudget >= shape.cubes()) {
 			shapeBudget -= shape.cubes();
@@ -129,6 +135,58 @@ final class GibletRenderer {
 						.setOverlay(OVERLAY)
 						.setLight(light)
 						.setNormal(pose, NORMAL.x, NORMAL.y, NORMAL.z);
+			}
+		}
+	}
+
+	/**
+	 * A piece of dung as its lumps (see {@code Dung}), each box on the same window of the flesh texture. Fresh it is dark
+	 * and wet; over a few minutes it dries to a paler, greyer crust.
+	 */
+	private static void lumps(Giblets g, int i, float[] boxes, float sx, float sy, float sz, float rx, float ry, float rz, int light, PoseStack.Pose pose,
+			VertexConsumer buffer) {
+		// Over a few minutes of game time, or half its time on the ground if that is shorter.
+		float dry = Math.min(1.0F, g.age[i] / Math.max(1.0F, Math.min(g.life[i] * 0.5F, 3600.0F)));
+		float wet = 1.0F - dry;
+		int rgb = g.color[i];
+		float r = rgb >> 16 & 0xFF;
+		float gg = rgb >> 8 & 0xFF;
+		float b = rgb & 0xFF;
+		float grey = r * 0.3F + gg * 0.59F + b * 0.11F;
+		// Wet: near black-brown. Dry: half its colour gone, towards a light grey-brown crust.
+		// (The texture under it is pink flesh, so the blue is held down to keep it brown, not mauve.)
+		float fr = r * 0.82F;
+		float fg = gg * 0.74F;
+		float fb = b * 0.42F;
+		r = fr + ((grey + (r - grey) * 0.5F) * 1.3F + 10.0F - fr) * dry;
+		gg = fg + ((grey + (gg - grey) * 0.5F) * 1.25F + 8.0F - fg) * dry;
+		b = fb + ((grey + (b - grey) * 0.5F) * 1.15F + 4.0F - fb) * dry;
+		int color = 0xFF000000 | Math.clamp((int) r, 0, 255) << 16 | Math.clamp((int) gg, 0, 255) << 8 | Math.clamp((int) b, 0, 255);
+		// Wet, the faces that look up catch the sky: a small, cool glint, gone as it dries.
+		float glint = 0.22F * wet * wet;
+		int sheen = 0xFF000000 | Math.clamp((int) (r + (190.0F - r) * glint), 0, 255) << 16 | Math.clamp((int) (gg + (200.0F - gg) * glint), 0, 255) << 8
+				| Math.clamp((int) (b + (215.0F - b) * glint), 0, 255);
+		for (int o = 0; o + 5 < boxes.length; o += 6) {
+			for (int c = 0; c < 8; c++) {
+				float px = ((c & 4) != 0 ? boxes[o + 3] : boxes[o]) * sx;
+				float py = ((c & 2) != 0 ? boxes[o + 4] : boxes[o + 1]) * sy;
+				float pz = ((c & 1) != 0 ? boxes[o + 5] : boxes[o + 2]) * sz;
+				sagged(ROTATION.transform(CORNERS[c].set(px, py, pz)));
+			}
+
+			for (int[] face : FACES) {
+				NORMAL.set(0.0F).setComponent(face[4], face[5]);
+				ROTATION.transform(NORMAL);
+				int c = NORMAL.y > 0.5F ? sheen : color;
+				for (int k = 0; k < 4; k++) {
+					Vector3f p = CORNERS[face[k]];
+					buffer.addVertex(pose, rx + p.x, ry + p.y, rz + p.z)
+							.setColor(c)
+							.setUv(g.u[i] + FACE_UV[k][0] * g.du[i], g.v[i] + FACE_UV[k][1] * g.dv[i])
+							.setOverlay(OVERLAY)
+							.setLight(light)
+							.setNormal(pose, NORMAL.x, NORMAL.y, NORMAL.z);
+				}
 			}
 		}
 	}

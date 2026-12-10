@@ -2500,7 +2500,7 @@ public final class SheepAnatomyModels extends Quadruped {
 				case "epididymis" -> new String[] {"AORTA", "epididymis"};
 				case "vas_deferens" -> new String[] {"AORTA", "vas_deferens"};
 				case "spermatic_cord" -> new String[] {"VEIN", "spermatic_cord"};
-				case "vesicular_gland" -> new String[] {"GLAND", "vesicular_gland"};
+				case "vesicular_gland" -> new String[] {"VESICULAR_GLAND", "vesicular_gland"};
 				case "penis" -> new String[] {"BLADDER", "penis"};
 				default -> throw new IllegalStateException("No tissue for " + path + "/" + n);
 			};
@@ -2616,7 +2616,7 @@ public final class SheepAnatomyModels extends Quadruped {
 			Map.entry("STOMACH", 20), Map.entry("INTESTINE", 21), Map.entry("COLON", 22), Map.entry("KIDNEY", 23), Map.entry("SPLEEN", 24),
 			Map.entry("BLADDER", 25), Map.entry("TRACHEA", 26), Map.entry("SUET", 38), Map.entry("RUMEN", 45), Map.entry("GALLBLADDER", 49),
 			Map.entry("RETICULUM", 50), Map.entry("VEIN", 51), Map.entry("SKULL", 2), Map.entry("TEETH", 3), Map.entry("SOCKET", 4), Map.entry("BRAIN", 31),
-			Map.entry("EYE", 5), Map.entry("TONGUE", 12), Map.entry("DERMIS", 14), Map.entry("GLAND", 54), Map.entry("TESTIS", 55), Map.entry("MUTTON", 40), Map.entry("PHALANGES", 32), Map.entry("HOOF", 43),
+			Map.entry("EYE", 5), Map.entry("TONGUE", 12), Map.entry("DERMIS", 14), Map.entry("GLAND", 54), Map.entry("TESTIS", 55), Map.entry("VESICULAR_GLAND", 54), Map.entry("MUTTON", 40), Map.entry("PHALANGES", 32), Map.entry("HOOF", 43),
 			Map.entry("WOOL", 60));
 
 	static int tile(Part p) {

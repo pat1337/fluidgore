@@ -99,6 +99,10 @@ public final class Giblets {
 	 * a plain box. It moves, lands and burns as its box all the same.
 	 */
 	public final Anatomy.@Nullable Shape[] shape = new Anatomy.Shape[CAPACITY];
+	/** A piece of dung's lumps (see {@link Dung}): boxes as fractions of its half sides; null for every other piece. */
+	public final float @Nullable [][] lumps = new float[CAPACITY][];
+	/** What kind of dung piece it is ({@link Dung#PELLET}, {@link Dung#CLUMP}, {@link Dung#CLOT}), 0 for any other piece. */
+	private final byte[] dung = new byte[CAPACITY];
 	/**
 	 * What each piece is, for whoever finds it (see {@link #describe}): the anatomical name of a real organ or bone
 	 * ({@code Anatomy.Piece#name}), or null for a scrap of plain tissue; its side; and the kind of body it came out of.
@@ -364,6 +368,25 @@ public final class Giblets {
 					RANDOM.nextGaussian() * 0.03);
 			int i = spawn(at, vel, tissue, flesh, rgb, lightAt, Math.round((config.partLifetimeSeconds * 10 + RANDOM.nextInt(200)) * config.goreLevel.duration));
 			owner[i] = entity.getType();
+			if (tissue == Tissue.DUNG) {
+				// Pellets, a clump of them or a soft clot, each its own shape and a shade of its own.
+				Dung.Form form = Dung.make(RANDOM, dev.fluidgore.suffer.Excreta.pellets(entity.getType()));
+				hx[i] = form.hx();
+				hy[i] = form.hy();
+				hz[i] = form.hz();
+				lumps[i] = form.boxes();
+				dung[i] = form.kind();
+				// A pellet's skin is all but dry: it leaves next to nothing where it lands. A soft clot leaves a smear.
+				condition[i].reset(form.kind() == Dung.CLOT ? tissue.wet * 1.5F : tissue.wet * 0.15F);
+				// It leaves the body turning, each its own way.
+				sx[i] = (RANDOM.nextFloat() - 0.5F) * 0.9F;
+				sy[i] = (RANDOM.nextFloat() - 0.5F) * 0.9F;
+				float shade = 0.82F + RANDOM.nextFloat() * 0.3F;
+				int b = tissue.rgb;
+				base[i] = Math.min(255, (int) ((b >> 16 & 0xFF) * shade)) << 16 | Math.min(255, (int) ((b >> 8 & 0xFF) * shade * (0.95F + RANDOM.nextFloat() * 0.12F))) << 8
+						| Math.min(255, (int) ((b & 0xFF) * shade));
+			}
+
 			condition[i].inherit(fleshWas);
 			traceInherited(i, entity);
 			recolor(i);
@@ -610,6 +633,8 @@ public final class Giblets {
 		light[i] = lightAt;
 		texture[i] = null;
 		shape[i] = null;
+		lumps[i] = null;
+		dung[i] = 0;
 		organ[i] = null;
 		side[i] = "";
 		owner[i] = null;
@@ -880,6 +905,8 @@ public final class Giblets {
 		key[j] = it.unimi.dsi.fastutil.HashCommon.mix(key[i] + 1L);
 		// Cut through, an organ is two plain halves of its tissue: its cubes no longer fit either.
 		shape[i] = shape[j] = null;
+		lumps[i] = lumps[j] = null;
+		dung[i] = dung[j] = 0;
 		condition[i].fluid *= 0.5F;
 		condition[j].fluid = condition[i].fluid;
 		kg[i] *= 0.5F;
@@ -1174,6 +1201,9 @@ public final class Giblets {
 				vz[i] *= 0.55;
 				sx[i] *= 0.5F;
 				sy[i] *= 0.5F;
+				if (dung[i] != 0) {
+					landDung(level, i, fall);
+				}
 			} else {
 				vy[i] = 0.0;
 			}
@@ -1204,7 +1234,7 @@ public final class Giblets {
 				world.landOnFloor(level, x[i], y[i] - bottom, z[i], wet, blood[i], world.decalLifetime());
 			}
 
-			if (vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i] < 0.0025) {
+			if (vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i] < 0.0025 && !rollOn(level, i)) {
 				settleFlat(level, i, bottom);
 			}
 		}
@@ -1212,6 +1242,85 @@ public final class Giblets {
 		if (y[i] < level.getMinY() - 16) {
 			age[i] = life[i];
 		}
+	}
+
+	/**
+	 * How a piece of dung meets the floor, by its kind (see {@link Dung}). A pellet is firm and round: it bounces once or
+	 * twice, a little off true because it is not a ball, and then rolls, turning as it goes, until the grass or the
+	 * stone stops it. A clump of them is knobbly: it hops a little, kicks off sideways and tumbles to a stop. A soft
+	 * clot does not bounce: it slaps down and slumps flatter and wider, the harder it fell.
+	 */
+	private void landDung(ClientLevel level, int i, double fall) {
+		if (fall < 0.06 && dung[i] != Dung.CLOT) {
+			// Not a fall, only lying on the floor while it moves: no new bounce, just the floor holding it back.
+			vy[i] = 0.0;
+			vx[i] /= 0.55;
+			vz[i] /= 0.55;
+			if (dung[i] == Dung.PELLET) {
+				rollOn(level, i);
+			} else {
+				vx[i] *= 0.6;
+				vz[i] *= 0.6;
+				sx[i] *= 0.6F;
+				sy[i] *= 0.6F;
+			}
+
+			return;
+		}
+
+		switch (dung[i]) {
+			case Dung.PELLET -> {
+				float bounce = 0.25F + RANDOM.nextFloat() * 0.2F;
+				vy[i] = fall * bounce;
+				// Off its ends, it never bounces quite straight.
+				vx[i] = vx[i] / 0.55 * 0.85 + RANDOM.nextGaussian() * fall * 0.25;
+				vz[i] = vz[i] / 0.55 * 0.85 + RANDOM.nextGaussian() * fall * 0.25;
+				rolling(i);
+			}
+			case Dung.CLUMP -> {
+				vy[i] = fall * (0.06F + RANDOM.nextFloat() * 0.1F);
+				vx[i] = vx[i] / 0.55 * 0.5 + RANDOM.nextGaussian() * fall * 0.12;
+				vz[i] = vz[i] / 0.55 * 0.5 + RANDOM.nextGaussian() * fall * 0.12;
+				sx[i] = (RANDOM.nextFloat() - 0.5F) * 0.4F;
+				sy[i] = (RANDOM.nextFloat() - 0.5F) * 0.4F;
+			}
+			default -> {
+				vy[i] = 0.0;
+				vx[i] *= 0.2;
+				vz[i] *= 0.2;
+				sx[i] = 0.0F;
+				sy[i] = 0.0F;
+				sag[i] = Math.min(0.55F, sag[i] + 0.15F + (float) fall * 1.5F);
+			}
+		}
+	}
+
+	/** A pellet on the floor turns as fast as it goes, about its long side, as a thing rolling does. */
+	private void rolling(int i) {
+		double speed = Math.sqrt(vx[i] * vx[i] + vz[i] * vz[i]);
+		float radius = Math.max(1.0E-3F, Math.min(hx[i], hy[i]));
+		sx[i] = (float) (speed / radius) * (RANDOM.nextBoolean() ? 1.0F : -1.0F) * 0.5F;
+		sy[i] *= 0.3F;
+	}
+
+	/**
+	 * A pellet rolling on the floor between bounces: the floor holds it back (grass and sand far more than stone or
+	 * planks), so it slows and stops, and a slope steers it. Returns true while it is still rolling.
+	 */
+	private boolean rollOn(ClientLevel level, int i) {
+		if (dung[i] != Dung.PELLET || resting[i] || vy[i] > 0.02) {
+			return false;
+		}
+
+		BlockPos under = BlockPos.containing(x[i], y[i] - bottom(i) - 0.01, z[i]);
+		net.minecraft.world.level.block.state.BlockState state = level.getBlockState(under);
+		// Rolling resistance, as a share of the speed lost each tick.
+		double hold = state.is(net.minecraft.tags.BlockTags.DIRT) || state.is(net.minecraft.tags.BlockTags.SAND) || state.is(net.minecraft.tags.BlockTags.WOOL)
+				? 0.3 : 0.12;
+		vx[i] *= 1.0 - hold;
+		vz[i] *= 1.0 - hold;
+		rolling(i);
+		return vx[i] * vx[i] + vz[i] * vz[i] > 1.0E-6;
 	}
 
 	/** At rest, lying on its broad side: the thinner of the two sides it turns over between down, on what it lay on. */
@@ -1387,6 +1496,8 @@ public final class Giblets {
 		dv[to] = dv[from];
 		texture[to] = texture[from];
 		shape[to] = shape[from];
+		lumps[to] = lumps[from];
+		dung[to] = dung[from];
 		organ[to] = organ[from];
 		side[to] = side[from];
 		owner[to] = owner[from];

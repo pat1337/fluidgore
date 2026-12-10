@@ -287,12 +287,12 @@ public final class FluidRenderer {
 				AROUND[a] = n;
 				// A neighbour with blood of its own gives its colour to the edge between; one without takes this cell's.
 				BloodCell tinted = n != null && n.serial >= 0L ? n : c;
-				int shade = GoreRenderer.shade(tinted.rgb, tinted.dryness());
+				int shade = GoreRenderer.shade(tinted.rgb, tinted.dryness(), tinted.waste);
 				BASE[a][0] = shade >> 16 & 0xFF;
 				BASE[a][1] = shade >> 8 & 0xFF;
 				BASE[a][2] = shade & 0xFF;
 				// What has dried on or soaked in is dry, whatever the age of the liquid beside it.
-				int dry = GoreRenderer.shade(tinted.rgb, Math.max(tinted.dryness(), tinted.surface.porous() ? SOAKED_IN : DRIED_ON));
+				int dry = GoreRenderer.shade(tinted.rgb, Math.max(tinted.dryness(), tinted.surface.porous() ? SOAKED_IN : DRIED_ON), tinted.waste);
 				DRY[a][0] = dry >> 16 & 0xFF;
 				DRY[a][1] = dry >> 8 & 0xFF;
 				DRY[a][2] = dry & 0xFF;
@@ -443,7 +443,7 @@ public final class FluidRenderer {
 		// Light passes through a thin film and comes back scarlet; a few millimetres of blood let almost none back, so
 		// a pool is dark crimson, darker the deeper it stands. What has soaked in or dried on is dry: dull and brown.
 		float t = Mth.clamp((mm - 0.3F) / 5.5F, 0.0F, 1.0F);
-		float deep = (1.0F - 0.52F * t * (2.0F - t)) * (surface.porous() ? 0.8F : 1.0F);
+		float deep = (1.0F - 0.52F * (1.0F - 0.6F * n.waste * (1.0F - n.stiff)) * t * (2.0F - t)) * (surface.porous() ? 0.8F : 1.0F);
 		float stain = surface.porous() ? 0.78F : 0.92F;
 		float r = blend(DRY, cx, cz, fx, fz, 0) * stain;
 		float g = blend(DRY, cx, cz, fx, fz, 1) * stain;
@@ -454,6 +454,13 @@ public final class FluidRenderer {
 		float stainAlpha = surface.porous() ? 0.62F + 0.3F * Math.min(1.0F, all / 4.0F) : 0.66F + 0.28F * Math.min(1.0F, all / 2.0F);
 		// Liquid hides a hard floor; on turf, sand or cloth the floor's own texture still shows through it.
 		float wetAlpha = (surface.porous() ? 0.9F : 0.97F) - 0.2F * Mth.clamp(1.0F - mm / 0.6F, 0.0F, 1.0F);
+		// Urine is clear: the floor shows through a puddle of it, which is only a little darker where it stands deeper,
+		// and what it leaves dried is a faint ring.
+		float clear = n.waste * (1.0F - n.stiff);
+		if (clear > 0.0F) {
+			wetAlpha *= 1.0F - 0.42F * clear;
+			stainAlpha *= 1.0F - 0.4F * clear;
+		}
 		float alpha = stainAlpha + (wetAlpha - stainAlpha) * wet;
 		TINT[at] = Math.clamp((int) (alpha * 255.0F), 0, 255) << 24 | Math.clamp((int) r, 0, 255) << 16 | Math.clamp((int) g, 0, 255) << 8
 				| Math.clamp((int) b, 0, 255);

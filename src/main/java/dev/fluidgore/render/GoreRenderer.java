@@ -205,7 +205,12 @@ public final class GoreRenderer {
 			return;
 		}
 
-		int color = argb(mark(d), alpha);
+		if (d.dries && d.waste > 0.0F) {
+			// A urine mark that has dried is a faint tide mark, not a stain.
+			alpha *= 1.0F - 0.45F * d.waste * d.dryness();
+		}
+
+		int color = argb(wetShine(d, mark(d), wx, wy, wz, cam), alpha);
 		int light = glow(d.rgb, d.light);
 		// Further off the depth buffer is coarser: a mark lifts a little more, as the blood under it does (FluidRenderer).
 		float spread = Math.max(1.0F, (float) Math.sqrt(cam.distanceToSqr(wx, wy, wz)) / 12.0F);
@@ -612,6 +617,45 @@ public final class GoreRenderer {
 	}
 
 	/**
+	 * {@link #shade} for a liquid {@code waste} of which is urine or dung (see {@code BloodCell#waste}). Wet, urine and
+	 * dung are a little darker and richer than they will be, as anything wet is. They do not rust as blood does: urine
+	 * dries to a pale, washed-out straw crust and dung to a light grey-brown, both lighter and duller than fresh.
+	 */
+	public static int shade(int rgb, float dryness, float waste) {
+		int blood = shade(rgb, dryness);
+		if (!(waste > 0.0F)) {
+			return blood;
+		}
+
+		float r = rgb >> 16 & 0xFF;
+		float g = rgb >> 8 & 0xFF;
+		float b = rgb & 0xFF;
+		float grey = r * 0.3F + g * 0.59F + b * 0.11F;
+		float d = Math.clamp(dryness, 0.0F, 1.0F);
+		float t = Math.min(1.0F, d / FRESH_FOR);
+		float fresh = 1.0F - t * t * (3.0F - 2.0F * t);
+		// Fresh: deeper colour, a shade darker.
+		float rich = 1.0F + 0.25F * fresh;
+		float dark = 1.0F - 0.12F * fresh;
+		r = (grey + (r - grey) * rich) * dark;
+		g = (grey + (g - grey) * rich) * dark;
+		b = (grey + (b - grey) * rich) * dark;
+		// Dry: half the colour gone out of it, and lighter.
+		r += ((grey + (r - grey) * 0.45F) * 1.2F + 14.0F - r) * d;
+		g += ((grey + (g - grey) * 0.45F) * 1.2F + 13.0F - g) * d;
+		b += ((grey + (b - grey) * 0.45F) * 1.2F + 10.0F - b) * d;
+		int w = Math.clamp((int) r, 0, 255) << 16 | Math.clamp((int) g, 0, 255) << 8 | Math.clamp((int) b, 0, 255);
+		return mix(blood, w, Math.clamp(waste, 0.0F, 1.0F));
+	}
+
+	private static int mix(int a, int b, float t) {
+		int r = Math.round((a >> 16 & 0xFF) + ((b >> 16 & 0xFF) - (a >> 16 & 0xFF)) * t);
+		int g = Math.round((a >> 8 & 0xFF) + ((b >> 8 & 0xFF) - (a >> 8 & 0xFF)) * t);
+		int bl = Math.round((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+		return r << 16 | g << 8 | bl;
+	}
+
+	/**
 	 * The colour of a mark. Blood on a surface is a film thinner than a pool, so duller and darker than blood standing
 	 * wet, and it dries as it ages; on a floor that drinks it, it is darker still, as wet earth is. A mark that is not
 	 * blood (ash, a scorch, grease) keeps the colour it was given.
@@ -621,9 +665,40 @@ public final class GoreRenderer {
 			return d.rgb;
 		}
 
-		int rgb = shade(d.rgb, d.dryness());
+		int rgb = shade(d.rgb, d.dryness(), d.waste);
 		int share = d.porous ? 64 : 78;
 		return ((rgb >> 16 & 0xFF) * share / 100) << 16 | ((rgb >> 8 & 0xFF) * share / 100) << 8 | (rgb & 0xFF) * share / 100;
+	}
+
+	/**
+	 * A mark still wet is glossy: it mirrors the light, the more the flatter you look across it (as any wet surface
+	 * does), and most of all on a wall, where you mostly do. As it dries the shine goes.
+	 */
+	private static int wetShine(Decal d, int rgb, double wx, double wy, double wz, Vec3 cam) {
+		if (!d.dries) {
+			return rgb;
+		}
+
+		float wet = 1.0F - d.dryness();
+		if (wet <= 0.02F) {
+			return rgb;
+		}
+
+		double vx = cam.x - wx;
+		double vy = cam.y - wy;
+		double vz = cam.z - wz;
+		double len = Math.sqrt(vx * vx + vy * vy + vz * vz);
+		if (len < 1.0E-4) {
+			return rgb;
+		}
+
+		double facing = Math.abs(vx * d.face.getStepX() + vy * d.face.getStepY() + vz * d.face.getStepZ()) / len;
+		float glance = (float) (1.0 - facing);
+		float fresnel = 0.06F + 0.94F * glance * glance * glance * glance * glance;
+		// Thin urine gleams more than blood that is already thickening; a porous floor drinks the shine.
+		float gloss = (0.35F + 0.25F * d.waste) * (d.porous ? 0.3F : 1.0F);
+		float k = Math.min(0.55F, wet * wet * gloss * (0.35F + fresnel * 1.6F));
+		return mix(rgb, 0xD8DEE6, k);
 	}
 
 	private static int argb(int rgb, float alpha) {

@@ -81,6 +81,8 @@ public final class GoreSystems {
 		if (!suffering) {
 			SUFFERING.clear();
 			dev.fluidgore.suffer.Excreta.clear();
+			dev.fluidgore.suffer.Pressure.clear();
+		dev.fluidgore.suffer.Shock.clear();
 		}
 
 		if (!gore) {
@@ -110,6 +112,8 @@ public final class GoreSystems {
 			DISMEMBERMENT.tick(level, BLOOD);
 			DECAY.tick(level, BLOOD);
 			dev.fluidgore.suffer.Excreta.tick(level);
+			dev.fluidgore.suffer.Pressure.tick(level);
+			dev.fluidgore.suffer.Shock.tick(level);
 			GoreSync.tick(level);
 			PieceSync.tick(level);
 			Evidence.tick(level);
@@ -187,6 +191,8 @@ public final class GoreSystems {
 		DECAY.clear();
 		SUFFERING.clear();
 		dev.fluidgore.suffer.Excreta.clear();
+		dev.fluidgore.suffer.Pressure.clear();
+		dev.fluidgore.suffer.Shock.clear();
 		BLOOD.clear();
 		DISMEMBERMENT.clear();
 		TRACKER.clear();

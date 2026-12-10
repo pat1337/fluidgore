@@ -66,6 +66,8 @@ public final class Anatomy {
 		GLAND(54, Cooks.ORGAN),
 		/** A ram's testis: the tough glossy white tunic, fine vessels winding over it. */
 		TESTIS(55, Cooks.ORGAN),
+		/** A ram's vesicular gland (seminal vesicle): the paired gland over the neck of the bladder that holds the seminal fluid. */
+		VESICULAR_GLAND(54, Cooks.ORGAN),
 		/** More cut faces: the heart through its ventricles, the brain's grey and white matter, the kidney's cortex, medulla and pelvis, spongy bone and marrow. */
 		CUT_HEART(56, Cooks.NOT), CUT_BRAIN(57, Cooks.NOT), CUT_KIDNEY(58, Cooks.NOT), CUT_BONE(59, Cooks.NOT),
 		/**
@@ -114,6 +116,7 @@ public final class Anatomy {
 				case VEIN -> "vena_cava";
 				case GLAND -> "gland";
 				case TESTIS -> "testis";
+				case VESICULAR_GLAND -> "vesicular_gland";
 				case WOOL -> "wool";
 				default -> "remains";
 			};

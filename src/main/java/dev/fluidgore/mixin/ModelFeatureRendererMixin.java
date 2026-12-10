@@ -102,13 +102,14 @@ public abstract class ModelFeatureRendererMixin extends RenderTypeFeatureRendere
 		WoundSet wounds = state.getData(Wounds.KEY);
 		Injury injury = submit.model() instanceof HumanoidModel<?> ? state.getData(Injury.KEY) : null;
 		Rot rot = state.getData(Rot.KEY);
+		dev.fluidgore.suffer.Pressure.Swell swell = state.getData(dev.fluidgore.suffer.Pressure.KEY);
 		BloodyWool.Plumage plumage = submit.model() instanceof AdultChickenModel ? state.getData(BloodyWool.PLUMAGE) : null;
 		Cremation.Charred charred = state.getData(Cremation.KEY);
 		RigPose rig = state.getData(RigPose.KEY);
 		Melt burning = state.getData(Melt.KEY);
 		Melt melt = burning != null && MeltRenderer.drawsOn(submit.model(), burning) ? burning : null;
 		boolean fleece = fluidgore$fleece(submit, burning);
-		if ((mask == null || mask == 0) && pose == null && body == null && (wounds == null || wounds.brokenMask() == 0) && injury == null && rot == null
+		if ((mask == null || mask == 0) && pose == null && body == null && (wounds == null || wounds.brokenMask() == 0) && injury == null && rot == null && swell == null
 				&& plumage == null && charred == null && rig == null && melt == null && !fleece) {
 			return;
 		}
@@ -171,6 +172,10 @@ public abstract class ModelFeatureRendererMixin extends RenderTypeFeatureRendere
 
 		if (rot != null) {
 			fluidgore$rot(model, parts, rot);
+		}
+
+		if (swell != null) {
+			fluidgore$pressure(model, parts, swell, state.ageInTicks);
 		}
 
 		if (charred != null) {
@@ -321,6 +326,42 @@ public abstract class ModelFeatureRendererMixin extends RenderTypeFeatureRendere
 	 * A rotting body: rigor mortis arches the head back and locks the legs; the gas of the bloat swells the trunk and
 	 * pushes the legs out stiff, until it bursts and the trunk sinks in. Wool, saddles and armour swell with it.
 	 */
+	/**
+	 * A body being filled with gas (see {@code Pressure}): the trunk swells, wider than it is tall and the left side most,
+	 * the legs are pushed out stiff, and the tighter it gets the harder it quivers. Wool swells with it.
+	 */
+	@Unique
+	private void fluidgore$pressure(Model<?> model, ModelPart[] parts, dev.fluidgore.suffer.Pressure.Swell swell, float age) {
+		float s = swell.swell();
+		float shake = swell.quiver() * 0.035F * Mth.sin(age * 2.7F) + swell.quiver() * 0.02F * Mth.sin(age * 4.3F + 1.0F);
+		ModelPart torso = ModelParts.torso(model);
+		if (torso != null) {
+			fluidgore$save(torso);
+			torso.xScale *= 1.0F + 0.42F * s + shake;
+			torso.zScale *= 1.0F + 0.2F * s + shake * 0.5F;
+			torso.yScale *= 1.0F + 0.3F * s + shake;
+			// The rumen is on the left: that side bulges out further.
+			torso.x += 1.2F * s;
+		}
+
+		float out = 0.55F * s;
+		for (int i = 0; i < ModelParts.LIMBS.length; i++) {
+			ModelPart leg = parts[ModelParts.LIMBS[i].ordinal()];
+			if (leg != null) {
+				fluidgore$save(leg);
+				leg.xRot += i < 2 ? -out : out;
+				leg.zRot += (i % 2 == 0 ? 1.0F : -1.0F) * 0.25F * s;
+			}
+		}
+
+		ModelPart head = parts[BodyPart.HEAD.ordinal()];
+		if (head != null) {
+			fluidgore$save(head);
+			// Head up and out, straining.
+			head.xRot -= 0.4F * s;
+		}
+	}
+
 	@Unique
 	private void fluidgore$rot(Model<?> model, ModelPart[] parts, Rot rot) {
 		float swell = rot.swell();
