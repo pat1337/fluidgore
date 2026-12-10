@@ -365,6 +365,9 @@ public final class Viscera {
 			if (organ.kind() == Anatomy.Kind.RUMEN) {
 				// The rumen bursts: its cud, green and stinking, sprays out with it.
 				BloodEmitter.cut(blood, level, organ.at(), dir, Tissue.CUD.rgb, 0.08F, 10);
+			} else if (organ.kind() == Anatomy.Kind.BLADDER || organ.kind() == Anatomy.Kind.COLON) {
+				// The bladder bursts in a spray of urine, the colon throws out the dung it held.
+				dev.fluidgore.suffer.Excreta.spill(level, entity, organ.at(), dir, organ.kind() == Anatomy.Kind.BLADDER, true);
 			} else if (organ.kind() == Anatomy.Kind.LUNG || organ.kind() == Anatomy.Kind.HEART || organ.kind() == Anatomy.Kind.LIVER) {
 				// The blood-filled organs go in a spray of their own blood.
 				BloodEmitter.cut(blood, level, organ.at(), dir, rgb, 0.03F, 5);

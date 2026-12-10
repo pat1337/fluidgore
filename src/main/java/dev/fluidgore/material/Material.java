@@ -61,6 +61,8 @@ public record Material(String name, float water, float fuel, float ignites, floa
 	public static final Material GUT = new Material("gut", 0.82F, 0.12F, 400.0F, 240.0F, 1.1F, 0xC4A08A, 0.05F, 0.5F, 1.02F, new Composition(82.0F, 6.0F, 12.0F, 0.0F));
 	/** Half-digested grass from a rumen: wet through, it steams a long time before it smoulders. */
 	public static final Material CUD = new Material("cud", 0.85F, 0.3F, 330.0F, 198.0F, 0.8F, 0x6A5A30, 0.0F, 0.4F, 1.05F, new Composition(85.0F, 0.0F, 0.0F, 0.0F));
+	/** Dung: digested grass, wetter in a soft clot, dense pellets from a sheep; it dries and burns once dry. */
+	public static final Material DUNG = new Material("dung", 0.7F, 0.35F, 330.0F, 198.0F, 0.8F, 0x2E2010, 0.05F, 0.6F, 1.1F, new Composition(70.0F, 0.0F, 0.0F, 0.0F));
 	/** Hoof, horn, claws: little water, slow to heat, chars rather than burns. */
 	public static final Material KERATIN = new Material("keratin", 0.12F, 0.35F, 450.0F, 270.0F, 0.6F, 0xC8B090, 0.3F, 0.9F, 1.3F, new Composition(12.0F, 88.0F, 0.0F, 0.0F));
 	/**

@@ -74,6 +74,13 @@ public final class DropletSystem {
 		droplets.add(new Droplet(x, y, z, vx, vy, vz, real, rgb, size * Math.max(0.4F, shrink)));
 	}
 
+	/** A drop of some other liquid out of a body (urine), drawn from no one's blood. */
+	public void loose(double x, double y, double z, double vx, double vy, double vz, float volume, int rgb, float size) {
+		if (hasRoom() && volume > 0.0F) {
+			droplets.add(new Droplet(x, y, z, vx, vy, vz, volume, rgb, size));
+		}
+	}
+
 	/** Blood already out of a body running on (off a rail it landed on): drawn from no one. */
 	void runoff(double x, double y, double z, double vx, double vz, float volume, int rgb) {
 		if (hasRoom() && volume > 0.0F) {

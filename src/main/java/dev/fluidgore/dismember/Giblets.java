@@ -553,6 +553,7 @@ public final class Giblets {
 			case CUD -> "cud";
 			case ORGAN -> "organ_tissue";
 			case BLOOD -> "clot";
+			case DUNG -> "dung";
 		};
 		Component what = Component.translatableWithFallback("fluidgore.organ." + id, id.replace('_', ' '));
 		Component sided = side[i] == null || side[i].isEmpty() ? what
@@ -590,7 +591,7 @@ public final class Giblets {
 		kg[i] = Float.NaN;
 		onPiece[i] = false;
 		inLiquid[i] = false;
-		float size = (t.minPx + RANDOM.nextInt(t.maxPx - t.minPx + 1)) / 32.0F;
+		float size = (t.minPx + RANDOM.nextInt(t.maxPx - t.minPx + 1)) / 32.0F * (t == Tissue.DUNG ? 0.4F : 1.0F);
 		hx[i] = size;
 		hy[i] = t == Tissue.HIDE ? 1.0F / 64.0F : size * (0.7F + RANDOM.nextFloat() * 0.6F);
 		// Bone and gut come in long bits.
@@ -604,7 +605,7 @@ public final class Giblets {
 		// Blood for a few landings: a raw piece slapped down again and again leaves less each time, then nothing.
 		condition[i].reset(t.wet * 3.0F);
 		kindle[i] = 0;
-		blood[i] = t == Tissue.CUD ? Tissue.CUD.rgb : rgb;
+		blood[i] = t == Tissue.CUD || t == Tissue.DUNG ? t.rgb : rgb;
 		base[i] = color[i] = tint(t, flesh);
 		light[i] = lightAt;
 		texture[i] = null;

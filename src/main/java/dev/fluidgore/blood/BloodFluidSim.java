@@ -169,6 +169,14 @@ public final class BloodFluidSim {
 	 * big, then runs on from there.
 	 */
 	public @Nullable BloodCell pour(Level level, double x, double surfaceY, double z, float litres, int rgb, int lifetime) {
+		return pour(level, x, surfaceY, z, litres, rgb, lifetime, 0.0F);
+	}
+
+	/**
+	 * Pours {@code litres} of a liquid {@code stiff} (0 runs like blood, 1 a paste that stays where it lands, see
+	 * {@link BloodCell#stiff}) onto the floor at (x, surfaceY, z). Urine and dung go down through this.
+	 */
+	public @Nullable BloodCell pour(Level level, double x, double surfaceY, double z, float litres, int rgb, int lifetime, float stiff) {
 		if (!(litres > 0.0F)) {
 			return null;
 		}
@@ -240,7 +248,7 @@ public final class BloodFluidSim {
 
 		float mm = litres / BloodCell.LITRES_PER_MM;
 		for (int k = 0; k < n; k++) {
-			give(level, pourCell[k], pourIndex[k], mm * pourWeight[k] / sum, rgb, 0, lifetime);
+			give(level, pourCell[k], pourIndex[k], mm * pourWeight[k] / sum, rgb, 0, lifetime, stiff);
 			pourCell[k] = null;
 		}
 
@@ -283,12 +291,13 @@ public final class BloodFluidSim {
 	}
 
 	/** Puts {@code amount} mm of blood of the given colour and age on sub-cell {@code j} of {@code to}. */
-	private void give(Level level, BloodCell to, int j, float amount, int rgb, int age, int lifetime) {
+	private void give(Level level, BloodCell to, int j, float amount, int rgb, int age, int lifetime, float stiff) {
 		if (to.serial < 0L) {
 			dry.remove(to.key);
 			to.serial = world.nextSerial();
 			to.rgb = rgb;
 			to.age = age;
+			to.stiff = stiff;
 			to.lifetime = lifetime;
 			to.light = DecalManager.light(level, BlockPos.of(to.key));
 			cells.put(to.key, to);
@@ -302,6 +311,7 @@ public final class BloodFluidSim {
 			float share = added / total;
 			to.rgb = mixColor(to.rgb, rgb, share);
 			to.age = Math.round(to.age + (age - to.age) * share);
+			to.stiff += (stiff - to.stiff) * share;
 		}
 
 		to.lifetime = Math.max(to.lifetime, lifetime);
@@ -357,11 +367,11 @@ public final class BloodFluidSim {
 	/** How far the blood in {@code c} has set: 0 runs freely, 1 no longer runs at all. A deep pool stays liquid longer. */
 	public static float gel(BloodCell c) {
 		if (c.age <= GEL_START) {
-			return 0.0F;
+			return c.stiff;
 		}
 
 		float sets = GEL_BASE + GEL_PER_LITRE * Math.min(400.0F, c.litres);
-		return Math.min(1.0F, (c.age - GEL_START) / (sets - GEL_START));
+		return Math.max(c.stiff, Math.min(1.0F, (c.age - GEL_START) / (sets - GEL_START)));
 	}
 
 	/** One flow step for one cell. Returns true if it should stay active. */
@@ -525,7 +535,7 @@ public final class BloodFluidSim {
 					} else if (t == c) {
 						delta[targetIndex[k]] += amount;
 					} else {
-						give(level, t, targetIndex[k], amount, c.rgb, c.age, c.lifetime);
+						give(level, t, targetIndex[k], amount, c.rgb, c.age, c.lifetime, c.stiff);
 					}
 
 					if (t != null && targetDrop[k] > FALL) {

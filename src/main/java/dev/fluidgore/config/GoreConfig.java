@@ -103,6 +103,15 @@ public final class GoreConfig {
 	 */
 	public boolean deathThroes = false;
 	/**
+	 * Animals pass urine and dung: grazing animals now and then (more after eating), a beaten one under a blow, a body as it
+	 * goes slack in death, and a cut or blown-open bladder or bowel spills what it held. Off by default.
+	 */
+	public boolean excreta = false;
+	/** How much urine, and how often, in percent (100 as measured, 0 none). */
+	public int urinePercent = 100;
+	/** How much dung, and how often, in percent (100 as measured, 0 none). */
+	public int dungPercent = 100;
+	/**
 	 * Server side (the host of a LAN world, or a server running Fluid Gore): the bodies of the {@link #sufferingAnimals}
 	 * are kept where they fell instead of vanishing, until someone cleans them up or butchers them apart.
 	 */
@@ -509,6 +518,8 @@ public final class GoreConfig {
 		if (sufferingAnimals == null) sufferingAnimals = new ArrayList<>();
 		if (bladedItems == null) bladedItems = new ArrayList<>();
 		deathLaunchPercent = clamp(deathLaunchPercent, 0, 300);
+		urinePercent = clamp(urinePercent, 0, 500);
+		dungPercent = clamp(dungPercent, 0, 500);
 		deathPopPercent = clamp(deathPopPercent, 0, 100);
 		if (cleaningItems == null) cleaningItems = new ArrayList<>();
 		if (boneEntities == null) boneEntities = new ArrayList<>();

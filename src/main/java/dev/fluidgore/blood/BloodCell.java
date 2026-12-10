@@ -59,6 +59,8 @@ public final class BloodCell {
 	public int rgb;
 	/** Ticks since the blood here was fresh: it thickens, sets and dries with it. */
 	public int age;
+	/** How pasty the liquid here is of itself, 0 (blood, urine) to 1 (dung, which hardly runs at all); mixed by volume. */
+	public float stiff;
 	public int lifetime;
 	public int light;
 	/** Litres of liquid in the cell, kept in step with {@link #mm}. */

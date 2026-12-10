@@ -180,11 +180,24 @@ public final class Rigging {
 
 	/** Starts the fall of a body dying the vanilla way: over onto {@code side} (+1 its right), as vanilla tips it. */
 	public static void topple(Corpse c, float side, float strength) {
-		Rig rig = c.rig;
 		float yawRad = c.body.yaw * Mth.DEG_TO_RAD;
+		toppleAbout(c, new Vector3f(Mth.sin(yawRad), 0.0F, -Mth.cos(yawRad)).mul(side * strength));
+	}
+
+	/**
+	 * Starts the fall of a body struck dead along {@code blow} (level, unit length): it tips away along the blow over its
+	 * feet, however the blow met it. Taken from behind it goes over onto its chest, on the flank onto its far side.
+	 */
+	public static void toppleAlong(Corpse c, Vec3 blow, float strength) {
+		// Turning about (z, 0, -x) carries what stands above the feet along (x, z).
+		toppleAbout(c, new Vector3f((float) blow.z, 0.0F, (float) -blow.x).mul(strength));
+	}
+
+	private static void toppleAbout(Corpse c, Vector3f omega) {
+		Rig rig = c.rig;
 		Vec3 centre = rig.centre();
 		// Over its feet, which stay where they stand, not about its middle, which would kick them out sideways.
-		roll(rig, new Vector3f(Mth.sin(yawRad), 0.0F, -Mth.cos(yawRad)).mul(side * strength), new Vec3(centre.x, rig.bottom(), centre.z));
+		roll(rig, omega, new Vec3(centre.x, rig.bottom(), centre.z));
 		// A dead leg is no column: it gives way at every knee and hock, each the way it bends.
 		for (Skeleton.Joint joint : rig.skeleton.joints) {
 			if (joint.hinge()) {

@@ -27,7 +27,9 @@ public enum Tissue {
 	/** Rumen contents: half-digested grass. */
 	CUD(0.10F, 0x6E6B2F, 1, 1, 0.02F, Material.CUD),
 	ORGAN(0.04F, 0x5C1A1B, 2, 3, 0.02F, Material.ORGAN),
-	BLOOD(0.04F, 0x8A0303, 0, 0, 0.0F, Material.ORGAN);
+	BLOOD(0.04F, 0x8A0303, 0, 0, 0.0F, Material.ORGAN),
+	/** Dung: a sheep's dark pellets, or soft clots of it out of a torn bowel. Not part of any body's share of weight. */
+	DUNG(0.0F, 0x3E2A14, 1, 1, 0.03F, Material.DUNG);
 
 	public final float share;
 	public final int rgb;

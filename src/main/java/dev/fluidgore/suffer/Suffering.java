@@ -266,6 +266,7 @@ public final class Suffering {
 				screams.pain(follow(entity), state.voice, intensity(), state.fear);
 			}
 
+			Excreta.hurt(level, entity, damage, bareHanded || weapon == Weapon.BLUNT);
 			return;
 		}
 
@@ -340,6 +341,7 @@ public final class Suffering {
 
 		corpses.put(entity.getId(), corpse);
 		evictOldCorpses();
+		Excreta.died(entity, state.beatenHits > 0 || state.hits > 3);
 		boolean gore = GoreConfig.get().goreLevel.enabled() && !EntityFilter.isBloodless(entity);
 		deaths.begin(corpse, EntityFilter.bloodColor(entity), gore);
 
@@ -352,6 +354,10 @@ public final class Suffering {
 				corpse.body.launch(strike, (0.15 + 0.85 * blast) * launch / 100.0);
 			}
 		} else if (strike != null) {
+			if (strike.x * strike.x + strike.z * strike.z > 1.0E-8) {
+				corpse.blow = new Vec3(strike.x, 0.0, strike.z).normalize();
+			}
+
 			Vec3 v = Blow.motion(strike, BodyMass.kilograms(entity), launch, corpse.body.vy);
 			corpse.body.vx = v.x;
 			corpse.body.vy = v.y;
@@ -772,7 +778,12 @@ public final class Suffering {
 				}
 
 				c.toppledAt = c.age;
-				Rigging.topple(c, c.fallSide, 4.0F);
+				if (c.blow != null) {
+					// Away along the swing, whichever way that is to the body: struck from behind it pitches onto its chest.
+					Rigging.toppleAlong(c, c.blow, 4.0F);
+				} else {
+					Rigging.topple(c, c.fallSide, 4.0F);
+				}
 			} else if (c.toppled && c.age - c.toppledAt < GUIDED_FALL * 3 && Math.abs(c.body.roll) < ON_SIDE) {
 				// Over onto the side it was sent: away from the blow, as vanilla's dying mob goes, whatever its legs do. A body
 				// still on its belly after the fall (short legs, wide trunk: pig, sheep) is not at rest there: it slumps over.

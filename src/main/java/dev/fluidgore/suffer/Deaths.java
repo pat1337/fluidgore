@@ -606,8 +606,9 @@ public final class Deaths {
 			c.fallTwist = c.fallSide * (15.0F + 15.0F * r.nextFloat());
 			c.slash = strike;
 		} else if (weapon == Weapon.CHOP || weapon == Weapon.PICK) {
-			c.fallDelay = 4 + r.nextInt(3);
-			c.body.spasm(r, 0.5F);
+			// A killing blow from an axe gives the legs no moment to stand: it drops at once, a tick of buckling at most.
+			c.fallDelay = r.nextInt(2);
+			c.body.spasm(r, 0.2F);
 		}
 	}
 

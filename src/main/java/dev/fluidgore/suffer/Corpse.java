@@ -99,6 +99,8 @@ public final class Corpse {
 	float fallTwist;
 	/** Vanilla death by a blade: the way the blow went, for the blood thrown off the slash; null otherwise. */
 	@Nullable Vec3 slash;
+	/** The way the killing blow went, level (from the attacker to the body); null when nothing struck it. It goes over that way. */
+	@Nullable Vec3 blow;
 
 	public final Ragdoll body;
 	/** The articulated body, once it has one (see {@code ragdoll/Rigging}); then it moves {@link #body}. */

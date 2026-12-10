@@ -80,6 +80,7 @@ public final class GoreSystems {
 		boolean suffering = config.sufferingLevel.enabled();
 		if (!suffering) {
 			SUFFERING.clear();
+			dev.fluidgore.suffer.Excreta.clear();
 		}
 
 		if (!gore) {
@@ -108,6 +109,7 @@ public final class GoreSystems {
 			BLOOD.tick(level, tickCount);
 			DISMEMBERMENT.tick(level, BLOOD);
 			DECAY.tick(level, BLOOD);
+			dev.fluidgore.suffer.Excreta.tick(level);
 			GoreSync.tick(level);
 			PieceSync.tick(level);
 			Evidence.tick(level);
@@ -184,6 +186,7 @@ public final class GoreSystems {
 		INJURIES.clear();
 		DECAY.clear();
 		SUFFERING.clear();
+		dev.fluidgore.suffer.Excreta.clear();
 		BLOOD.clear();
 		DISMEMBERMENT.clear();
 		TRACKER.clear();

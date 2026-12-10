@@ -202,6 +202,10 @@ public final class WoundAnatomy {
 			}
 			case INTESTINE, COLON -> {
 				GoreSystems.dismemberment().giblets().leak(level, victim, at, normal, Tissue.GUT, 1 + RANDOM.nextInt(2));
+				if (organ == Kind.COLON) {
+					// The colon holds dung on its way out.
+					dev.fluidgore.suffer.Excreta.spill(level, victim, at, normal, false, false);
+				}
 				level.playLocalSound(at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.NEUTRAL, 0.35F, 0.7F + RANDOM.nextFloat() * 0.2F, false);
 			}
 			case LUNG -> {
@@ -213,7 +217,7 @@ public final class WoundAnatomy {
 				int index = i;
 				GoreSystems.blood().spurts().start(() -> woundAt(victim, set, index), normal, rgb, 60 + RANDOM.nextInt(40), 1.1F);
 			}
-			case BLADDER -> BloodEmitter.burst(GoreSystems.blood(), level, at, 0xE8D27A, 0.02F, 6);
+			case BLADDER -> dev.fluidgore.suffer.Excreta.spill(level, victim, at, normal, true, false);
 			default -> {
 			}
 		}
