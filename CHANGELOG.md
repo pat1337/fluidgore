@@ -6,6 +6,8 @@ All notable changes to Fluid Gore are listed here. The format follows
 
 ## [Unreleased]
 
+## 4.2.0 - 2026-12-10
+
 ### Added
 - Lava holds what falls in it. It is twice as dense as flesh and very thick, so a body or a piece floats in it about
   half under: what falls onto it stops within a few centimetres and settles to that depth, too slowly to bob, and stays
