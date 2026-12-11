@@ -151,7 +151,7 @@ public final class WoundSet {
 	 * one that is already there is how parts come off (see {@link Wounds}). With {@code stick} the blow is the sticking
 	 * cut in the throat, laid along the neck at {@code stickAngle} (0 along the face's first axis, 2 along its second).
 	 */
-	Change add(ModelHit.Result hit, Weapon weapon, float amount, float cap, Vec3 offset, float bodyYaw, boolean stick, int stickAngle, long now,
+	Change add(ModelHit.Result hit, Weapon weapon, Tier tier, float amount, float cap, Vec3 offset, float bodyYaw, boolean stick, int stickAngle, long now,
 			RandomSource random) {
 		if (weapon == Weapon.BLUNT || weapon == Weapon.BLAST) {
 			trauma += amount;
@@ -166,13 +166,13 @@ public final class WoundSet {
 		if (i >= 0) {
 			float before = severity[i];
 			severity[i] = Math.max(before, Math.min(cap, before + amount));
-			radius[i] = Math.min(MAX_RADIUS, radius[i] + weapon.radius * weapon.spread * Math.min(1.0F, amount * 2.0F));
+			radius[i] = Math.min(MAX_RADIUS, radius[i] + weapon.radius * tier.radius * weapon.spread * tier.spread * Math.min(1.0F, amount * 2.0F));
 			if (stick && morph[i] != STICK) {
 				morph[i] = STICK;
 				variant[i] = (byte) (stickAngle + 4 * random.nextInt(2));
 			} else if (weapon.slashes() && morph[i] == ROUND) {
 				// A blade through a bruise: now it is a cut.
-				morph[i] = slashOf(weapon);
+				morph[i] = slashOf(weapon, tier);
 				variant[i] = (byte) slashVariant(hit.axis(), random);
 			}
 
@@ -187,13 +187,13 @@ public final class WoundSet {
 		bodyPart[i] = hit.bodyPart();
 		axis[i] = (byte) hit.axis();
 		sign[i] = (byte) hit.sign();
-		morph[i] = stick ? STICK : weapon.slashes() ? slashOf(weapon) : ROUND;
+		morph[i] = stick ? STICK : weapon.slashes() ? slashOf(weapon, tier) : ROUND;
 		variant[i] = (byte) (stick ? stickAngle + 4 * random.nextInt(2) : weapon.slashes() ? slashVariant(hit.axis(), random) : random.nextInt(8));
 		u[i] = hu;
 		v[i] = hv;
 		// A slash is long: the same blow opens it wider along the cut than a round wound. A sticking cut is short: the
 		// point goes in deep through a slit only as wide as the blade.
-		radius[i] = weapon.radius * (stick ? 0.9F : weapon.slashes() ? 1.35F : 1.0F) * (0.85F + random.nextFloat() * 0.3F);
+		radius[i] = weapon.radius * tier.radius * (stick ? 0.9F : weapon.slashes() ? 1.35F : 1.0F) * (0.85F + random.nextFloat() * 0.3F);
 		severity[i] = Math.min(cap, amount);
 		ox[i] = (float) offset.x;
 		oy[i] = (float) offset.y;
@@ -367,9 +367,12 @@ public final class WoundSet {
 		return flesh;
 	}
 
-	/** The slash a cutting weapon leaves: a blade's is clean ({@link #INCISED}), a chop's or a flint's ragged. */
-	private static byte slashOf(Weapon weapon) {
-		return weapon == Weapon.BLADE ? INCISED : SLASH;
+	/**
+	 * The slash a cutting weapon leaves: a blade's is clean ({@link #INCISED}) if its material holds an edge, a chop's,
+	 * a flint's or a wooden or stone blade's ragged.
+	 */
+	private static byte slashOf(Weapon weapon, Tier tier) {
+		return weapon == Weapon.BLADE && tier.clean ? INCISED : SLASH;
 	}
 
 	/** How many of the wounds are of this shape, {@link #ROUND} or {@link #SLASH} (which counts the clean ones too). */

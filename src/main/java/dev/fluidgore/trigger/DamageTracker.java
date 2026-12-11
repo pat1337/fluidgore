@@ -411,10 +411,13 @@ public final class DamageTracker {
 			}
 		}
 
-		Weapon weapon = blastAt == null && hit != null && hit.weapon() >= 0 && hit.weapon() < Weapon.values().length
+		boolean told = blastAt == null && hit != null && dev.fluidgore.wound.Tier.weapon(hit.weapon()) != null
 				// The server knows the stack that struck; a demo only pretends this player holds one (see DemoPlayer).
-				&& !(meleeAttacker == Minecraft.getInstance().player && DemoPlayer.playing())
-				? Weapon.values()[hit.weapon()] : weapon(attacker, meleeAttacker, blastAt);
+				&& !(meleeAttacker == Minecraft.getInstance().player && DemoPlayer.playing());
+		Weapon weapon = told ? dev.fluidgore.wound.Tier.weapon(hit.weapon()) : weapon(attacker, meleeAttacker, blastAt);
+		// What the tool is made of: from the server when it reports it, otherwise from what the attacker is seen holding.
+		dev.fluidgore.wound.Tier tier = blastAt != null ? dev.fluidgore.wound.Tier.NONE : told ? dev.fluidgore.wound.Tier.tier(hit.weapon())
+				: meleeAttacker != null ? dev.fluidgore.wound.Tier.of(DemoPlayer.held(meleeAttacker)) : dev.fluidgore.wound.Tier.NONE;
 		// One player's blade on another: deeper cuts, harder bleeding, and a kill takes more than one limb.
 		boolean pvp = config.brutalPvp && victim instanceof Player && meleeAttacker instanceof Player && weapon != null && weapon.cuts();
 		// Which physics system this hit is, now the weapon is known (a blunt blow is force, not an edge). Null when no
@@ -433,14 +436,14 @@ public final class DamageTracker {
 				if (cause == null || cause.bleeds()) {
 					// What is in a walking corpse is old and thick: it oozes rather than sprays.
 					float flow = (EntityFilter.isRotten(victim) ? 0.55F : 1.0F) * (pvp ? PVP_BLEED : 1.0F);
-					BloodEmitter.bleed(blood, level, victim, damage, lethal, away, (weapon != null ? weapon.bleed : 0.25F) * flow);
+					BloodEmitter.bleed(blood, level, victim, damage, lethal, away, (weapon != null ? weapon.bleed * tier.bleed : 0.25F) * flow);
 				}
 
 				// Gas pressure has already acted on the anatomy in PressureVessel.shock. It does not make a second,
 				// arbitrary surface slash through the body's later network pose; casing contacts supply their own wounds.
 				Wounds.Strike wound = weapon == null || blastAt != null && blastSource == Events.Source.COMPRESSED_GAS ? null : blastAt != null
 						? dismemberment.wounds().onBlast(victim, blastAt, damage)
-						: dismemberment.wounds().onDamage(victim, attacker, meleeAttacker != null, weapon, damage * (pvp ? PVP_DEPTH : 1.0F),
+						: dismemberment.wounds().onDamage(victim, attacker, meleeAttacker != null, weapon, tier, damage * (pvp ? PVP_DEPTH : 1.0F),
 								hit != null ? hit.rayFrom() : null, hit != null ? hit.rayDir() : null);
 				if (wound != null && blastAt != null) {
 					Vec3 p = wound.hit().point();

@@ -385,7 +385,8 @@ public final class KeptBodies {
 	 * rather than bats, so a carcass being butchered stays where it lies.
 	 */
 	private static void knock(LivingEntity body, GoreAction action) {
-		Weapon weapon = action.weapon() >= 0 && action.weapon() < Weapon.values().length ? Weapon.values()[action.weapon()] : Weapon.BLUNT;
+		Weapon packed = dev.fluidgore.wound.Tier.weapon(action.weapon());
+		Weapon weapon = packed != null ? packed : Weapon.BLUNT;
 		double knock = weapon.cuts() ? 0.05 : 1.0;
 		double heft = heft(body);
 		double push = (weapon.cuts() ? 0.25 : 0.32) * (0.8 + Math.min(action.damage(), 10.0F) * 0.05) * heft * knock;

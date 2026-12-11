@@ -70,7 +70,8 @@ public final class CorpseStrike {
 		if (level.getGameTime() - lastStrike >= COOLDOWN) {
 			lastStrike = (int) level.getGameTime();
 			// Played here and shown to the other players: see GoreSync.
-			GoreSync.act(GoreAction.of(GoreAction.STRIKE, best.entity.getId(), 0L, eye, player.getViewVector(1.0F), Weapon.of(player.getMainHandItem()).ordinal(),
+			GoreSync.act(GoreAction.of(GoreAction.STRIKE, best.entity.getId(), 0L, eye, player.getViewVector(1.0F),
+					dev.fluidgore.wound.Tier.pack(Weapon.of(player.getMainHandItem()), dev.fluidgore.wound.Tier.of(player.getMainHandItem())),
 					(float) player.getAttributeValue(Attributes.ATTACK_DAMAGE)));
 		}
 
@@ -111,6 +112,12 @@ public final class CorpseStrike {
 	 * through a wound that is already as deep as it can get takes that part off.
 	 */
 	public static void strike(ClientLevel level, BloodWorld blood, Corpse corpse, Vec3 eye, Vec3 look, Weapon weapon, float damage) {
+		strike(level, blood, corpse, eye, look, weapon, dev.fluidgore.wound.Tier.NONE, damage);
+	}
+
+	/** {@link #strike(ClientLevel, BloodWorld, Corpse, Vec3, Vec3, Weapon, float)} with the tool's material. */
+	public static void strike(ClientLevel level, BloodWorld blood, Corpse corpse, Vec3 eye, Vec3 look, Weapon weapon,
+			dev.fluidgore.wound.Tier tier, float damage) {
 		if (GoreSystems.dismemberment().cremation().strike(level, blood, corpse, eye, look, weapon, damage)) {
 			// Burnt: the char comes off it, or the bones break (see Cremation). Nothing bleeds, nothing is cut.
 			return;
@@ -124,7 +131,7 @@ public final class CorpseStrike {
 		// An axe on a dead body goes straight in to the bone: a carcass is cleared in two chops.
 		float share = weapon == Weapon.CHOP && corpse.lifeless() ? 1.0F : BUTCHER_SHARE;
 		float cutting = blade && GoreConfig.get().butchery ? Math.max(damage, entity.getMaxHealth() * share) : damage;
-		Wounds.Strike wound = GoreSystems.dismemberment().wounds().strike(entity, eye, look, REACH + 2.0, weapon, cutting);
+		Wounds.Strike wound = GoreSystems.dismemberment().wounds().strike(entity, eye, look, REACH + 2.0, weapon, tier, cutting);
 		Vec3 point = wound != null ? wound.hit().point() : box(corpse).clip(eye, eye.add(look.scale(REACH + 2.0))).orElse(centre(corpse));
 		int rgb = EntityFilter.bloodColor(entity);
 		level.playLocalSound(point.x, point.y, point.z, blade ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.PLAYER_ATTACK_WEAK,

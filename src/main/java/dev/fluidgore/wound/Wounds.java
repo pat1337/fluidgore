@@ -129,13 +129,19 @@ public final class Wounds {
 	 */
 	public @Nullable Strike onDamage(LivingEntity victim, @Nullable Entity attacker, boolean melee, Weapon weapon, float damage,
 			@Nullable Vec3 rayFrom, @Nullable Vec3 rayDir) {
+		return onDamage(victim, attacker, melee, weapon, Tier.NONE, damage, rayFrom, rayDir);
+	}
+
+	/** {@link #onDamage(LivingEntity, Entity, boolean, Weapon, float, Vec3, Vec3)} with the tool's material. */
+	public @Nullable Strike onDamage(LivingEntity victim, @Nullable Entity attacker, boolean melee, Weapon weapon, Tier tier, float damage,
+			@Nullable Vec3 rayFrom, @Nullable Vec3 rayDir) {
 		if (attacker == null && (rayFrom == null || rayDir == null) || !applies(victim)) {
 			return null;
 		}
 
 		Aim aim = aims.remove(victim.getId());
 		if (aim != null && tick - aim.tick() <= AIM_TICKS) {
-			Strike strike = open(victim, aim.model(), aim.hit(), aim.bodyYaw(), weapon, damage);
+			Strike strike = open(victim, aim.model(), aim.hit(), aim.bodyYaw(), weapon, tier, damage);
 			if (strike != null) {
 				return strike;
 			}
@@ -145,7 +151,7 @@ public final class Wounds {
 		if (own) {
 			// This player's swing with no click aimed (a command, a sweep): their view here is exact and current, the
 			// server's a tick old.
-			Strike seen = alongView(victim, (Player) attacker, weapon, damage);
+			Strike seen = alongView(victim, (Player) attacker, weapon, tier, damage);
 			if (seen != null) {
 				return seen;
 			}
@@ -155,7 +161,7 @@ public final class Wounds {
 			// The body is posed here a little differently than the server's box stood, so near misses are nudged in.
 			double reach = rayFrom.distanceTo(victim.getBoundingBox().getCenter()) + victim.getBbWidth() + victim.getBbHeight() + 1.0;
 			Strike told = alongRay(victim, rayFrom, (float) Math.toDegrees(-Math.asin(Math.clamp(rayDir.y, -1.0, 1.0))),
-					(float) Math.toDegrees(Math.atan2(-rayDir.x, rayDir.z)), reach, weapon, damage);
+					(float) Math.toDegrees(Math.atan2(-rayDir.x, rayDir.z)), reach, weapon, tier, damage);
 			if (told != null) {
 				return told;
 			}
@@ -168,7 +174,7 @@ public final class Wounds {
 		if (melee && !own && attacker instanceof Player player) {
 			// Another player's swing: the server sends everyone where each player looks, so it is cast along their
 			// view the way the local player's own swing is, and lands on the same spot on every screen.
-			Strike seen = alongView(victim, player, weapon, damage);
+			Strike seen = alongView(victim, player, weapon, tier, damage);
 			if (seen != null) {
 				return seen;
 			}
@@ -182,7 +188,7 @@ public final class Wounds {
 				(RANDOM.nextDouble() - 0.5) * victim.getBbWidth() * 0.6);
 		Vec3 dir = target.subtract(eye);
 		double length = dir.length();
-		Strike guessed = length < 1.0E-4 ? null : strike(victim, eye, dir.scale(1.0 / length), length + 2.0, weapon, damage);
+		Strike guessed = length < 1.0E-4 ? null : strike(victim, eye, dir.scale(1.0 / length), length + 2.0, weapon, tier, damage);
 		return guessed == null ? null : new Strike(guessed.hit(), guessed.severity(), guessed.cut(), false, guessed.fracture());
 	}
 
@@ -190,14 +196,14 @@ public final class Wounds {
 	 * Casts {@code player}'s swing along their synced view. Their rotation arrives rounded to 1.4 degrees and a tick or
 	 * two late, so if the exact ray misses, nearby rays within a few degrees are tried before giving up.
 	 */
-	private @Nullable Strike alongView(LivingEntity victim, Player player, Weapon weapon, float damage) {
-		return alongRay(victim, player.getEyePosition(), player.getViewXRot(1.0F), player.getViewYRot(1.0F), REACH, weapon, damage);
+	private @Nullable Strike alongView(LivingEntity victim, Player player, Weapon weapon, Tier tier, float damage) {
+		return alongRay(victim, player.getEyePosition(), player.getViewXRot(1.0F), player.getViewYRot(1.0F), REACH, weapon, tier, damage);
 	}
 
 	/** Casts a blow from {@code from} at pitch {@code xRot}, yaw {@code yRot}, trying nearby rays if it just misses. */
-	private @Nullable Strike alongRay(LivingEntity victim, Vec3 from, float xRot, float yRot, double reach, Weapon weapon, float damage) {
+	private @Nullable Strike alongRay(LivingEntity victim, Vec3 from, float xRot, float yRot, double reach, Weapon weapon, Tier tier, float damage) {
 		for (float[] nudge : VIEW_NUDGES) {
-			Strike strike = strike(victim, from, Entity.calculateViewVector(xRot + nudge[0], yRot + nudge[1]), reach, weapon, damage);
+			Strike strike = strike(victim, from, Entity.calculateViewVector(xRot + nudge[0], yRot + nudge[1]), reach, weapon, tier, damage);
 			if (strike != null) {
 				return strike;
 			}
@@ -237,13 +243,18 @@ public final class Wounds {
 
 	/** Casts the blow against the model as posed now and opens or deepens the wound it lands on. */
 	public @Nullable Strike strike(LivingEntity victim, Vec3 from, Vec3 dir, double reach, Weapon weapon, float damage) {
+		return strike(victim, from, dir, reach, weapon, Tier.NONE, damage);
+	}
+
+	/** {@link #strike(LivingEntity, Vec3, Vec3, double, Weapon, float)} with the tool's material. */
+	public @Nullable Strike strike(LivingEntity victim, Vec3 from, Vec3 dir, double reach, Weapon weapon, Tier tier, float damage) {
 		if (!GoreConfig.get().goreLevel.enabled() || !applies(victim)) {
 			return null;
 		}
 
 		ModelParts.Posed posed = ModelParts.pose(victim);
 		ModelHit.Result hit = posed != null ? ModelHit.cast(victim, posed, from, dir, reach) : null;
-		return hit != null ? open(victim, posed.model(), hit, posed.state().bodyRot, weapon, damage) : null;
+		return hit != null ? open(victim, posed.model(), hit, posed.state().bodyRot, weapon, tier, damage) : null;
 	}
 
 	/** Projects an approved body-box contact onto the existing model without random replacement rays. */
@@ -256,7 +267,7 @@ public final class Wounds {
 	}
 
 	/** Opens a model wound; fragment box contacts are projected here without inventing random substitute hits. */
-	private @Nullable Strike open(LivingEntity victim, Model<?> model, ModelHit.Result hit, float bodyYaw, Weapon weapon, float damage) {
+	private @Nullable Strike open(LivingEntity victim, Model<?> model, ModelHit.Result hit, float bodyYaw, Weapon weapon, Tier tier, float damage) {
 		if (!GoreConfig.get().goreLevel.enabled() || !applies(victim)) {
 			return null;
 		}
@@ -283,12 +294,13 @@ public final class Wounds {
 
 		// Damage relative to how much the body can take: a sword on a chicken opens it up, on a horse it gashes.
 		float relative = damage / Math.max(4.0F, victim.getMaxHealth());
-		float amount = Math.max(0.12F, relative * 0.9F) * weapon.depth * WOUND_RATE;
+		float amount = Math.max(0.12F, relative * 0.9F) * weapon.depth * tier.depth * WOUND_RATE;
 		// As deep as the weapon goes, whatever the Gore Level: a level only draws less of the wound (see WoundRenderer).
-		float cap = weapon.cap;
+		// A dull material cannot reach as deep as the weapon's shape would let it (see Tier).
+		float cap = Math.min(1.0F, weapon.cap * tier.cap);
 		Vec3 offset = hit.point().subtract(victim.position());
 		long now = now();
-		WoundSet.Change change = set.add(hit, weapon, amount, cap, offset, bodyYaw, stick, angle, now, RANDOM);
+		WoundSet.Change change = set.add(hit, weapon, tier, amount, cap, offset, bodyYaw, stick, angle, now, RANDOM);
 		// What the blow has reached under the skin, if the body has an anatomy to reach into: the first time a wound gets to
 		// an organ, the organ answers (cud from the rumen, froth from a lung, a spurt from a vessel). A fist or a club bruises
 		// down to it but opens nothing, so nothing comes out.
@@ -302,23 +314,25 @@ public final class Wounds {
 		}
 
 		// Through a limb already cut as deep as it goes, it comes off; through the carcass, it splits (see Butchery).
-		boolean cut = weapon.cuts() && change.before() >= cap - 1.0E-3F;
-		return new Strike(hit, change.after(), cut, true, bone(set, hit, weapon, relative * WOUND_RATE, offset, bodyYaw));
+		// A finer edge takes it off more surely; wood mostly tears at it (see Tier).
+		boolean cut = weapon.cuts() && change.before() >= cap - 1.0E-3F && (tier.sever >= 1.0F || RANDOM.nextFloat() < tier.sever);
+		return new Strike(hit, change.after(), cut, true, bone(set, hit, weapon, tier, relative * WOUND_RATE, offset, bodyYaw));
 	}
 
 	/**
 	 * Adds a blow's crushing force to the bone under it (bodies of bone break the same way). Past {@link #FRACTURE} the
 	 * bone breaks and shows through, crushed or stove in; past {@link #DESTROY} it is smashed. Returns which happened now.
 	 */
-	private static int bone(WoundSet set, ModelHit.Result hit, Weapon weapon, float force, Vec3 offset, float bodyYaw) {
-		if (weapon.crush <= 0.0F || !GoreConfig.get().fractures) {
+	private static int bone(WoundSet set, ModelHit.Result hit, Weapon weapon, Tier tier, float force, Vec3 offset, float bodyYaw) {
+		float crush = weapon.crush + tier.crush;
+		if (crush <= 0.0F || !GoreConfig.get().fractures) {
 			return INTACT;
 		}
 
 		int index = hit.bodyPart() == null ? WoundSet.TORSO : hit.bodyPart().ordinal();
 		int bit = 1 << index;
 		float before = set.bone[index];
-		float after = before + force * weapon.crush;
+		float after = before + force * crush;
 		set.bone[index] = after;
 		if (before < DESTROY && after >= DESTROY && (set.smashed & bit) == 0) {
 			set.smashed |= bit;
