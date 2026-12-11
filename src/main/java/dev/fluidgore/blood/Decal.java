@@ -46,6 +46,8 @@ public final class Decal {
 	public float carried;
 	/** Share of the mark that is urine or dung rather than blood (see {@link BloodCell#waste}). */
 	public float waste;
+	/** For a run: the run it handed its blood on to, down the block below, which more blood from above feeds too. */
+	@org.jetbrains.annotations.Nullable Decal next;
 	/** The mark cut into pixels (see {@link MarkPixels}) at {@link #pixelsFor} to a block; null until asked for. */
 	float[] pixels;
 	int pixelsFor;

@@ -72,8 +72,8 @@ public final class BloodCell {
 	public float litres;
 	/** Litres soaked in or dried on, kept in step with {@link #soak}. */
 	public float soaked;
-	/** Bitmask of horizontal directions in which blood has already run down the face of the ledge. */
-	public int streakedEdges;
+	/** The run down the face of the ledge on each horizontal side that blood spilling over that edge feeds, if any. */
+	public final Decal[] edgeRuns = new Decal[4];
 	/** True while queued for a simulation step. */
 	boolean queued;
 	/** Counts up whenever what is drawn of the cell changes, so its mesh is rebuilt only then. */

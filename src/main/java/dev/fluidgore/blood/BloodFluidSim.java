@@ -52,8 +52,13 @@ public final class BloodFluidSim {
 	private static final int SETTLE_EVERY = 10;
 	/** How many of the oldest cells are looked through for the one to give up at the cap. */
 	private static final int OLDEST = 64;
-	/** The most of a spill over a ledge, pool units, that runs down the ledge's face instead of falling clear of it. */
-	private static final float RUNS_OFF_LEDGE = 0.005F;
+	/**
+	 * The most of a spill over a ledge in one step, pool units, that clings to the ledge's face and runs down it: a trickle
+	 * runs down the wall, and only what pours over faster than this falls clear of it.
+	 */
+	private static final float RUNS_OFF_LEDGE = 0.003F;
+	/** How far along the edge, blocks, a spill may be from the run it feeds before it starts a run of its own. */
+	private static final double SAME_RUN = 0.2;
 	private static final int[] DX = {-1, 1, 0, 0};
 	private static final int[] DZ = {0, 0, -1, 1};
 	private static final Direction[] SIDE = {Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH};
@@ -608,27 +613,39 @@ public final class BloodFluidSim {
 	}
 
 	/**
-	 * Blood running off a ledge on side {@code k}: it falls from the edge as drops, and the first of it to go over runs
-	 * down the face of the ledge.
+	 * Blood running off a ledge on side {@code k}: a trickle clings to the face of the ledge and runs down it, feeding
+	 * one run for as long as it comes; what comes faster falls clear of the edge as drops.
 	 */
 	private void spillOverEdge(Level level, BloodCell cell, int k, float mm) {
 		Direction dir = SIDE[k];
 		float units = mm * BloodCell.LITRES_PER_MM / BloodSupply.LITRES_PER_UNIT;
-		int bit = 1 << k;
-		if ((cell.streakedEdges & bit) == 0 && GoreConfig.get().wallSplatter) {
-			cell.streakedEdges |= bit;
-			// The ledge block is the one under the edge; the run goes down its face pointing that way.
-			BlockPos ledge = BlockPos.containing(spillX[k] - DX[k] * 0.05, spillY[k] - 0.01, spillZ[k] - DZ[k] * 0.05);
+		if (GoreConfig.get().wallSplatter) {
 			double a = dir.getAxis() == Direction.Axis.X ? spillZ[k] : spillX[k];
-			float runs = Math.min(units * 0.5F, RUNS_OFF_LEDGE);
-			world.waste = cell.waste;
-			try {
-				if (world.decals().run(level, ledge, dir, a, spillY[k], runs, cell.rgb, cell.lifetime) != null) {
+			float runs = Math.min(units, RUNS_OFF_LEDGE);
+			Decal run = cell.edgeRuns[k];
+			if (run != null && Math.abs(run.centerA - a) < SAME_RUN && world.decals().feed(run, runs)) {
+				units -= runs;
+			} else {
+				// The ledge block is the one under the edge; the run goes down its face pointing that way.
+				BlockPos ledge = BlockPos.containing(spillX[k] - DX[k] * 0.05, spillY[k] - 0.01, spillZ[k] - DZ[k] * 0.05);
+				world.waste = cell.waste;
+				try {
+					run = world.decals().run(level, ledge, dir, a, spillY[k], runs, cell.rgb, cell.lifetime);
+				} finally {
+					world.waste = 0.0F;
+				}
+				cell.edgeRuns[k] = run;
+				if (run != null) {
 					units -= runs;
 				}
-			} finally {
-				world.waste = 0.0F;
 			}
+		}
+
+		if (units <= 0.0F) {
+			spillX[k] = 0.0;
+			spillZ[k] = 0.0;
+			spillY[k] = 0.0;
+			return;
 		}
 
 		world.droplets().runoff(spillX[k] + DX[k] * 0.03, spillY[k] + 0.01, spillZ[k] + DZ[k] * 0.03, DX[k] * 0.02, DZ[k] * 0.02, units, cell.rgb).waste = cell.waste;
