@@ -10,6 +10,7 @@ import dev.fluidgore.suffer.Corpse;
 import dev.fluidgore.suffer.CorpseStrike;
 import dev.fluidgore.trigger.Fate;
 import dev.fluidgore.wound.Weapon;
+import dev.fluidgore.wound.Tier;
 import it.unimi.dsi.fastutil.ints.IntIterator;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -122,9 +123,9 @@ public final class GoreSync {
 						yield false;
 					}
 
-					Weapon[] weapons = Weapon.values();
-					Weapon weapon = weapons[Math.floorMod(action.weapon(), weapons.length)];
-					CorpseStrike.strike(level, GoreSystems.blood(), corpse, action.at(), action.dir(), weapon, action.damage());
+					Weapon weapon = Tier.weapon(action.weapon());
+					CorpseStrike.strike(level, GoreSystems.blood(), corpse, action.at(), action.dir(), weapon != null ? weapon : Weapon.BLUNT,
+							Tier.tier(action.weapon()), action.damage());
 					yield true;
 				}
 				case GoreAction.PLUCK -> corpse != null && Butchery.pluckable(corpse.entity)

@@ -101,7 +101,8 @@ public final class HitReports {
 				return (byte) Weapon.BITE.ordinal();
 			}
 
-			return (byte) Weapon.of(held).ordinal();
+			// The tool's material rides in the high bits (see Tier.pack).
+			return (byte) dev.fluidgore.wound.Tier.pack(Weapon.of(held), dev.fluidgore.wound.Tier.of(held));
 		}
 
 		return (byte) Weapon.PIERCE.ordinal();
