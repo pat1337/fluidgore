@@ -245,6 +245,21 @@ public final class DecalManager {
 		return add(decal);
 	}
 
+	/**
+	 * Adds {@code units} of blood behind {@code run} from above, so it creeps on and hands more on at its foot. False when
+	 * the run is gone (dried, cleaned, pushed out, its wall broken) and the blood must go some other way.
+	 */
+	public boolean feed(Decal run, float units) {
+		if (!(units > 0.0F) || run.tile != BloodTextures.RUN || run.expired() || !decals.contains(run)) {
+			return false;
+		}
+
+		run.carried += units;
+		// Fresh blood over it: it stays wet as long as it is fed.
+		run.age = 0;
+		return true;
+	}
+
 	/** One tick of a run that is still creeping. */
 	private void creep(Level level, Decal d) {
 		float length = -d.pieces[1];
@@ -285,8 +300,16 @@ public final class DecalManager {
 		Decal d = on.from;
 		double foot = d.anchor.getY();
 		if (onFace(level, d.face, d.plane, d.centerA, foot - 0.01)) {
-			run(level, d.anchor.below(), d.face, d.centerA, foot, on.carried, d.rgb, Math.max(40, d.lifetime - d.age));
-			return;
+			// Blood fed from above after the first goes down the run already there, not a new one each time.
+			if (d.next != null && feed(d.next, on.carried)) {
+				return;
+			}
+
+			Decal below = run(level, d.anchor.below(), d.face, d.centerA, foot, on.carried, d.rgb, Math.max(40, d.lifetime - d.age));
+			if (below != null) {
+				d.next = below;
+				return;
+			}
 		}
 
 		drip(level, d, foot, on.carried);
