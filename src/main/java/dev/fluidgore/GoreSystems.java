@@ -80,15 +80,16 @@ public final class GoreSystems {
 		boolean suffering = config.sufferingLevel.enabled();
 		if (!suffering) {
 			SUFFERING.clear();
-			dev.fluidgore.suffer.Excreta.clear();
-			dev.fluidgore.suffer.Pressure.clear();
-		dev.fluidgore.suffer.Shock.clear();
 		}
 
 		if (!gore) {
 			BLOOD.clear();
 			DISMEMBERMENT.clear();
 			DECAY.clear();
+			// Waste, gas bloat and lightning run under the Gore Level alone (their ticks and commands check only it).
+			dev.fluidgore.suffer.Excreta.clear();
+			dev.fluidgore.suffer.Pressure.clear();
+			dev.fluidgore.suffer.Shock.clear();
 		}
 
 		if (!gore && !suffering) {
