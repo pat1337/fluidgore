@@ -45,6 +45,3 @@ releases/
 # private working notes (AI handoffs, session logs, local setup)
 notes/
 
-# generated anatomy art: regenerate with tools/SheepAnatomyModels.java and tools/CowAnatomyModels.java
-art/**/*.bbmodel
-art/**/*.png

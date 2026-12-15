@@ -30,5 +30,5 @@ cow's own cubes, inside its fat and muscle (the mod's `Region.BEAST_TRUNK` and l
   between them. Nothing here is dropped for being unimportant: see the "Sources and simplifications" section
   of `../cow_anatomy/README.md` for what had to be simplified and why.
 - The mod uses this table: `tools/ExportCowAnatomy.ps1` turns this folder's `piece_table.json` into the cow's
-  trunk (`src/main/java/dev/fluidgore/anatomy/CowTrunk.java`, `pieces()`). The head and limbs still use the
-  shared ungulate tables. Run this tool first, then that script; never edit `CowTrunk.java` by hand.
+  trunk (`src/main/resources/assets/fluidgore/anatomy/cow_trunk.bin`, its `pieces` table). The head and limbs still use the
+  shared ungulate tables. Run this tool first, then that script; never edit `cow_trunk.bin` by hand.

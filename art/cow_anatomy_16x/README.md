@@ -30,5 +30,5 @@ cow's own cubes, inside its fat and muscle (the mod's `Region.BEAST_TRUNK` and l
   between them. Nothing here is dropped for being unimportant: see the "Sources and simplifications" section
   of `../cow_anatomy/README.md` for what had to be simplified and why.
 - The mod uses this table for loose organs: `tools/ExportCowAnatomy.ps1` reads this folder's `piece_table.json`
-  into `CowTrunk.compact()`: the coarser shape a loose organ takes when its 32x shape has too many cubes
-  to carry and sync. Run this tool first, then that script; never edit `CowTrunk.java` by hand.
+  into `cow_trunk.bin`'s `compact` table: the coarser shape a loose organ takes when its 32x shape has too many cubes
+  to carry and sync. Run this tool first, then that script; never edit `cow_trunk.bin` by hand.

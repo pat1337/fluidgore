@@ -4,7 +4,7 @@ The same veterinary model of a ewe as `../sheep_anatomy`, at the scale of the ga
 inside the vanilla sheep's fleece, which is its 8x6x16 body grown 1.75 px each way, so the ewe keeps her proportions
 and the wool hides what reaches past the body (the top of the back, the floor of the belly, the brisket and the
 rump); cut into voxels of 16/16 of a pixel and drawn with the mod's own `anatomy.png` tiles, exactly as the game
-draws them. The mod carries it too (`SheepTrunk.coarse()`), to compare detail with the 32x grain in the `resolution` demo.
+draws them. The mod carries it too (`sheep_trunk.bin`'s `coarse` table), to compare detail with the 32x grain in the `resolution` demo.
 
 | File | What | Cubes |
 |---|---|---|

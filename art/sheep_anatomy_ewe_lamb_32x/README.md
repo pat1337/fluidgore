@@ -4,7 +4,7 @@ The same veterinary model of a ewe as `../sheep_anatomy`, at the scale of the ga
 inside the vanilla sheep's fleece, which is its 8x6x16 body grown 1.75 px each way, so the ewe keeps her proportions
 and the wool hides what reaches past the body (the top of the back, the floor of the belly, the brisket and the
 rump); cut into voxels of 16/32 of a pixel and drawn with the mod's own `anatomy.png` tiles, exactly as the game
-draws them. The mod's ruminant trunk (`src/main/java/dev/fluidgore/anatomy/SheepTrunk.java`) is generated from `sheep_trunk_32x`.
+draws them. The mod's ruminant trunk (`src/main/resources/assets/fluidgore/anatomy/sheep_trunk.bin`) is generated from `sheep_trunk_32x`.
 
 | File | What | Cubes |
 |---|---|---|
